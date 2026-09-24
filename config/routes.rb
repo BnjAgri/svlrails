@@ -6,6 +6,8 @@ Rails.application.routes.draw do
     resources :items, only: [ :create, :update, :destroy ], controller: "cart_items", param: :product_id
   end
 
+  resource :checkout, only: [ :new, :create ]
+
   namespace :admin do
     root "dashboard#index"
   end

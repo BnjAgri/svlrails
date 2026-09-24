@@ -1,7 +1,7 @@
 # svlrails
 
 Rails monolith for the future e-commerce replacement of the WordPress/Divi site.
-Authentication, the core business models and a public session-based shopping cart are implemented.
+Authentication, the core business models, a public session cart and guest checkout are implemented.
 
 ## Stack
 
@@ -11,7 +11,7 @@ Authentication, the core business models and a public session-based shopping car
 - Devise 5.0.4 with optional User registration/login and a protected admin dashboard
 - Simple Form 5.4.1 with Bootstrap 5 wrappers
 
-No React, API-only mode, Pundit, Active Storage engine, checkout,
+No React, API-only mode, Pundit or Active Storage engine,
 Stripe integration, shipping workflow or application mailers are configured.
 The Rails meta-gem includes framework dependencies in Gemfile.lock, but
 Active Storage is not loaded and has no configuration or tables.
@@ -57,13 +57,13 @@ The browser test checks Bootstrap CSS, Bootstrap collapse and Stimulus.
 Selenium uses headless Chrome and may download Chrome/ChromeDriver on first run.
 Clobber removes generated assets so local edits are served again in development.
 
-Latest verification after implementing the session cart (2026-09-24):
+Latest verification after implementing guest checkout (2026-09-24):
 
 - Development and test migrations applied successfully.
-- Model, service and integration suite: 51 tests, 369 assertions, no failures, errors or skips.
+- Model, service and integration suite: 61 tests, 514 assertions, no failures, errors or skips.
 - Browser suite: 1 test, 4 assertions, no failures, errors or skips.
 - Application boot, database connectivity and Zeitwerk eager loading passed.
-- Targeted RuboCop checks on the cart service, controllers, helper, routes and tests passed.
+- Targeted RuboCop checks on the checkout service, controller, routes and tests passed.
 
 ## Core business models
 
@@ -112,7 +112,8 @@ Status defaults to pending and cannot be null:
 `stripe_checkout_session_id` and `stripe_payment_intent_id` are optional stored
 identifiers; Stripe integration is deferred. Optional `paid_at`, `sent_at` and
 `completed_at` timestamps are available but are not automatically populated by
-status changes. Totals are stored values; no automatic calculation is implemented.
+status changes. Checkout calculates and stores totals when creating the order;
+subsequent model changes do not automatically recalculate them.
 Indexes cover `user_id`, `status` and both Stripe identifiers. The user reference
 has a foreign key.
 
@@ -169,12 +170,40 @@ are removed when the cart is loaded.
 The Bootstrap-compatible cart page shows product names, editable quantities,
 current unit prices, line totals and the subtotal. Amounts are formatted from
 cents with two decimal places. PricingRule discounts, shipping calculations and
-checkout are not applied. This cart does not create orders or order items.
+payment processing are not applied. The cart links to checkout to create an order.
+
+## Guest checkout
+
+- `GET /checkout/new` displays the public contact and shipping form.
+- `POST /checkout` creates a pending order and its items.
+
+From the cart, select **Proceed to checkout** and enter email, first name, last
+name, address, postcode and city. Signed-in users receive editable defaults from
+their profile; their order is associated with `current_user`. Guest orders have
+no user reference. Submitted details are stored as order snapshots without
+changing the user's profile.
+
+`CheckoutOrder` validates the raw session cart and uses one database transaction
+to lock and read current products, calculate totals, save the order and create its
+items. Empty carts, missing or inactive products and invalid quantities are
+rejected. Browser-supplied prices, totals, status and user IDs are ignored.
+Order items retain the database unit prices applied during checkout. Shipping
+and discount are zero, so total equals subtotal for now.
+
+The session cart is cleared only after the transaction succeeds. The visitor is
+then redirected to the cart with confirmation that the order is pending and no
+payment has been taken. On failure, no partial order or items persist; the form
+shows errors and retains the submitted details and cart. Following the review
+cart link applies the cart's usual removal of unavailable products.
+
+Checkout does not collect payment, mark orders paid, apply pricing rules or send
+mail. Tests cover guests, editable signed-in defaults, snapshots, server prices,
+cart retention, invalid carts and rollback after an item fails to save.
 
 ## Authentication and admin access
 
 The public homepage (`/`) remains accessible without an account. Customer accounts
-are optional, and future checkout must support guests. Devise provides registration
+are optional, and checkout supports guests. Devise provides registration
 at `/users/sign_up`, login at `/users/sign_in`, and account editing at `/users/edit`.
 Profile fields are permitted on registration and account updates; `admin` is never
 accepted from these requests. The standard Devise forms provide email/password
@@ -236,7 +265,7 @@ Devise and Simple Form generated initializers were formatted with RuboCop.
 
 ## Deferred work
 
-Checkout, pricing engine, Stripe integration/webhooks, shipping workflow and
+Pricing engine, Stripe integration/webhooks, shipping workflow and
 admin CRUD remain deferred. The admin dashboard currently provides access control
 only. Mailer URL and sender settings remain deferred; Action Mailer is disabled.
 

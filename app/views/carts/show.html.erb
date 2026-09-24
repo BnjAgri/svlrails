@@ -28,6 +28,7 @@
       </tbody>
     </table>
   </div>
+  <%= link_to "Proceed to checkout", new_checkout_path, class: "btn btn-primary mb-3" %>
   <p class="text-muted">Set quantity to 0 to remove an item.</p>
   <%= button_to "Clear cart", cart_path, method: :delete, class: "btn btn-outline-danger" %>
 <% end %>
