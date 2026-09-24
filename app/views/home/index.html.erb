@@ -1,2 +1,14 @@
 <h1 class="display-5">svlrails</h1>
 <p class="lead">Notre nouveau site sera bientôt disponible.</p>
+
+<%= link_to "View cart", cart_path, class: "btn btn-outline-primary mb-3" %>
+
+<% @products.each do |product| %>
+  <div class="card mb-3">
+    <div class="card-body">
+      <h2 class="h5"><%= product.name %></h2>
+      <p><%= cart_price(product.price_cents) %></p>
+      <%= button_to "Add to cart", cart_items_path, params: { product_id: product.id }, class: "btn btn-primary" %>
+    </div>
+  </div>
+<% end %>

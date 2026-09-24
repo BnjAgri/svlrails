@@ -1,0 +1,34 @@
+<h1>Shopping cart</h1>
+<%= link_to "Continue shopping", root_path, class: "btn btn-outline-secondary mb-3" %>
+
+<% if @cart.items.empty? %>
+  <p>Your cart is empty.</p>
+<% else %>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr><th>Product</th><th>Quantity</th><th>Unit price</th><th>Line total</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        <% @cart.items.each do |item| %>
+          <tr id="cart-product-<%= item.product.id %>">
+            <td><%= item.product.name %></td>
+            <td>
+              <%= form_with url: cart_item_path(item.product.id), method: :patch, class: "d-flex gap-2" do |form| %>
+                <%= form.label :quantity, "Quantity for #{item.product.name}", for: "quantity-#{item.product.id}", class: "visually-hidden" %>
+                <%= form.number_field :quantity, value: item.quantity, min: 0, step: 1, required: true, id: "quantity-#{item.product.id}", class: "form-control" %>
+                <%= form.submit "Update", class: "btn btn-outline-primary" %>
+              <% end %>
+            </td>
+            <td class="unit-price"><%= cart_price(item.product.price_cents) %></td>
+            <td class="line-total"><%= cart_price(item.line_total_cents) %></td>
+            <td><%= button_to "Remove", cart_item_path(item.product.id), method: :delete, class: "btn btn-outline-danger" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <p class="text-muted">Set quantity to 0 to remove an item.</p>
+  <%= button_to "Clear cart", cart_path, method: :delete, class: "btn btn-outline-danger" %>
+<% end %>
+<p class="fw-bold mt-3">Subtotal: <span id="cart-subtotal"><%= cart_price(@cart.subtotal_cents) %></span></p>

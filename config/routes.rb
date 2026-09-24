@@ -2,6 +2,10 @@ Rails.application.routes.draw do
   devise_for :users
   root "home#index"
 
+  resource :cart, only: [ :show, :destroy ] do
+    resources :items, only: [ :create, :update, :destroy ], controller: "cart_items", param: :product_id
+  end
+
   namespace :admin do
     root "dashboard#index"
   end

@@ -1,6 +1,7 @@
 # svlrails
 
-Initial Rails monolith for the future e-commerce replacement of the WordPress/Divi site.
+Rails monolith for the future e-commerce replacement of the WordPress/Divi site.
+Authentication, the core business models and a public session-based shopping cart are implemented.
 
 ## Stack
 
@@ -10,11 +11,11 @@ Initial Rails monolith for the future e-commerce replacement of the WordPress/Di
 - Devise 5.0.4 with optional User registration/login and a protected admin dashboard
 - Simple Form 5.4.1 with Bootstrap 5 wrappers
 
-No React, API-only mode, Pundit, Active Storage engine, business models,
-cart, checkout, Stripe, shipping or application mailers are configured.
+No React, API-only mode, Pundit, Active Storage engine, checkout,
+Stripe integration, shipping workflow or application mailers are configured.
 The Rails meta-gem includes framework dependencies in Gemfile.lock, but
 Active Storage is not loaded and has no configuration or tables.
-Images will later use image_url strings.
+Products store image URLs in an image_url string.
 
 **Customer authentication must never be mandatory to buy.**
 Keep public shopping routes accessible to guests. Do not add a global
@@ -45,6 +46,7 @@ Production deployment is outside this first step.
 bin/rails test
 bin/rails test:system
 bin/rails zeitwerk:check
+bin/rails runner 'Rails.application.eager_load!; ActiveRecord::Base.connection.verify!; puts "Application boot and database connection OK"'
 bin/rubocop
 RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/rails assets:precompile
 bin/rails assets:clobber
@@ -54,6 +56,120 @@ The integration tests check anonymous home/health access and frontend pins.
 The browser test checks Bootstrap CSS, Bootstrap collapse and Stimulus.
 Selenium uses headless Chrome and may download Chrome/ChromeDriver on first run.
 Clobber removes generated assets so local edits are served again in development.
+
+Latest verification after implementing the session cart (2026-09-24):
+
+- Development and test migrations applied successfully.
+- Model, service and integration suite: 51 tests, 369 assertions, no failures, errors or skips.
+- Browser suite: 1 test, 4 assertions, no failures, errors or skips.
+- Application boot, database connectivity and Zeitwerk eager loading passed.
+- Targeted RuboCop checks on the cart service, controllers, helper, routes and tests passed.
+
+## Core business models
+
+### Product
+
+Stores `name`, `slug`, `price_cents`, `description`, `image_url` and `active`.
+Name, slug and price are required; slug is unique and price must be a nonnegative
+integer. Active defaults to true and cannot be null.
+
+`Product` has many `pricing_rules` with `dependent: :destroy`.
+The database has a unique index on `slug` and an index on `active`.
+
+### PricingRule
+
+Stores an optional `product_id`, `min_quantity`, `min_amount_cents`,
+`discount_percent`, `fixed_price_cents` and `active` (default true, not null).
+
+`PricingRule` optionally belongs to a product. A null `product_id` leaves the rule
+available for future cart-level pricing. All pricing fields are optional; when
+present, `min_quantity` must be a positive integer, `min_amount_cents` and
+`fixed_price_cents` must be nonnegative integers, and `discount_percent` must be
+between 0 and 100 inclusive. The product reference is indexed and has a foreign key.
+No pricing engine or automatic discount application is implemented.
+
+### Order
+
+`Order` optionally belongs to a user, has many `order_items` with
+`dependent: :destroy`, and has many `products` through `order_items`.
+The `user_id` column is nullable so guest orders remain possible.
+
+Customer snapshots require `customer_email`, `shipping_first_name`,
+`shipping_last_name`, `shipping_address`, `shipping_postcode` and `shipping_city`.
+`subtotal_cents`, `discount_cents`, `shipping_cents` and `total_cents` are nonnegative
+integers, default to zero and cannot be null.
+
+Status defaults to pending and cannot be null:
+
+| Status | Value |
+| --- | --- |
+| pending | 0 |
+| paid | 1 |
+| sent | 2 |
+| done | 3 |
+| cancelled | 4 |
+
+`stripe_checkout_session_id` and `stripe_payment_intent_id` are optional stored
+identifiers; Stripe integration is deferred. Optional `paid_at`, `sent_at` and
+`completed_at` timestamps are available but are not automatically populated by
+status changes. Totals are stored values; no automatic calculation is implemented.
+Indexes cover `user_id`, `status` and both Stripe identifiers. The user reference
+has a foreign key.
+
+### OrderItem
+
+`OrderItem` belongs to an order and a product; both references are required and
+have database foreign keys and indexes. `quantity` must be a positive integer and
+`unit_price_cents` a nonnegative integer; both columns disallow null.
+
+Product uniqueness within an order is enforced by a model validation and a unique
+composite index on `(order_id, product_id)`. The same product can appear in different
+orders. `unit_price_cents` stores the actual applied unit price and remains unchanged
+when the product's price changes; it must be supplied when creating the item.
+
+### Core model migrations
+
+- `20260924100000_create_products.rb`
+- `20260924100001_create_pricing_rules.rb`
+- `20260924170000_create_orders.rb`
+- `20260924170001_create_order_items.rb`
+
+To update existing development and test databases:
+
+```sh
+bin/rails db:migrate
+RAILS_ENV=test bin/rails db:migrate
+```
+
+Model tests cover required fields, numeric boundaries, defaults, associations,
+guest and authenticated orders, enum values, dependent deletion, duplicate slug
+and order-item protection (including database enforcement), and stored item prices.
+
+## Session shopping cart
+
+Visitors can add active products from the homepage and manage their cart without
+logging in. `SessionCart` is a plain Ruby service; there are no Cart or CartItem
+database models or new tables.
+
+| Method | Path | Action |
+| --- | --- | --- |
+| GET | `/cart` | View cart |
+| POST | `/cart/items` | Add product (`product_id`, optional `quantity`, default 1) |
+| PATCH / PUT | `/cart/items/:product_id` | Set quantity |
+| DELETE | `/cart/items/:product_id` | Remove product |
+| DELETE | `/cart` | Clear cart |
+
+`session[:cart]` contains only a mapping of product IDs to integer quantities,
+for example `{ "42" => 2 }`. Prices and product details are read from the database
+on each request. Repeated additions increment the existing quantity. Additions
+require a positive integer; updating to zero removes the item. Negative,
+fractional or malformed quantities are rejected. Deleted or inactive products
+are removed when the cart is loaded.
+
+The Bootstrap-compatible cart page shows product names, editable quantities,
+current unit prices, line totals and the subtotal. Amounts are formatted from
+cents with two decimal places. PricingRule discounts, shipping calculations and
+checkout are not applied. This cart does not create orders or order items.
 
 ## Authentication and admin access
 
@@ -120,8 +236,9 @@ Devise and Simple Form generated initializers were formatted with RuboCop.
 
 ## Deferred work
 
-Mailer URL and sender settings remain deferred; Action Mailer is disabled.
-There are no e-commerce models. The only application table is users.
+Checkout, pricing engine, Stripe integration/webhooks, shipping workflow and
+admin CRUD remain deferred. The admin dashboard currently provides access control
+only. Mailer URL and sender settings remain deferred; Action Mailer is disabled.
 
 ## Initial verification results
 
@@ -137,16 +254,20 @@ There are no e-commerce models. The only application table is users.
   On Ubuntu 24.04 / WSL, install `libnspr4`, `libnss3` and `libasound2t64`.
   The system test setup retains Selenium's discovered Chrome path so Rails can
   launch the downloaded browser. Bootstrap CSS, collapse and Stimulus are verified.
-- No business models, user model or mailers were generated.
+- At initial scaffold creation, no business models, user model or mailers were generated.
 - loc_vallis remains unchanged. Initial commit: `rails new`.
 
 ## Files created or customized
 
-The entire Rails scaffold is new, including Gemfile/Gemfile.lock, .ruby-version,
-Dockerfile, bin scripts, config/database.yml, environment configuration,
-GitHub CI, test setup, and the empty database schema.
+The initial Rails scaffold included Gemfile/Gemfile.lock, .ruby-version, Dockerfile,
+bin scripts, config/database.yml, environment configuration, GitHub CI and test setup.
+The database schema now includes users, products, pricing_rules, orders and order_items.
 
 Custom setup is in:
+
+- app/models/user.rb, product.rb, pricing_rule.rb, order.rb and order_item.rb
+- db/migrate/ and db/schema.rb
+- test/models/ and test/fixtures/
 - app/controllers/application_controller.rb and home_controller.rb
 - app/views/layouts/application.html.erb and app/views/home/index.html.erb
 - app/assets/stylesheets/bootstrap.min.css
