@@ -53,3 +53,9 @@ end
 
 gem "devise", "~> 5.0"
 gem "simple_form", "~> 5.4"
+
+gem "dotenv-rails", "~> 3.2", groups: [ :development, :test ]
+
+gem "stripe", "~> 19.6"
+
+gem "minitest-mock", "~> 5.27", group: :test

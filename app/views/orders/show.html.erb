@@ -1,0 +1,18 @@
+<h1>Order #<%= @order.id %></h1>
+<p>Status: <%= @order.status %></p>
+<% if @order.pending? %>
+  <p>Payment confirmation is pending. Returning from Stripe does not confirm payment.</p>
+<% end %>
+<table class="table">
+  <thead><tr><th>Product</th><th>Quantity</th><th>Unit price (EUR)</th><th>Line total (EUR)</th></tr></thead>
+  <tbody>
+    <% @items.each do |item| %>
+      <tr><td><%= item.product.name %></td><td><%= item.quantity %></td><td><%= cart_price(item.unit_price_cents) %></td><td><%= cart_price(item.unit_price_cents * item.quantity) %></td></tr>
+    <% end %>
+  </tbody>
+</table>
+<p class="fw-bold">Total: <%= cart_price(@order.total_cents) %> EUR</p>
+<% if @order.pending? %>
+  <%= button_to "Pay with Stripe", order_payment_path(@order), class: "btn btn-primary", form: { data: { turbo: false } } %>
+<% end %>
+<%= link_to "Back to cart", cart_path, class: "btn btn-outline-secondary" %>

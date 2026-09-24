@@ -34,7 +34,7 @@ class CheckoutTest < ActionDispatch::IntegrationTest
     assert_nil request.session[:cart]
     follow_redirect!
     assert_select ".alert-success", text: /pending/
-    assert_select "#cart-subtotal", "0.00"
+    assert_select "h1", "Order ##{order.id}"
   end
 
   test "signed in checkout prefills details and allows a different shipping snapshot" do

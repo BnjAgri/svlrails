@@ -8,6 +8,11 @@ Rails.application.routes.draw do
 
   resource :checkout, only: [ :new, :create ]
 
+  resources :orders, only: :show do
+    get :cancel_payment, on: :member
+    resource :payment, only: :create, controller: "order_payments"
+  end
+
   namespace :admin do
     root "dashboard#index"
   end

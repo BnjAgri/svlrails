@@ -33,3 +33,7 @@
   <%= button_to "Clear cart", cart_path, method: :delete, class: "btn btn-outline-danger" %>
 <% end %>
 <p class="fw-bold mt-3">Subtotal: <span id="cart-subtotal"><%= cart_price(@cart.subtotal_cents) %></span></p>
+
+<% if session[:checkout_order_id] %>
+  <%= link_to "View latest order / resume payment", order_path(session[:checkout_order_id]), class: "btn btn-outline-primary" %>
+<% end %>

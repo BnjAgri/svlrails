@@ -1,7 +1,7 @@
 # svlrails
 
 Rails monolith for the future e-commerce replacement of the WordPress/Divi site.
-Authentication, the core business models, a public session cart and guest checkout are implemented.
+Authentication, the core business models, a public session cart, guest checkout and Stripe Checkout redirects are implemented.
 
 ## Stack
 
@@ -12,7 +12,7 @@ Authentication, the core business models, a public session cart and guest checko
 - Simple Form 5.4.1 with Bootstrap 5 wrappers
 
 No React, API-only mode, Pundit or Active Storage engine,
-Stripe integration, shipping workflow or application mailers are configured.
+shipping workflow or application mailers are configured. Stripe webhook processing is deferred.
 The Rails meta-gem includes framework dependencies in Gemfile.lock, but
 Active Storage is not loaded and has no configuration or tables.
 Products store image URLs in an image_url string.
@@ -57,13 +57,13 @@ The browser test checks Bootstrap CSS, Bootstrap collapse and Stimulus.
 Selenium uses headless Chrome and may download Chrome/ChromeDriver on first run.
 Clobber removes generated assets so local edits are served again in development.
 
-Latest verification after implementing guest checkout (2026-09-24):
+Latest verification after implementing Stripe Checkout (2026-09-24):
 
 - Development and test migrations applied successfully.
-- Model, service and integration suite: 61 tests, 514 assertions, no failures, errors or skips.
+- Model, service and integration suite: 75 tests, 583 assertions, no failures, errors or skips.
 - Browser suite: 1 test, 4 assertions, no failures, errors or skips.
 - Application boot, database connectivity and Zeitwerk eager loading passed.
-- Targeted RuboCop checks on the checkout service, controller, routes and tests passed.
+- Targeted RuboCop checks on Stripe services, controllers, configuration, routes, tests and Gemfile passed.
 
 ## Core business models
 
@@ -110,7 +110,7 @@ Status defaults to pending and cannot be null:
 | cancelled | 4 |
 
 `stripe_checkout_session_id` and `stripe_payment_intent_id` are optional stored
-identifiers; Stripe integration is deferred. Optional `paid_at`, `sent_at` and
+identifiers. Checkout session creation stores the session ID; webhook processing is deferred. Optional `paid_at`, `sent_at` and
 `completed_at` timestamps are available but are not automatically populated by
 status changes. Checkout calculates and stores totals when creating the order;
 subsequent model changes do not automatically recalculate them.
@@ -191,14 +191,59 @@ Order items retain the database unit prices applied during checkout. Shipping
 and discount are zero, so total equals subtotal for now.
 
 The session cart is cleared only after the transaction succeeds. The visitor is
-then redirected to the cart with confirmation that the order is pending and no
-payment has been taken. On failure, no partial order or items persist; the form
+then redirected to its order page, where a Pay with Stripe button starts payment. On failure, no partial order or items persist; the form
 shows errors and retains the submitted details and cart. Following the review
 cart link applies the cart's usual removal of unavailable products.
 
-Checkout does not collect payment, mark orders paid, apply pricing rules or send
-mail. Tests cover guests, editable signed-in defaults, snapshots, server prices,
+Order creation does not mark orders paid, apply pricing rules or send mail. Tests cover guests, editable signed-in defaults, snapshots, server prices,
 cart retention, invalid carts and rollback after an item fails to save.
+
+## Stripe Checkout
+
+The official `stripe` Ruby gem creates hosted Checkout Sessions for existing
+pending orders. The `minitest-mock` test dependency stubs all Stripe calls in tests.
+
+Configure environment variables (a local `.env` is supported in development/test):
+
+```dotenv
+STRIPE_SECRET_KEY=your_stripe_secret_key
+STRIPE_PUBLISHABLE_KEY=your_stripe_publishable_key
+# Reserved for the future webhook implementation:
+STRIPE_WEBHOOK_SECRET=your_webhook_signing_secret
+```
+
+Alternatively, use Rails credentials under `stripe.secret_key`,
+`stripe.publishable_key` and `stripe.webhook_secret`. Environment variables take
+precedence. No secrets are committed; `.env*` files are ignored. Restart Rails
+after changing configuration. The publishable key is configured for future use;
+this server-side hosted redirect only needs the secret key. Webhook secrets are
+not used yet. Missing configuration produces a retry message without changing
+payment state.
+
+- `GET /orders/:id`: order summary and confirmation page.
+- `POST /orders/:order_id/payment`: create or resume Stripe Checkout, then redirect.
+- `GET /orders/:id/cancel_payment`: return to cart with a cancellation message and
+  a link to resume the saved order.
+
+Guest access is tied to the latest order ID stored in the Rails session. Signed-in
+customers can access their own orders. Knowing an order ID alone does not grant
+access. Guest access requires retaining the browser session.
+
+`CreateStripeCheckoutSession` builds EUR line items from persisted OrderItem
+quantities and unit prices, ignoring browser prices and later Product price changes.
+It attaches `order_id` metadata to the session and payment intent, stores the
+Checkout Session ID, reuses open sessions and uses idempotency keys for retries.
+Expired sessions may be replaced; completed sessions cannot start another payment.
+Non-pending orders and inconsistent totals are rejected. Shipping and discounts
+must remain zero until Stripe support for these adjustments is implemented.
+
+Stripe success returns to the order page. This page does not claim payment was
+confirmed, change status or paid_at, or clear the cart. The existing cart-clearing
+step still happens only after successful order creation. A new cart built afterward
+is preserved across success and cancel redirects. Payment confirmation remains
+pending until a future verified webhook implementation.
+
+API reference: [Stripe Checkout Session creation](https://docs.stripe.com/api/checkout/sessions/create?lang=ruby).
 
 ## Authentication and admin access
 
@@ -265,7 +310,7 @@ Devise and Simple Form generated initializers were formatted with RuboCop.
 
 ## Deferred work
 
-Pricing engine, Stripe integration/webhooks, shipping workflow and
+Pricing engine, Stripe webhooks, shipping workflow and
 admin CRUD remain deferred. The admin dashboard currently provides access control
 only. Mailer URL and sender settings remain deferred; Action Mailer is disabled.
 
