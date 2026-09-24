@@ -1,0 +1,7 @@
+guest:
+  customer_email: guest@example.com
+  shipping_first_name: Guest
+  shipping_last_name: Customer
+  shipping_address: 1 Example Street
+  shipping_postcode: "75001"
+  shipping_city: Paris
