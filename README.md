@@ -7,7 +7,7 @@ Initial Rails monolith for the future e-commerce replacement of the WordPress/Di
 - Ruby 3.3.5, Rails 8.1.3.1, PostgreSQL
 - Propshaft, Importmap, Turbo and Stimulus
 - Bootstrap 5.3.8 and Popper 2.11.8, served locally (see vendor/README.md)
-- Devise 5.0.4 installed without an authentication model or routes
+- Devise 5.0.4 with optional User registration/login and a protected admin dashboard
 - Simple Form 5.4.1 with Bootstrap 5 wrappers
 
 No React, API-only mode, Pundit, Active Storage engine, business models,
@@ -55,6 +55,40 @@ The browser test checks Bootstrap CSS, Bootstrap collapse and Stimulus.
 Selenium uses headless Chrome and may download Chrome/ChromeDriver on first run.
 Clobber removes generated assets so local edits are served again in development.
 
+## Authentication and admin access
+
+The public homepage (`/`) remains accessible without an account. Customer accounts
+are optional, and future checkout must support guests. Devise provides registration
+at `/users/sign_up`, login at `/users/sign_in`, and account editing at `/users/edit`.
+Profile fields are permitted on registration and account updates; `admin` is never
+accepted from these requests. The standard Devise forms provide email/password
+account management; custom profile forms can be added later.
+
+`User` stores first_name, last_name, email, address, postcode, city and admin.
+Admin defaults to false and cannot be null. Devise validates and normalizes email;
+a unique PostgreSQL index on lower(email) also prevents case-insensitive duplicates.
+
+`Admin::DashboardController` inherits from `Admin::BaseController`, which first
+calls `authenticate_user!`, then checks `current_user.admin?`. Visitors are redirected
+to login; signed-in non-admin users receive HTTP 403. Admins see "Admin dashboard"
+at `/admin`. Authentication is not required globally. To grant admin access to an
+existing, trusted account, use the Rails console:
+
+```ruby
+User.find_by!(email: "your-admin@example.com").update!(admin: true)
+```
+
+No admin account or password is seeded. Password recovery and confirmation are not
+enabled because mailers are outside the current scope.
+
+After pulling these changes, run `bundle install` and `bin/rails db:migrate`.
+JSON is constrained to 2.x because Rails 8.1.3.1 passes positional options to
+JSON.parse when decoding session cookies, which JSON 3 no longer accepts.
+
+Authentication verification: development and test migrations applied; 14 model and
+integration tests / 62 assertions passed. Application boot, database connection,
+Zeitwerk eager loading and RuboCop passed.
+
 ## Initial creation commands
 
 ```sh
@@ -86,10 +120,8 @@ Devise and Simple Form generated initializers were formatted with RuboCop.
 
 ## Deferred work
 
-Devise is installed only: there is no User model or sign-in/sign-up flow yet.
-Mailer URL and sender settings from the installer instructions are intentionally
-left for the future authentication/email step; Action Mailer is disabled now.
-There are no e-commerce models or database migrations in this initial foundation.
+Mailer URL and sender settings remain deferred; Action Mailer is disabled.
+There are no e-commerce models. The only application table is users.
 
 ## Initial verification results
 
