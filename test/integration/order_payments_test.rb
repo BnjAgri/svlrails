@@ -17,6 +17,7 @@ class OrderPaymentsTest < ActionDispatch::IntegrationTest
 
   test "guest can pay their order and browser prices cannot affect Stripe amounts" do
     order = create_guest_order
+    @product.update!(price_cents: 9900)
     sessions = Minitest::Mock.new
     sessions.expect(:create, stripe_session) do |params, _options|
       assert_equal 1200, params[:line_items].sole[:price_data][:unit_amount]
@@ -31,6 +32,7 @@ class OrderPaymentsTest < ActionDispatch::IntegrationTest
     sessions.verify
     assert_response :see_other
     assert_redirected_to "https://checkout.stripe.com/c/pay/cs_test_order"
+    assert_equal "cs_test_order", order.reload.stripe_checkout_session_id
     assert order.reload.pending?
     assert_nil order.paid_at
   end
@@ -49,6 +51,8 @@ class OrderPaymentsTest < ActionDispatch::IntegrationTest
 
   test "cancel returns to cart with retry link without changing payment state" do
     order = create_guest_order
+    post cart_items_path, params: { product_id: @product.id }
+    cart = request.session[:cart].dup
     get cancel_payment_order_path(order)
     assert_redirected_to cart_path
     follow_redirect!
@@ -56,6 +60,26 @@ class OrderPaymentsTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", order_path(order)
     assert order.reload.pending?
     assert_nil order.paid_at
+    assert_equal cart, request.session[:cart]
+  end
+
+  test "non-pending orders reject payment requests without calling Stripe" do
+    order = create_guest_order
+    paid_at = Time.current.change(usec: 0)
+    order.update!(stripe_checkout_session_id: "cs_existing", paid_at: paid_at)
+
+    %i[paid sent done cancelled].each do |status|
+      order.update!(status: status)
+      with_stripe_sessions(Minitest::Mock.new) { post order_payment_path(order) }
+      assert_response :see_other
+      assert_redirected_to order_path(order)
+      follow_redirect!
+      assert_select ".alert-danger", text: "Only pending orders can be paid."
+      assert_select "form[action=?]", order_payment_path(order), count: 0
+      assert_equal status.to_s, order.reload.status
+      assert_equal paid_at, order.paid_at
+      assert_equal "cs_existing", order.stripe_checkout_session_id
+    end
   end
 
   test "other guests cannot view or pay an order by guessing its ID" do
