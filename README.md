@@ -11,8 +11,7 @@ Authentication, the core business models, a public session cart, guest checkout 
 - Devise 5.0.4 with optional User registration/login and a protected admin dashboard
 - Simple Form 5.4.1 with Bootstrap 5 wrappers
 
-No React, API-only mode, Pundit or Active Storage engine,
-shipping workflow or application mailers are configured. Stripe webhooks confirm successful payments.
+No React, API-only mode, Pundit, Active Storage engine or shipping integrations are configured. Action Mailer sends order notifications, and Stripe webhooks confirm successful payments.
 The Rails meta-gem includes framework dependencies in Gemfile.lock, but
 Active Storage is not loaded and has no configuration or tables.
 Products store image URLs in an image_url string.
@@ -195,7 +194,7 @@ then redirected to its order page, where a Pay with Stripe button starts payment
 shows errors and retains the submitted details and cart. Following the review
 cart link applies the cart's usual removal of unavailable products.
 
-Order creation does not mark orders paid, apply pricing rules or send mail. Tests cover guests, editable signed-in defaults, snapshots, server prices,
+Order creation queues customer/admin notifications but does not mark orders paid or apply pricing rules. Tests cover guests, editable signed-in defaults, snapshots, server prices,
 cart retention, invalid carts and rollback after an item fails to save.
 
 ## Stripe Checkout
@@ -273,8 +272,8 @@ a later asynchronous success event can confirm the payment.
 Within a database transaction and row lock, only a pending order transitions to
 paid. The handler sets `paid_at` and stores `stripe_payment_intent_id` when present.
 Repeated events leave all order attributes unchanged, including timestamps, and
-fulfilled or cancelled orders are not transitioned. No emails or other external
-side effects are sent. Browser success URLs never confirm payment.
+fulfilled or cancelled orders are not transitioned. The payment workflow queues customer and admin confirmation emails atomically with
+the status update, without duplicates when webhook deliveries repeat. Browser success URLs never confirm payment.
 
 Responses:
 
@@ -289,6 +288,77 @@ Webhook integration tests sign local payloads with the official gem and exercise
 real signature verification without external Stripe API requests. They cover
 payment updates, retries, asynchronous confirmation, payload tampering, invalid
 signatures, mismatched orders and ignored events.
+
+## Transactional order emails
+
+Action Mailer is enabled with `OrderMailer` and `deliver_later`. Customer recipients
+come from `order.customer_email`; admin messages use `ADMIN_EMAIL` (or Rails
+credentials `email.admin`). Set `MAILER_FROM` (or credentials `email.from`) to your
+verified sender address. No personal addresses are hardcoded. Missing recipient or
+sender configuration raises a delivery error; jobs remain available for inspection
+and retry rather than silently dropping an email.
+
+| Mailer method | Trigger | Recipient |
+| --- | --- | --- |
+| `order_created(order)` | Successful `CheckoutOrder#call` | Customer |
+| `new_order(order)` | Successful `CheckoutOrder#call` | Admin |
+| `order_paid(order)` | Verified Stripe payment via `OrderWorkflow#mark_paid!` | Customer |
+| `admin_order_paid(order)` | Same verified payment | Admin |
+| `order_sent(order)` | `OrderWorkflow#mark_sent!` (paid → sent) | Customer |
+| `order_done(order)` | `OrderWorkflow#mark_done!` (sent → done) | Customer |
+| `order_cancelled(order)` | `OrderWorkflow#cancel!` (pending/paid → cancelled) | Customer |
+
+Plain-text emails include the event message, order ID, persisted item prices and
+quantities, total in EUR, customer, shipping address and current status at delivery.
+No generic model callback sends email. Use the explicit workflow methods from
+trusted server-side/admin code; direct model status updates intentionally do not
+send notifications. Shipping/completion/admin UI is not added in this task.
+Cancellation changes order status only; it does not issue a Stripe refund.
+The browser's Stripe cancel URL only returns to the cart and does not cancel an
+order or send a cancellation email.
+
+Transitions lock the order row, validate the source status and enqueue only when
+a transition occurs. Repeating the same operation does not update timestamps or
+queue more mail. Reusing `CheckoutOrder` for an already persisted order is rejected.
+
+### Queue and delivery setup
+
+The added `solid_queue` gem stores jobs in the **same database and transaction**
+as orders. Run migrations and a separate worker:
+
+```sh
+bundle install
+bin/rails db:migrate
+bin/jobs
+# Production worker:
+RAILS_ENV=production bin/jobs
+```
+
+Keep the worker running alongside the web application. It processes the `mailers`
+queue. The migration adds Solid Queue tables to the existing database; no second
+database is required. Do not configure a separate Solid Queue connection or enable
+`enqueue_after_transaction_commit` on `OrderMailDeliveryJob`: atomic order/job
+writes deliberately depend on sharing the primary database connection. A failed
+enqueue or transaction rollback leaves neither partial notifications nor a partial
+order transition. Persisted jobs survive application restarts.
+
+Development uses file delivery under `tmp/mails`; tests use the in-memory test
+transport and make no SMTP requests. Production uses SMTP with:
+
+- `ADMIN_EMAIL` and `MAILER_FROM` (required for delivery, or use credentials above).
+- `SMTP_ADDRESS` (defaults to localhost) and `SMTP_PORT` (defaults to 587).
+- `SMTP_USERNAME`, `SMTP_PASSWORD`, and optionally `SMTP_DOMAIN`.
+- `SMTP_AUTHENTICATION` (defaults to plain); STARTTLS is enabled when available.
+
+Use environment secrets for SMTP credentials. Restart web and worker processes
+after configuration changes. Delivery failures are retained by Solid Queue for
+operator inspection and retry; no automatic retry policy is configured. Workflow
+idempotency prevents duplicate jobs, but SMTP cannot guarantee exactly-once delivery
+if a worker fails after the provider accepts a message.
+
+Tests cover every mailer recipient and message, stored prices, enqueued mail methods,
+repeated transitions/webhooks, invalid transitions, and real Solid Queue rollback
+when an enclosing transaction or a second enqueue fails.
 
 ## Authentication and admin access
 
@@ -314,7 +384,7 @@ User.find_by!(email: "your-admin@example.com").update!(admin: true)
 ```
 
 No admin account or password is seeded. Password recovery and confirmation are not
-enabled because mailers are outside the current scope.
+enabled; the mailers currently cover order notifications only.
 
 After pulling these changes, run `bundle install` and `bin/rails db:migrate`.
 JSON is constrained to 2.x because Rails 8.1.3.1 passes positional options to
@@ -355,7 +425,7 @@ Devise and Simple Form generated initializers were formatted with RuboCop.
 
 ## Deferred work
 
-Pricing engine, shipping workflow and
+Pricing engine, shipping-provider integration and
 admin CRUD remain deferred. The admin dashboard currently provides access control
 only. Mailer URL and sender settings remain deferred; Action Mailer is disabled.
 

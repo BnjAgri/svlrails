@@ -1,6 +1,7 @@
 require "test_helper"
 
 class CheckoutOrderTest < ActiveSupport::TestCase
+  include ActionMailer::TestHelper
   setup do
     @product = Product.create!(name: "Sample", slug: "sample", price_cents: 1250)
     @order = orders(:guest).dup
@@ -46,6 +47,25 @@ class CheckoutOrderTest < ActiveSupport::TestCase
       assert error.record.errors[:unit_price_cents].any?
     end
     assert_equal({ @product.id.to_s => 1, invalid_product.id.to_s => 1 }, cart)
+  end
+
+  test "creating an order queues both notifications and repeating the operation does not" do
+    service = CheckoutOrder.new(order: @order, cart: { @product.id.to_s => 2 })
+    assert_enqueued_emails(2) { service.call }
+    assert_enqueued_email_with OrderMailer, :order_created, args: [ @order ]
+    assert_enqueued_email_with OrderMailer, :new_order, args: [ @order ]
+    assert_no_enqueued_emails do
+      assert_raises(CheckoutOrder::InvalidCart) { service.call }
+    end
+  end
+
+  test "invalid checkout does not enqueue notifications" do
+    @order.customer_email = nil
+    assert_no_enqueued_emails do
+      assert_raises(ActiveRecord::RecordInvalid) do
+        CheckoutOrder.new(order: @order, cart: { @product.id.to_s => 1 }).call
+      end
+    end
   end
 
   private

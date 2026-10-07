@@ -1,6 +1,7 @@
 require "test_helper"
 
 class StripeWebhooksTest < ActionDispatch::IntegrationTest
+  include ActionMailer::TestHelper
   setup do
     @order = orders(:guest)
     @order.update!(stripe_checkout_session_id: "cs_test_order", subtotal_cents: 2400, total_cents: 2400)
@@ -23,7 +24,9 @@ class StripeWebhooksTest < ActionDispatch::IntegrationTest
 
   test "verified completion marks the order paid and stores the payment intent" do
     freeze_time do
-      deliver
+      assert_enqueued_emails(2) { deliver }
+      assert_enqueued_email_with OrderMailer, :order_paid, args: [ @order ]
+      assert_enqueued_email_with OrderMailer, :admin_order_paid, args: [ @order ]
       assert_response :ok
       assert @order.reload.paid?
       assert_equal Time.current, @order.paid_at
@@ -36,10 +39,10 @@ class StripeWebhooksTest < ActionDispatch::IntegrationTest
     assert_response :ok
     original = @order.reload.attributes
     travel 1.hour do
-      deliver
+      assert_no_enqueued_emails { deliver }
       assert_response :ok
       @event[:id] = "evt_another"
-      deliver
+      assert_no_enqueued_emails { deliver }
       assert_response :ok
     end
     assert_equal original, @order.reload.attributes

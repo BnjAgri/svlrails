@@ -1,0 +1,17 @@
+<%= @message %>
+
+Order #<%= @order.id %>
+Current status: <%= @order.status %>
+Customer: <%= @order.shipping_first_name %> <%= @order.shipping_last_name %>
+Email: <%= @order.customer_email %>
+
+Ordered items:
+<% @items.each do |item| %>
+- <%= item.product.name %>: <%= item.quantity %> x <%= number_with_precision(item.unit_price_cents / 100.0, precision: 2, separator: ".") %> EUR = <%= number_with_precision(item.unit_price_cents * item.quantity / 100.0, precision: 2, separator: ".") %> EUR
+<% end %>
+Total: <%= number_with_precision(@order.total_cents / 100.0, precision: 2, separator: ".") %> EUR
+
+Shipping address:
+<%= @order.shipping_first_name %> <%= @order.shipping_last_name %>
+<%= @order.shipping_address %>
+<%= @order.shipping_postcode %> <%= @order.shipping_city %>

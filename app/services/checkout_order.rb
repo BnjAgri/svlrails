@@ -7,6 +7,8 @@ class CheckoutOrder
   end
 
   def call
+    raise InvalidCart, "This order has already been created." unless @order.new_record?
+
     Order.transaction do
       validate_cart!
       products = Product.where(id: @cart.keys).order(:id).lock.index_by { |product| product.id.to_s }
@@ -25,6 +27,8 @@ class CheckoutOrder
         product = products.fetch(id)
         @order.order_items.create!(product: product, quantity: quantity, unit_price_cents: product.price_cents)
       end
+      OrderMailer.order_created(@order).deliver_later
+      OrderMailer.new_order(@order).deliver_later
     end
     @order
   end

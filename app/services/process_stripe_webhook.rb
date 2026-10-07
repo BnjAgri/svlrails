@@ -45,9 +45,7 @@ class ProcessStripeWebhook
       unless intent.nil? || (intent.is_a?(String) && intent.present?)
         raise InvalidEvent, "Invalid payment intent"
       end
-      attributes = { status: :paid, paid_at: Time.current }
-      attributes[:stripe_payment_intent_id] = intent if intent.present?
-      order.update!(attributes)
+      OrderWorkflow.new(order).mark_paid!(payment_intent_id: intent)
     end
   end
 end
