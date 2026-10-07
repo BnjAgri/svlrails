@@ -12,7 +12,7 @@ Authentication, the core business models, a public session cart, guest checkout 
 - Simple Form 5.4.1 with Bootstrap 5 wrappers
 
 No React, API-only mode, Pundit or Active Storage engine,
-shipping workflow or application mailers are configured. Stripe webhook processing is deferred.
+shipping workflow or application mailers are configured. Stripe webhooks confirm successful payments.
 The Rails meta-gem includes framework dependencies in Gemfile.lock, but
 Active Storage is not loaded and has no configuration or tables.
 Products store image URLs in an image_url string.
@@ -57,7 +57,7 @@ The browser test checks Bootstrap CSS, Bootstrap collapse and Stimulus.
 Selenium uses headless Chrome and may download Chrome/ChromeDriver on first run.
 Clobber removes generated assets so local edits are served again in development.
 
-Latest verification after implementing Stripe Checkout (2026-09-24):
+Historical verification after implementing Stripe Checkout (2026-09-24):
 
 - Development and test migrations applied successfully.
 - Model, service and integration suite: 75 tests, 583 assertions, no failures, errors or skips.
@@ -110,7 +110,7 @@ Status defaults to pending and cannot be null:
 | cancelled | 4 |
 
 `stripe_checkout_session_id` and `stripe_payment_intent_id` are optional stored
-identifiers. Checkout session creation stores the session ID; webhook processing is deferred. Optional `paid_at`, `sent_at` and
+identifiers. Checkout session creation stores the session ID; verified webhooks store the payment intent ID and paid_at. Optional `paid_at`, `sent_at` and
 `completed_at` timestamps are available but are not automatically populated by
 status changes. Checkout calculates and stores totals when creating the order;
 subsequent model changes do not automatically recalculate them.
@@ -208,7 +208,7 @@ Configure environment variables (a local `.env` is supported in development/test
 ```dotenv
 STRIPE_SECRET_KEY=your_stripe_secret_key
 STRIPE_PUBLISHABLE_KEY=your_stripe_publishable_key
-# Reserved for the future webhook implementation:
+# Signing secret for this webhook endpoint:
 STRIPE_WEBHOOK_SECRET=your_webhook_signing_secret
 ```
 
@@ -216,8 +216,8 @@ Alternatively, use Rails credentials under `stripe.secret_key`,
 `stripe.publishable_key` and `stripe.webhook_secret`. Environment variables take
 precedence. No secrets are committed; `.env*` files are ignored. Restart Rails
 after changing configuration. The publishable key is configured for future use;
-this server-side hosted redirect only needs the secret key. Webhook secrets are
-not used yet. Missing configuration produces a retry message without changing
+the server-side hosted redirect only needs the secret key. The webhook endpoint
+requires its own signing secret. Missing configuration produces a retry message without changing
 payment state.
 
 - `GET /orders/:id`: order summary and confirmation page.
@@ -241,9 +241,54 @@ Stripe success returns to the order page. This page does not claim payment was
 confirmed, change status or paid_at, or clear the cart. The existing cart-clearing
 step still happens only after successful order creation. A new cart built afterward
 is preserved across success and cancel redirects. Payment confirmation remains
-pending until a future verified webhook implementation.
+pending until a verified webhook confirms that the session is paid.
 
 API reference: [Stripe Checkout Session creation](https://docs.stripe.com/api/checkout/sessions/create?lang=ruby).
+
+## Stripe payment webhooks
+
+Configure a Stripe snapshot event destination pointing to
+`POST https://your-host/webhooks/stripe`, subscribed to
+`checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+Set `STRIPE_WEBHOOK_SECRET` (or Rails credentials `stripe.webhook_secret`) to
+that endpoint's signing secret and restart Rails. For local forwarding:
+
+```sh
+stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded --forward-to localhost:3000/webhooks/stripe
+```
+
+Use the signing secret printed by the CLI for local testing. It differs from
+an endpoint signing secret configured in the Stripe Dashboard.
+
+The endpoint uses the official Stripe gem to verify `Stripe-Signature` against
+the exact raw body with a 300-second timestamp tolerance before parsing JSON.
+It uses an API controller, with no browser authentication, browser compatibility
+filter or CSRF token requirement. Browser routes retain their existing protection.
+
+Only sessions with `payment_status: paid` can confirm payment. The handler reads
+`metadata.order_id` from the signed payload and checks the saved Checkout Session
+ID, payment mode, EUR currency and order total. An unpaid completion is acknowledged;
+a later asynchronous success event can confirm the payment.
+
+Within a database transaction and row lock, only a pending order transitions to
+paid. The handler sets `paid_at` and stores `stripe_payment_intent_id` when present.
+Repeated events leave all order attributes unchanged, including timestamps, and
+fulfilled or cancelled orders are not transitioned. No emails or other external
+side effects are sent. Browser success URLs never confirm payment.
+
+Responses:
+
+- `200`: processed, duplicate, unsupported or unpaid event; also unchanged non-pending orders.
+- `400`: invalid/missing/expired signature or invalid JSON.
+- `422`: malformed event structure, missing/invalid metadata or order/session mismatch.
+- `404`: referenced order does not exist.
+- `503`: webhook signing secret is not configured.
+- Unexpected database failures are not acknowledged as success, allowing Stripe retries.
+
+Webhook integration tests sign local payloads with the official gem and exercise
+real signature verification without external Stripe API requests. They cover
+payment updates, retries, asynchronous confirmation, payload tampering, invalid
+signatures, mismatched orders and ignored events.
 
 ## Authentication and admin access
 
@@ -310,7 +355,7 @@ Devise and Simple Form generated initializers were formatted with RuboCop.
 
 ## Deferred work
 
-Pricing engine, Stripe webhooks, shipping workflow and
+Pricing engine, shipping workflow and
 admin CRUD remain deferred. The admin dashboard currently provides access control
 only. Mailer URL and sender settings remain deferred; Action Mailer is disabled.
 

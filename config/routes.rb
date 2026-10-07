@@ -6,6 +6,8 @@ Rails.application.routes.draw do
     resources :items, only: [ :create, :update, :destroy ], controller: "cart_items", param: :product_id
   end
 
+  post "webhooks/stripe", to: "stripe_webhooks#create", as: :stripe_webhook
+
   resource :checkout, only: [ :new, :create ]
 
   resources :orders, only: :show do
