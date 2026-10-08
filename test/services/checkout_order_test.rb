@@ -25,6 +25,11 @@ class CheckoutOrderTest < ActiveSupport::TestCase
     assert_equal 2, @order.order_items.count
   end
 
+  test "an oversized subtotal is rejected before persisting an order" do
+    # Quantity fits its integer column, but the resulting price exceeds the monetary columns.
+    assert_invalid_cart({ @product.id.to_s => 2_000_000 })
+  end
+
   test "invalid order leaves no order or items" do
     @order.customer_email = nil
     assert_no_difference [ "Order.count", "OrderItem.count" ] do

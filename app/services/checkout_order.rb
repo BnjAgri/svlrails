@@ -18,6 +18,10 @@ class CheckoutOrder
 
       @order.status = :pending
       @order.subtotal_cents = @cart.sum { |id, quantity| products.fetch(id).price_cents * quantity }
+      # Monetary columns are signed 32-bit integers. Reject overflow as a cart error.
+      if @order.subtotal_cents > 2_147_483_647
+        raise InvalidCart, "Your cart total is too large. Please reduce the quantities."
+      end
       @order.discount_cents = 0
       @order.shipping_cents = 0
       @order.total_cents = @order.subtotal_cents - @order.discount_cents + @order.shipping_cents

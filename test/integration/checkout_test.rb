@@ -84,6 +84,17 @@ class CheckoutTest < ActionDispatch::IntegrationTest
     assert_response :see_other
   end
 
+  test "an oversized cart total returns a validation error and preserves the cart" do
+    post cart_items_path, params: { product_id: @product.id, quantity: 2_000_000 }
+    original_cart = request.session[:cart].dup
+    assert_no_difference [ "Order.count", "OrderItem.count" ] do
+      post checkout_path, params: { checkout: @details }
+    end
+    assert_response :unprocessable_content
+    assert_select ".alert-danger", text: /cart total is too large/
+    assert_equal original_cart, request.session[:cart]
+  end
+
   test "inactive product blocks the entire checkout and preserves cart" do
     assert_unavailable_cart { @product.update!(active: false) }
   end
