@@ -1,0 +1,32 @@
+<h1>Orders</h1>
+
+<%= form_with url: admin_orders_path, method: :get, class: "mb-4" do |form| %>
+  <%= form.label :status, "Status" %>
+  <%= form.select :status, Order.statuses.keys.map { |status| [status.humanize, status] }, { include_blank: "All statuses", selected: @status } %>
+  <%= form.submit "Filter", class: "btn btn-primary" %>
+<% end %>
+
+<div class="table-responsive">
+  <table class="table">
+    <thead>
+      <tr><th scope="col">Order ID</th><th scope="col">Customer email</th><th scope="col">Customer name</th><th scope="col">Total (EUR)</th><th scope="col">Status</th><th scope="col">Created at</th><th scope="col">Paid at</th></tr>
+    </thead>
+    <tbody>
+      <% @orders.each do |order| %>
+        <tr>
+          <td><%= link_to order.id, admin_order_path(order) %></td>
+          <td><%= order.customer_email %></td>
+          <td><%= order.shipping_first_name %> <%= order.shipping_last_name %></td>
+          <td><%= cart_price(order.total_cents) %></td>
+          <td><%= order.status %></td>
+          <td><%= order.created_at.to_fs(:long) %></td>
+          <td><%= order.paid_at&.to_fs(:long) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<% if @orders.empty? %>
+  <p>No orders found.</p>
+<% end %>
+<%= link_to "Admin dashboard", admin_root_path %>

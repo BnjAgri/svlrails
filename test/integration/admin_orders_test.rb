@@ -1,0 +1,143 @@
+require "test_helper"
+
+class AdminOrdersTest < ActionDispatch::IntegrationTest
+  include Devise::Test::IntegrationHelpers
+
+  setup do
+    @order = orders(:guest)
+    @order.update!(status: :done, subtotal_cents: 2468, discount_cents: 345,
+      shipping_cents: 567, total_cents: 2690,
+      created_at: Time.zone.parse("2026-10-01 09:00:00"),
+      paid_at: Time.zone.parse("2026-10-02 10:00:00"),
+      sent_at: Time.zone.parse("2026-10-03 11:00:00"),
+      completed_at: Time.zone.parse("2026-10-04 12:00:00"),
+      stripe_checkout_session_id: "cs_admin_order", stripe_payment_intent_id: "pi_admin_order")
+    product = Product.create!(name: "Admin sample", slug: "admin-sample", price_cents: 9900)
+    @order.order_items.create!(product: product, quantity: 2, unit_price_cents: 1234)
+  end
+
+  test "admin can access index with order details and link" do
+    sign_in users(:admin)
+    get admin_orders_path
+    assert_response :success
+    assert_select "tbody tr", count: 1 do
+      assert_select "a[href=?]", admin_order_path(@order), text: @order.id.to_s
+      [ @order.customer_email, "Guest Customer", "26.90", "done",
+        @order.created_at.to_fs(:long), @order.paid_at.to_fs(:long) ].each do |value|
+        assert_select "td", text: value
+      end
+    end
+  end
+
+  test "admin can view order financial values and historical item prices" do
+    sign_in users(:admin)
+    get admin_order_path(@order)
+    assert_response :success
+    assert_select "h1", "Order ##{@order.id}"
+    assert_select "p", "Current status: done"
+    assert_select "p", @order.customer_email
+    assert_select "address", text: /Guest Customer\s+1 Example Street\s+75001 Paris/
+    assert_select "tbody tr", count: 1 do
+      [ "Admin sample", "2", "12.34", "24.68" ].each { |value| assert_select "td", text: value }
+    end
+    { "Subtotal" => "24.68 EUR", "Discount" => "3.45 EUR", "Shipping" => "5.67 EUR",
+      "Total" => "26.90 EUR", "Stripe checkout session ID" => "cs_admin_order",
+      "Stripe payment intent ID" => "pi_admin_order", "Created at" => @order.created_at.to_fs(:long),
+      "Paid at" => @order.paid_at.to_fs(:long), "Sent at" => @order.sent_at.to_fs(:long),
+      "Completed at" => @order.completed_at.to_fs(:long) }.each do |label, value|
+      assert_select "dt", text: label do |elements|
+        assert_equal value, elements.first.next_element.text.strip
+      end
+    end
+    assert_select "form", count: 0
+    assert_select "input, textarea, select", count: 0
+  end
+
+  test "non-admin cannot access either order page" do
+    sign_in users(:customer)
+    [ admin_orders_path, admin_order_path(@order) ].each do |path|
+      get path
+      assert_response :forbidden
+      assert_no_match @order.customer_email, response.body
+    end
+  end
+
+  test "unauthenticated visitor must sign in for either order page" do
+    [ admin_orders_path, admin_order_path(@order) ].each do |path|
+      get path
+      assert_redirected_to new_user_session_path
+      assert_no_match @order.customer_email, response.body
+    end
+  end
+
+  test "admin permission is rechecked for order pages" do
+    admin = users(:admin)
+    sign_in admin
+    get admin_orders_path
+    assert_response :success
+    admin.update!(admin: false)
+    get admin_order_path(@order)
+    assert_response :forbidden
+    get admin_orders_path
+    assert_response :forbidden
+  end
+
+  test "status filter only displays matching orders" do
+    pending_order = Order.create!(customer_email: "pending@example.com", shipping_first_name: "Pending",
+      shipping_last_name: "Customer", shipping_address: "2 Example Street",
+      shipping_postcode: "75001", shipping_city: "Paris")
+    sign_in users(:admin)
+    get admin_orders_path, params: { status: "pending" }
+    assert_response :success
+    assert_select "tbody tr", count: 1
+    assert_select "a[href=?]", admin_order_path(pending_order)
+    assert_select "a[href=?]", admin_order_path(@order), count: 0
+    assert_select "option[selected]", text: "Pending"
+
+    get admin_orders_path, params: { status: "paid" }
+    assert_response :success
+    assert_select "tbody tr", count: 0
+    assert_select "p", "No orders found."
+  end
+
+  test "unknown status filter safely shows all orders" do
+    sign_in users(:admin)
+    get admin_orders_path, params: { status: "invalid" }
+    assert_response :success
+    assert_select "a[href=?]", admin_order_path(@order)
+  end
+
+  test "orders without optional payment details render successfully" do
+    @order.update!(status: :pending, paid_at: nil, sent_at: nil, completed_at: nil,
+      stripe_checkout_session_id: nil, stripe_payment_intent_id: nil)
+    sign_in users(:admin)
+    get admin_orders_path
+    assert_response :success
+    assert_select "tbody tr td:last-child", text: ""
+    get admin_order_path(@order)
+    assert_response :success
+    assert_select "dd", text: "—", count: 5
+  end
+
+  test "missing order returns not found for admin" do
+    sign_in users(:admin)
+    get admin_order_path(id: "missing")
+    assert_response :not_found
+  end
+
+  test "only read-only admin order routes exist" do
+    routes = Rails.application.routes.routes.select { |route| route.defaults[:controller] == "admin/orders" }
+    assert_equal [ "index", "show" ], routes.map { |route| route.defaults[:action] }.sort
+    assert routes.all? { |route| route.verb == "GET" }
+    [ :post, :patch, :put, :delete ].each do |method|
+      [ admin_orders_path, admin_order_path(@order) ].each do |path|
+        assert_raises(ActionController::RoutingError) do
+          Rails.application.routes.recognize_path(path, method: method)
+        end
+      end
+    end
+    assert_raises(ActionController::RoutingError) do
+      Rails.application.routes.recognize_path("#{admin_order_path(@order)}/edit", method: :get)
+    end
+  end
+end
