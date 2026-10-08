@@ -1,0 +1,10 @@
+<%= simple_form_for [:admin, article] do |form| %>
+  <%= form.error_notification %>
+  <%= form.input :title %>
+  <%= form.input :slug, hint: "Unique URL name, using lowercase letters, numbers, and hyphens." %>
+  <%= form.input :content, as: :text, input_html: { rows: 14 }, hint: "Plain text. Paragraphs and line breaks are preserved; HTML is displayed as text." %>
+  <%= form.input :image_url, as: :url, hint: "Optional HTTP or HTTPS image URL." %>
+  <%= form.input :published_at, as: :datetime, html5: true, hint: "Leave blank for a draft. A future date schedules publication." %>
+  <%= form.button :submit, class: "btn btn-primary" %>
+  <%= link_to "Back to articles", admin_articles_path, class: "btn btn-outline-secondary" %>
+<% end %>

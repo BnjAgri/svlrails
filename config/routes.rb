@@ -1,6 +1,8 @@
 Rails.application.routes.draw do
   devise_for :users
   root "home#index"
+  get "blog", to: "articles#index", as: :blog
+  get "blog/:slug", to: "articles#show", as: :blog_article
 
   resource :cart, only: [ :show, :destroy ] do
     resources :items, only: [ :create, :update, :destroy ], controller: "cart_items", param: :product_id
@@ -17,6 +19,10 @@ Rails.application.routes.draw do
 
   namespace :admin do
     root "dashboard#index"
+    resources :articles do
+      patch :publish, on: :member
+      patch :unpublish, on: :member
+    end
     resources :orders, only: [ :index, :show ] do
       patch :mark_sent, on: :member
       patch :mark_done, on: :member

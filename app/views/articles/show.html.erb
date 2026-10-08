@@ -1,0 +1,3 @@
+<% content_for :title, @article.title %>
+<%= render "article", article: @article %>
+<%= link_to "Back to blog", blog_path, class: "btn btn-outline-secondary" %>

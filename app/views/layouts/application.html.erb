@@ -2,6 +2,9 @@
 <html lang="fr">
   <head>
     <title><%= content_for(:title) || "Svlrails" %></title>
+    <% if content_for?(:meta_description) %>
+      <meta name="description" content="<%= content_for(:meta_description) %>">
+    <% end %>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Svlrails">

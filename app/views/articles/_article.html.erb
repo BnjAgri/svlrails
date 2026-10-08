@@ -1,0 +1,10 @@
+<article>
+  <h1><%= article.title %></h1>
+  <p class="text-muted">By <%= article.user.first_name.presence || article.user.email %>
+    <% if article.published_at.present? %> · <%= article.published_at.to_fs(:long) %><% end %>
+  </p>
+  <% if article.image_url.present? %>
+    <%= image_tag article.image_url, alt: article.title, class: "img-fluid rounded mb-4" %>
+  <% end %>
+  <div class="article-content"><%= simple_format(h(article.content)) %></div>
+</article>

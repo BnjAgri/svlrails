@@ -3,6 +3,27 @@
 Rails monolith for the future e-commerce replacement of the WordPress/Divi site.
 Authentication, the core business models, a public session cart, guest checkout and Stripe Checkout redirects are implemented.
 
+## Blog
+
+`GET /blog` lists published articles, newest first. `GET /blog/:slug` looks up
+an article by its slug. Both queries require `published_at <= Time.current`;
+drafts (`published_at: nil`) and scheduled articles return 404 on public detail
+pages, including for signed-in admins.
+
+`/admin/articles` provides index, show, new, create, edit, update and delete
+actions behind Devise authentication and `current_user.admin?` authorization.
+`PATCH /admin/articles/:id/publish` publishes immediately;
+`PATCH /admin/articles/:id/unpublish` clears the publication date. The Simple
+Form editor can also set a future publication date or clear it for a draft.
+Scheduled articles become visible automatically through the public query.
+
+Articles belong to the admin who creates them. Title, slug and author are
+required; slugs are normalized to lowercase and uniquely indexed in PostgreSQL.
+Content is escaped plain text with paragraphs and line breaks preserved.
+Optional images use HTTP/HTTPS URLs. Public article page titles use the article
+title; the application layout accepts `content_for :meta_description` for future
+SEO additions. Apply the article migration with `bin/rails db:migrate`.
+
 ## Stack
 
 - Ruby 3.3.5, Rails 8.1.3.1, PostgreSQL
