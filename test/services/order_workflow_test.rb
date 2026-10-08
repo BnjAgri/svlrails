@@ -46,15 +46,20 @@ class OrderWorkflowTest < ActiveSupport::TestCase
     end
   end
 
-  test "pending and paid orders can be cancelled once" do
-    %i[pending paid].each do |status|
-      @order.update!(status: status)
-      assert_enqueued_email_with OrderMailer, :order_cancelled, args: [ @order ] do
-        assert @workflow.cancel!
-      end
-      assert @order.reload.cancelled?
-      assert_no_enqueued_emails { assert_not @workflow.cancel! }
+  test "pending orders can be cancelled once" do
+    assert_enqueued_email_with OrderMailer, :order_cancelled, args: [ @order ] do
+      assert @workflow.cancel!
     end
+    assert @order.reload.cancelled?
+    assert_no_enqueued_emails { assert_not @workflow.cancel! }
+  end
+
+  test "paid orders cannot be cancelled" do
+    @order.update!(status: :paid)
+    assert_no_enqueued_emails do
+      assert_raises(OrderWorkflow::InvalidTransition) { @workflow.cancel! }
+    end
+    assert @order.reload.paid?
   end
 
   test "invalid transitions do not change orders or enqueue messages" do

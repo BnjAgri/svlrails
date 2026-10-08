@@ -125,10 +125,13 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "only read-only admin order routes exist" do
+  test "admin order routes allow only reads and explicit transitions" do
     routes = Rails.application.routes.routes.select { |route| route.defaults[:controller] == "admin/orders" }
-    assert_equal [ "index", "show" ], routes.map { |route| route.defaults[:action] }.sort
-    assert routes.all? { |route| route.verb == "GET" }
+    assert_equal %w[cancel index mark_done mark_sent show], routes.map { |route| route.defaults[:action] }.sort
+    routes.each do |route|
+      expected_verb = %w[index show].include?(route.defaults[:action]) ? "GET" : "PATCH"
+      assert_equal expected_verb, route.verb
+    end
     [ :post, :patch, :put, :delete ].each do |method|
       [ admin_orders_path, admin_order_path(@order) ].each do |path|
         assert_raises(ActionController::RoutingError) do

@@ -17,7 +17,11 @@ Rails.application.routes.draw do
 
   namespace :admin do
     root "dashboard#index"
-    resources :orders, only: [ :index, :show ]
+    resources :orders, only: [ :index, :show ] do
+      patch :mark_sent, on: :member
+      patch :mark_done, on: :member
+      patch :cancel, on: :member
+    end
   end
 
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html

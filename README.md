@@ -306,13 +306,17 @@ and retry rather than silently dropping an email.
 | `admin_order_paid(order)` | Same verified payment | Admin |
 | `order_sent(order)` | `OrderWorkflow#mark_sent!` (paid → sent) | Customer |
 | `order_done(order)` | `OrderWorkflow#mark_done!` (sent → done) | Customer |
-| `order_cancelled(order)` | `OrderWorkflow#cancel!` (pending/paid → cancelled) | Customer |
+| `order_cancelled(order)` | `OrderWorkflow#cancel!` (pending → cancelled) | Customer |
 
 Plain-text emails include the event message, order ID, persisted item prices and
 quantities, total in EUR, customer, shipping address and current status at delivery.
 No generic model callback sends email. Use the explicit workflow methods from
 trusted server-side/admin code; direct model status updates intentionally do not
-send notifications. Shipping/completion/admin UI is not added in this task.
+send notifications. The admin order detail page displays only valid transition
+buttons. PATCH member routes `/admin/orders/:id/cancel`,
+`/admin/orders/:id/mark_sent` and `/admin/orders/:id/mark_done` require Devise
+authentication and `current_user.admin?`. Invalid transitions return HTTP 422;
+repeated actions at the target status leave timestamps and notifications unchanged.
 Cancellation changes order status only; it does not issue a Stripe refund.
 The browser's Stripe cancel URL only returns to the cart and does not cancel an
 order or send a cancellation email.

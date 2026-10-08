@@ -1,5 +1,12 @@
 <h1>Order #<%= @order.id %></h1>
 <p>Current status: <%= @order.status %></p>
+<% if @order.pending? %>
+  <%= button_to "Cancel order", cancel_admin_order_path(@order), method: :patch, class: "btn btn-danger" %>
+<% elsif @order.paid? %>
+  <%= button_to "Mark as sent", mark_sent_admin_order_path(@order), method: :patch, class: "btn btn-primary" %>
+<% elsif @order.sent? %>
+  <%= button_to "Mark as completed", mark_done_admin_order_path(@order), method: :patch, class: "btn btn-primary" %>
+<% end %>
 
 <h2>Customer details</h2>
 <p><%= @order.shipping_first_name %> <%= @order.shipping_last_name %></p>

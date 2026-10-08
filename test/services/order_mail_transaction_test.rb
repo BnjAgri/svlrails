@@ -55,4 +55,20 @@ class OrderMailTransactionTest < ActiveSupport::TestCase
       end
     end
   end
+
+  test "admin transitions roll back status timestamps and mail jobs together" do
+    [ [ :pending, :cancel! ], [ :paid, :mark_sent! ], [ :sent, :mark_done! ] ].each do |status, action|
+      @order.update!(status: status)
+      original = @order.attributes
+      assert_no_difference "SolidQueue::Job.count" do
+        Order.transaction(requires_new: true) do
+          assert_difference "SolidQueue::Job.count", 1 do
+            OrderWorkflow.new(@order).public_send(action)
+          end
+          raise ActiveRecord::Rollback
+        end
+      end
+      assert_equal original, @order.reload.attributes
+    end
+  end
 end

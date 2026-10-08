@@ -28,7 +28,7 @@ class OrderWorkflow
   end
 
   def cancel!
-    transition!(:cancelled, from: %w[pending paid])
+    transition!(:cancelled, from: %w[pending])
   end
 
   private
