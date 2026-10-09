@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <%= render "layouts/head" %>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <%= stylesheet_link_tag "https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Merriweather:wght@400;700&family=Poppins:wght@400;600;700&display=swap" %>
+    <%= stylesheet_link_tag "site", "data-turbo-track": "reload" %>
+  </head>
+  <body class="svl-public">
+    <a class="visually-hidden-focusable svl-skip-link" href="#main-content">Aller au contenu</a>
+    <%= render "shared/navbar" %>
+    <main id="main-content" class="svl-main" tabindex="-1">
+      <%= render "shared/flash" %>
+      <%# Existing transactional pages retain their spacing; future homepage sections can opt out. %>
+      <% if content_for?(:full_width) %>
+        <%= yield %>
+      <% else %>
+        <div class="container py-5"><%= yield %></div>
+      <% end %>
+    </main>
+    <%= render "shared/footer" %>
+  </body>
+</html>

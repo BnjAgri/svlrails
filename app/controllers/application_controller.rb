@@ -1,4 +1,6 @@
 class ApplicationController < ActionController::Base
+  layout :frontend_layout
+
   before_action :configure_permitted_parameters, if: :devise_controller?
 
   # Purchases must remain available to guests. Never require authentication globally.
@@ -9,6 +11,11 @@ class ApplicationController < ActionController::Base
   stale_when_importmap_changes
 
   protected
+
+  # Explicitly select the storefront; admin and Devise keep the original layout.
+  def frontend_layout
+    %w[home articles carts checkouts orders].include?(controller_path) ? "public" : "application"
+  end
 
   def configure_permitted_parameters
     profile_fields = %i[first_name last_name address postcode city]

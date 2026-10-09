@@ -1,0 +1,35 @@
+.svl-public {
+  --svl-header: #004442;
+  --svl-hero: #005553;
+  --svl-secondary: #88B022;
+  --svl-accent: #E4F39F;
+  --svl-orange: #F99720;
+  --svl-text: #232727;
+  --svl-body-font: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --svl-editorial-font: "Merriweather", Georgia, "Times New Roman", serif;
+  --svl-decorative-font: "Caveat", "Segoe Print", "Bradley Hand", cursive;
+  color: var(--svl-text);
+  font-family: var(--svl-body-font);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.svl-public .svl-main { flex: 1; }
+.svl-public .svl-header { background-color: var(--svl-header); }
+.svl-public .svl-navbar-logo { width: 128px; height: auto; }
+.svl-public .navbar { --bs-navbar-color: #fff; --bs-navbar-active-color: var(--svl-secondary); --bs-navbar-hover-color: var(--svl-accent); }
+.svl-public .navbar .nav-link { font-size: 0.875rem; font-weight: 600; text-transform: uppercase; padding-inline: 0.875rem; }
+.svl-public .svl-editorial-heading { font-family: var(--svl-editorial-font); }
+.svl-public .svl-decorative-heading { font-family: var(--svl-decorative-font); font-size: 2.25rem; }
+.svl-public .svl-footer { background-color: var(--svl-hero); color: #fff; padding-block: 3rem; }
+.svl-public .svl-footer a { color: var(--svl-accent); text-underline-offset: 0.2em; }
+.svl-public .svl-footer a:hover { color: #fff; }
+.svl-public .svl-footer-heading { font-size: 1.125rem; text-transform: uppercase; }
+.svl-public .svl-footer-logo { display: block; width: 190px; height: auto; margin-bottom: 1.5rem; }
+.svl-public .svl-skip-link { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 1100; padding: 0.75rem; color: var(--svl-header); background: var(--svl-accent); }
+
+@media (max-width: 991.98px) {
+  .svl-public .svl-navbar-logo { width: 80px; }
+  .svl-public .navbar-collapse { padding-block: 0.75rem; }
+}
