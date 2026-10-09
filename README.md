@@ -408,8 +408,10 @@ existing, trusted account, use the Rails console:
 User.find_by!(email: "your-admin@example.com").update!(admin: true)
 ```
 
-No admin account or password is seeded. Password recovery and confirmation are not
-enabled; the mailers currently cover order notifications only.
+`bin/rails db:seed` creates or updates the admin account `spirulineventoux@gmail.com`
+and resets its password to the value configured in `db/seeds.rb`.
+Password recovery and confirmation are not enabled; the mailers currently cover
+order notifications only.
 
 After pulling these changes, run `bundle install` and `bin/rails db:migrate`.
 JSON is constrained to 2.x because Rails 8.1.3.1 passes positional options to
