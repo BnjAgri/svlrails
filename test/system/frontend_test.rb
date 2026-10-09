@@ -46,7 +46,7 @@ class FrontendTest < ApplicationSystemTestCase
 
   test "Bootstrap and Stimulus work on the public homepage" do
     visit root_url
-    assert_selector "h1", text: "svlrails"
+    assert_selector "h1", text: "Source naturelle de protéines pour votre vitalité"
 
     # Exercise the real ES modules without adding demo controls to the homepage.
     page.execute_script <<~JS
@@ -55,7 +55,7 @@ class FrontendTest < ApplicationSystemTestCase
       document.querySelector("main").appendChild(fixture)
     JS
     assert_selector '[data-controller="hello"]', text: "Hello World!"
-    assert_equal "rgb(13, 110, 253)", page.evaluate_script('getComputedStyle(document.querySelector(".btn-primary")).backgroundColor')
+    assert_equal "rgb(13, 110, 253)", page.evaluate_script('getComputedStyle(document.querySelector("button[data-bs-target=\"#bootstrap-check\"]")).backgroundColor')
     click_button "Toggle Bootstrap"
     assert_selector "#bootstrap-check.show", text: "Bootstrap works"
   end

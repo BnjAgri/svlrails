@@ -1,0 +1,9 @@
+<div class="svl-editorial-column">
+  <article class="svl-editorial-card">
+    <h2 class="svl-editorial-card__heading"><%= title %></h2>
+    <%= image_tag "legacy/#{image}", alt: image_alt, width: 320, height: 180, class: "svl-editorial-card__image", loading: "lazy" %>
+    <div class="svl-editorial-card__body"><%= yield %></div>
+  </article>
+  <%# Preserve the historical CTA wording without linking to pages awaiting migration. %>
+  <p class="svl-editorial-card__caption"><%= cta_label %></p>
+</div>
