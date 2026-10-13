@@ -29,13 +29,28 @@ class HomepageTest < ApplicationSystemTestCase
         assert_operator positions[3]["top"], :>, positions[2]["top"]
       end
 
-      all(".svl-editorial-card").each { |card| card.scroll_to(:bottom) }
-      find("footer").scroll_to(:bottom)
-      page.document.synchronize do
-        assert_equal 0, page.evaluate_script("Array.from(document.images).filter(image => !image.complete || image.naturalWidth === 0).length")
+      all("img[loading='lazy']").each do |image|
+        image.execute_script("this.scrollIntoView({block: 'center'})")
+        page.document.synchronize do
+          raise Capybara::ExpectationNotMet, "Image has not loaded: #{image[:src]}" unless image.evaluate_script("this.complete && this.naturalWidth > 0")
+        end
       end
+      page.document.synchronize do
+        loaded = page.evaluate_script("Array.from(document.images).every(image => image.complete && image.naturalWidth > 0)")
+        raise Capybara::ExpectationNotMet, "Homepage images have not loaded" unless loaded
+      end
+      assert_equal 0, page.evaluate_script("Array.from(document.images).filter(image => !image.complete || image.naturalWidth === 0).length")
+      assert_equal width, page.evaluate_script("window.innerWidth")
       page.execute_script("window.scrollTo(0, 0)")
-      page.save_screenshot("/tmp/svl-ticket16b-#{width}.png")
+      # Keep the content width stable when Chrome expands the screenshot viewport.
+      page.execute_script("document.documentElement.style.scrollbarGutter = 'stable'")
+      screenshot_directory = Rails.root.join("docs/screenshots/ticket-16c")
+      FileUtils.mkdir_p(screenshot_directory)
+      page.driver.browser.execute_async_script("const done = arguments[0]; document.fonts.ready.then(done)")
+      screenshot = page.driver.browser.execute_cdp("Page.captureScreenshot",
+        format: "png", captureBeyondViewport: true,
+        clip: { x: 0, y: 0, width: width, height: page.evaluate_script("document.documentElement.scrollHeight"), scale: 1 })
+      File.binwrite(screenshot_directory.join("homepage-#{width}.png"), Base64.decode64(screenshot.fetch("data")))
 
       find("a[href='#boutique']").send_keys(:enter)
       assert_selector "#boutique:target"

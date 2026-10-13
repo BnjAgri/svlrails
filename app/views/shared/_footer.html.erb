@@ -1,19 +1,19 @@
 <footer class="svl-footer">
   <div class="container">
-    <div class="row g-5">
-      <section class="col-lg-4" aria-labelledby="market-heading">
+    <div class="svl-footer-columns">
+      <section aria-labelledby="market-heading">
         <h2 id="market-heading" class="svl-decorative-heading mb-4">Vente en direct</h2>
         <h3 class="svl-footer-heading">Sur le marché</h3>
         <p>Chaque samedi de 8h à 12h30, sur le marché de Pernes-les-Fontaines, devant le 277 quai de Verdun, 84210.</p>
         <%= link_to "Pour y aller", "https://www.google.com/maps/search/?api=1&query=277+quai+de+Verdun+84210+Pernes-les-Fontaines" %>
       </section>
-      <section class="col-lg-4" aria-labelledby="contact-heading">
+      <section class="svl-footer-contact" aria-labelledby="contact-heading">
         <p><%= link_to "Commande en ligne", root_path(anchor: "boutique") %></p>
         <h2 id="contact-heading" class="svl-footer-heading mt-4">Des questions ?</h2>
         <p>Nous vous répondons par mail :<br><%= mail_to "spirulineventoux@gmail.com" %></p>
         <p>Ou bien sur notre <%= link_to "Facebook", "https://www.facebook.com/spiruline.ventouxluberon" %>.</p>
       </section>
-      <div class="col-lg-4">
+      <div class="svl-footer-brand">
         <%= image_tag "legacy/Logo_footer.png", alt: "Spiruline Ventoux Luberon", width: 190, height: 124, class: "svl-footer-logo", loading: "lazy" %>
         <p>Aidez-nous à diffuser les bienfaits de la spiruline…</p>
         <p><%= link_to "… en partageant sur votre Facebook !", "https://www.facebook.com/sharer/sharer.php?u=#{ERB::Util.url_encode(root_url)}" %></p>
