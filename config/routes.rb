@@ -1,6 +1,7 @@
 Rails.application.routes.draw do
   devise_for :users
   root "home#index"
+  get "composition/", to: "pages#composition", as: :composition, trailing_slash: true
   get "blog", to: "articles#index", as: :blog
   get "blog/:slug", to: "articles#show", as: :blog_article
 

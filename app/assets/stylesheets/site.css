@@ -182,6 +182,57 @@
 .svl-public .svl-shop-link { color: var(--svl-header); border: 1px solid var(--svl-header); min-height: 44px; display: inline-flex; align-items: center; }
 .svl-public .svl-shop-link:hover { color: #fff; background: var(--svl-header); }
 
+.svl-public .svl-composition { font-size: 14px; line-height: 1.7; }
+.svl-public .svl-composition-row { --bs-gutter-x: 60px; --bs-gutter-y: 32px; }
+.svl-public .svl-composition-banner { background: var(--svl-hero); color: #fff; padding-top: 41px; }
+.svl-public .svl-composition-banner h1 { font-family: var(--svl-editorial-font); font-size: 26px; font-weight: 400; line-height: 1.4; margin: 0; }
+.svl-public .svl-composition-subtitle { font-family: var(--svl-decorative-font); font-size: 42px; line-height: 1.15; text-align: right; margin: 0 0 10px; }
+.svl-public .svl-composition-divider { display: block; width: 100%; height: 100px; fill: var(--svl-accent); pointer-events: none; }
+.svl-public .svl-composition-content { background: var(--svl-accent); border-top: 1px solid #fff; padding-bottom: 54px; }
+.svl-public .svl-composition-illustration { height: 190px; display: flex; align-items: flex-start; justify-content: center; padding-top: 10px; }
+.svl-public .svl-composition img { max-width: 100%; height: auto; }
+.svl-public .svl-composition-card { background: #fff; border-top: 5px solid var(--svl-secondary); box-shadow: 0 12px 14px -10px rgb(0 0 0 / 30%); }
+.svl-public .svl-composition-card h2 { font-family: var(--svl-editorial-font); font-size: 20px; font-weight: 400; line-height: 1.4; margin: 0; padding: 15px 10px 0; }
+.svl-public .svl-composition-card__body { padding: 6px 10px 15px; }
+.svl-public .svl-composition-card__body p { margin: 0 0 20px; }
+.svl-public .svl-composition-card__body p:last-child { margin-bottom: 0; }
+.svl-public .svl-composition-actions { text-align: right; margin: 8px 0 0; }
+.svl-public .svl-composition-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--svl-header); font-size: 13px; text-decoration: none; }
+.svl-public .svl-composition-link:hover { color: #0c71c3; text-decoration: underline; }
+.svl-public .svl-composition-link:focus-visible { outline: 2px solid var(--svl-header); outline-offset: 4px; }
+.svl-public .svl-composition-deferred { color: var(--svl-header); font-size: 13px; text-transform: uppercase; margin-bottom: 8px; }
+.svl-public .svl-composition-order { background: #fff; font-weight: 400; }
+.svl-public .svl-composition-order:hover { background: var(--svl-header); color: #fff; }
+.svl-public .svl-composition-order:focus-visible { outline-color: var(--svl-header); }
+.svl-public .svl-composition-feature { margin-top: 10px; }
+.svl-public .svl-composition-feature__image { display: block; width: 100%; }
+.svl-public .svl-composition-nutrition { text-align: center; min-height: 229px; margin-top: 20px; }
+.svl-public .svl-composition [id] { scroll-margin-top: 24px; }
+
+@media (min-width: 992px) {
+  .svl-public .svl-composition-banner__title { width: 40%; }
+  .svl-public .svl-composition-banner__subtitle { width: 60%; }
+}
+
+@media (max-width: 991.98px) {
+  .svl-public .svl-composition-row { --bs-gutter-x: 24px; }
+  .svl-public .svl-composition-banner { padding-top: 32px; }
+  .svl-public .svl-composition-subtitle { text-align: left; }
+  .svl-public .svl-composition-illustration { height: auto; padding-block: 10px 20px; }
+  .svl-public .svl-composition-feature { margin-top: 32px; }
+  .svl-public .svl-composition-feature__image { width: 264px; margin-inline: auto; }
+  .svl-public .svl-composition-feature__image[width="201"] { width: 201px; }
+}
+
+@media (max-width: 575.98px) {
+  .svl-public .svl-composition-banner h1 { font-size: 24px; }
+  .svl-public .svl-composition-subtitle { font-size: 36px; }
+  .svl-public .svl-composition-divider { height: 64px; }
+  .svl-public .svl-composition-content { padding-bottom: 40px; }
+  .svl-public .svl-composition-nutrition { min-height: 0; }
+  .svl-public .svl-composition-order { width: auto; }
+}
+
 @media (max-width: 991.98px) {
   .svl-public .svl-header .navbar { padding-block: 10px; }
   .svl-public .svl-header .navbar-nav { gap: 0; }
