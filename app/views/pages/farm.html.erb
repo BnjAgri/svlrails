@@ -44,8 +44,7 @@
             </div>
           </div>
           <%= image_tag "legacy/serre03.jpg", alt: "Atelier de transformation avec de la spiruline étalée sur une table", width: 322, height: 202, class: "svl-farm-photo", loading: "lazy" %>
-          <%# /questions/ awaits migration; keep the original label without a dead link. %>
-          <p class="svl-composition-actions svl-composition-deferred">Questions fréquentes</p>
+          <p class="svl-composition-actions"><%= link_to "Questions fréquentes", questions_path, class: "svl-composition-link text-uppercase" %></p>
         </section>
         <section class="col-lg-4" aria-labelledby="farm-media-heading">
           <div class="svl-composition-card">

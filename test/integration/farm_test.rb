@@ -18,8 +18,7 @@ class FarmTest < ActionDispatch::IntegrationTest
     assert_no_match(/fruit de de|\[\/?et_pb_|<o:p/, response.body)
     assert_select ".svl-farm a[href=?]", blog_path, text: "Les reportages média"
     assert_select ".svl-farm a[href=?]", root_path(anchor: "boutique"), text: "Commander"
-    assert_select ".svl-farm .svl-composition-deferred", text: "Questions fréquentes"
-    assert_select ".svl-farm a[href='/questions/']", count: 0
+    assert_select ".svl-farm a[href=?]", questions_path, text: "Questions fréquentes"
     assert_select "title", text: "Ma ferme | Spiruline Ventoux Luberon"
     assert_select "meta[name=description]", count: 1
     assert_select "link[rel=canonical]", count: 1

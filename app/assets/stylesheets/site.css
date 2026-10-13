@@ -43,7 +43,7 @@
 .svl-public .svl-header .navbar > .container,
 .svl-public .svl-footer > .container { width: 80%; max-width: 1080px; padding-inline: 0; }
 .svl-public .svl-header .navbar { padding-block: 6px; }
-.svl-public .svl-header .navbar-nav { gap: 28px; }
+.svl-public .svl-header .navbar-nav { gap: 20px; }
 .svl-public .svl-header .navbar-brand { margin-right: 48px; }
 .svl-public .svl-footer-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5.5556%; }
 .svl-public .svl-footer-columns > * { min-width: 0; overflow-wrap: anywhere; }
@@ -303,3 +303,17 @@
 .svl-public .svl-farm-video { margin-top: 16px; }
 .svl-public .svl-farm-video iframe { border: 0; }
 .svl-public .svl-farm-video-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: var(--svl-header); text-underline-offset: 3px; }
+
+/* Static FAQ shares the existing editorial cards, banner and alternating grids. */
+.svl-public .svl-questions-row { --bs-gutter-y: 0; margin-top: 32px; row-gap: 32px; }
+.svl-public .svl-questions-row:first-child { margin-top: 10px; }
+.svl-public .svl-questions-image { display: block; width: 100%; height: auto; }
+.svl-public .svl-questions-contact { border-top: 0; border-left: 5px solid var(--svl-secondary); }
+.svl-public .svl-questions-answer a,
+.svl-public .svl-questions-contact a { color: var(--svl-header); text-underline-offset: 3px; }
+
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .svl-public .svl-header .navbar-nav { gap: 12px; }
+  .svl-public .svl-header .navbar-brand { margin-right: 24px; }
+  .svl-public .svl-header .nav-link { font-size: 14px; }
+}

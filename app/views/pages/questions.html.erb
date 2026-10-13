@@ -1,0 +1,111 @@
+<% content_for :title, "Des questions ? | Spiruline Ventoux Luberon" %>
+<% content_for :meta_description, "Questions et réponses sur la spiruline en paillettes, la ferme, les points de vente et les conditionnements de Spiruline Ventoux Luberon." %>
+<% content_for :full_width, "true" %>
+<% content_for :head do %>
+  <%= tag.link rel: "canonical", href: "https://www.spiruline-ventoux-luberon.fr/questions/" %>
+<% end %>
+
+<%# Only base editorial content is migrated. Review notes and the excluded hover variant are documented in docs/screenshots/ticket-20b/README.md. %>
+<div class="svl-composition svl-questions">
+  <section class="svl-composition-banner" aria-labelledby="questions-heading">
+    <div class="svl-home-width">
+      <div class="row svl-composition-row align-items-start">
+        <div class="col-lg-8">
+          <p class="svl-composition-subtitle svl-consumption-subtitle">Pourquoi ne proposez-vous pas de gélules ?</p>
+          <h1 id="questions-heading">Questions - Réponses</h1>
+        </div>
+        <div class="col-lg-4">
+          <%= image_tag "legacy/Q_illust.png", alt: "Illustration de bulles colorées contenant des points d’interrogation", width: 211, height: 192, class: "img-fluid" %>
+        </div>
+      </div>
+    </div>
+    <svg class="svl-composition-divider" width="1280" height="100" viewBox="0 0 1280 140" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path d="M0 70.35l320-49.24 640 98.49 320-49.25V140H0V70.35z" />
+    </svg>
+  </section>
+
+  <div class="svl-composition-content">
+    <div class="svl-home-width">
+      <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-1">
+        <div class="col-lg-3">
+          <%= image_tag "legacy/Q_paillettes02.png", alt: "Comparaison visuelle entre comprimés et spiruline en paillettes", width: 220, height: 327, class: "img-fluid svl-questions-image", loading: "lazy" %>
+        </div>
+        <div class="col-lg-9">
+          <div class="svl-composition-card">
+            <h2 id="question-1">Pourquoi ne proposez-vous pas de gélules ?</h2>
+            <div class="svl-composition-card__body svl-questions-answer">
+              <p>Que ce soit chez moi ou ailleurs, privilégiez toujours la spiruline française en paillettes. Il faut savoir que plus de 80% de la spiruline vendue en France est importée de pays comme la Chine ou l’Inde, offrant de confortables marges aux pharmacies et magasins Bio. Le problème, outre la provenance de cette spiruline industrielle, c’est le mode de séchage qui est alors automatisé, à plus de 200°C. Evidemment <strong>cette température va fortement altérer les vitamines et protéines que vous êtes en droit d’attendre</strong>. C’est ce genre de spiruline que vous retrouverez en poudre, en gélules ou comprimés, et cela se vend à tour de bras ! Donc, une fois de plus, pour ne pas vous faire avoir, exigez des paillettes. Une bonne spiruline étant très douce au goût et à l’odeur, vous serez gagnants sur tous les tableaux en consommant local, de qualité, pour le même prix qu’une vilaine spiruline chinoise en gélules.</p>
+            </div>
+          </div>
+          <p class="svl-composition-actions"><%= link_to "composition spiruline", composition_path, class: "svl-composition-link text-uppercase" %></p>
+        </div>
+      </section>
+
+      <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-2">
+        <div class="col-lg-9">
+          <div class="svl-composition-card">
+            <h2 id="question-2">On peut visiter ?</h2>
+            <div class="svl-composition-card__body svl-questions-answer">
+              <p>En un mot, non… La question revient plusieurs dizaines de fois par semaine. Pensez qu’en saison de récoltes, d’Avril à Octobre chez moi, les journées de travail durent plus de 14h avec 50°C sous la serre. Comment concilier ce travail rigoureux et éprouvant avec un accueil pédagogique et bienveillant ? La ferme est un lieu de travail et j’entends poursuivre le meilleur travail possible dans les meilleures conditions possibles, car la qualité en dépend ! Pour les visites locales, je vous recommande vivement l’Office du Tourisme de Pernes qui fait un travail admirable.</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-3">
+          <%= image_tag "legacy/Q_visite.png", alt: "Illustration d’un village sous le soleil", width: 320, height: 321, class: "img-fluid svl-questions-image", loading: "lazy" %>
+        </div>
+      </section>
+
+      <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-3">
+        <div class="col-lg-3">
+          <%= image_tag "legacy/Q_gout.png", alt: "Illustration d’un boulanger tenant une pelle à pain", width: 320, height: 372, class: "img-fluid svl-questions-image", loading: "lazy" %>
+        </div>
+        <div class="col-lg-9">
+          <div class="svl-composition-card">
+            <h2 id="question-3">Pourquoi deux spirulines de deux fermes différentes n’ont-elles rien à voir ?</h2>
+            <div class="svl-composition-card__body svl-questions-answer">
+              <p>« La spiruline, je connais bien, c’est pas bon… » Voilà le genre de réflexions que je subis de la part de passants « éclairés » sur le marché. Disons que la spiruline, c’est comme le pain. <strong>Deux boulangeries ne produiront jamais le même pain.</strong></p>
+              <p>Dans notre cas, tout est question de rigueur, d’investissement (personnel et financier) et de rapidité d’exécution. En récolte, chaque minute compte pour filtrer, presser, transformer en spaghettis, sécher à froid et conditionner. La spiruline sortie du bassin le matin doit impérativement être sèche et protégée de l’oxydation dans la journée. Sinon, les vitamines se dégradent et une forte odeur apparait… Pas le droit à l’erreur. Bref, chacun sa méthode de production et pour juger de la qualité, fiez-vous à votre nez.</p>
+            </div>
+          </div>
+          <p class="svl-composition-actions"><%= link_to "ma ferme", farm_path, class: "svl-composition-link text-uppercase" %></p>
+        </div>
+      </section>
+
+      <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-4">
+        <div class="col-lg-9">
+          <div class="svl-composition-card">
+            <h2 id="question-4">Où retrouver vos produits ?</h2>
+            <div class="svl-composition-card__body svl-questions-answer">
+              <p>Ici, sur <strong>Internet</strong>… (<%= link_to "accès boutique", root_path(anchor: "boutique"), data: { turbo: false } %>)</p>
+              <p>Pour les Vauclusiens ou les visiteurs de passage, je suis présent chaque samedi matin sur le <strong>marché de Pernes les Fontaines</strong> et serai ravi de répondre à toutes vos questions.</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-3">
+          <%= image_tag "legacy/Packaging12-228x185-1.png", alt: "Sachets de spiruline Ventoux Luberon et de Spirathlon", width: 228, height: 185, class: "img-fluid svl-questions-image", loading: "lazy" %>
+        </div>
+      </section>
+
+      <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-5">
+        <div class="col-lg-3">
+          <%= image_tag "legacy/boites.jpg", alt: "Pots de spiruline Ventoux Luberon et de Spirathlon", width: 320, height: 256, class: "img-fluid svl-questions-image", loading: "lazy" %>
+        </div>
+        <div class="col-lg-9">
+          <div class="svl-composition-card">
+            <h2 id="question-5">Je vous ai acheté un gros pot sur le marché, pourquoi ne les proposez-vous pas sur internet ?</h2>
+            <div class="svl-composition-card__body svl-questions-answer">
+              <p>C’est un choix et la raison est simple : les frais de port. Seriez-vous prêts à débourser 10 euros de Colissimo pour un pot qui en vaut 39 ? J’estime que non et ne propose, par internet que des sachets parfaitement étanches, opaques, alimentaires, et taillés pour le voyage. Et franchement, peu importe le flacon, non ?</p>
+            </div>
+          </div>
+          <p class="svl-composition-actions svl-composition-deferred">D'autres questions ?</p>
+          <div class="svl-composition-card svl-questions-contact">
+            <div class="svl-composition-card__body">
+              <p>Evidemment, si vous avez d’autres questions, n’hésitez pas à me les poser par mail (lien : <%= mail_to "spirulineventoux@gmail.com" %>), et je me ferai un plaisir d’enrichir cette rubrique !</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>

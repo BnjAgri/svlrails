@@ -18,8 +18,7 @@ class ConsumptionTest < ActionDispatch::IntegrationTest
     assert_select ".svl-consumption .svl-composition-card__body strong", text: "démarrer sa cure à demi dose,"
     assert_select ".svl-consumption a[href=?]", composition_path(anchor: "cible-spirathlon")
     assert_select ".svl-consumption a[href=?]", root_path(anchor: "boutique"), text: "Commander"
-    assert_select ".svl-consumption a[href='/questions/']", count: 0
-    assert_select ".svl-consumption .svl-composition-deferred", text: "Des questions ?"
+    assert_select ".svl-consumption a[href=?]", questions_path, text: "Des questions ?"
     assert_select "title", text: "Comment la consommer ? | Spiruline Ventoux Luberon"
     assert_select "meta[name=description]", count: 1
     assert_select "link[rel=canonical]", count: 1
