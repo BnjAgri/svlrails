@@ -80,8 +80,7 @@
               <p>Un véritable travail de paysan, d’artisan qui se transforme en commerçant le temps de vendre le fruit de son travail. <strong>Tout est réalisé sur place, au pied du Ventoux, sainement, simplement, sans adjuvant ou additif quelconque.</strong> Rien que de l’huile de coude et du jus de cerveau… 100% Made in Ventoux !<br /></p>
             </div>
           </div>
-          <%# Deferred until /ferme-local/ is migrated. %>
-          <p class="svl-composition-actions svl-composition-deferred">le site de production</p>
+          <p class="svl-composition-actions"><%= link_to "le site de production", farm_path, class: "svl-composition-link text-uppercase" %></p>
         </div>
         <div class="col-lg-3">
           <%= image_tag "legacy/label.png", alt: "Illustration du label Made in Ventoux", width: 201, height: 171, class: "svl-composition-feature__image", loading: "lazy" %>

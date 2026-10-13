@@ -42,7 +42,7 @@ class ConsumptionTest < ApplicationSystemTestCase
       find(".svl-consumption .svl-composition-order").click
       assert_current_path root_url(anchor: "boutique"), url: true
       assert_selector "#boutique:target"
-      find("button[aria-label='Afficher le menu']").click if width < 992
+      find("button[aria-label='Afficher le menu']").click if width < 1200
       within "nav" do
         click_link "Comment la consommer ?"
       end

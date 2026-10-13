@@ -1,6 +1,7 @@
 Rails.application.routes.draw do
   devise_for :users
   root "home#index"
+  get "ferme-local/", to: "pages#farm", as: :farm, trailing_slash: true
   get "comment-la-consommer/", to: "pages#consumption", as: :consumption, trailing_slash: true
   get "composition/", to: "pages#composition", as: :composition, trailing_slash: true
   get "blog", to: "articles#index", as: :blog

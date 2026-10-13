@@ -18,8 +18,7 @@ class CompositionTest < ActionDispatch::IntegrationTest
     assert_select ".svl-composition a[href='#cible-composition']"
     assert_select ".svl-composition-order[href=?]", root_path(anchor: "boutique"), text: "Commander"
     assert_select ".svl-composition a[href=?]", consumption_path, text: "COMMENT LA CONSOMMER ?"
-    assert_select ".svl-composition a[href='/ferme-local/']", count: 0
-    assert_select ".svl-composition-deferred", text: "le site de production"
+    assert_select ".svl-composition a[href=?]", farm_path, text: "le site de production"
     assert_select ".svl-composition-card__body strong", text: "Sa richesse face aux cocktails de synthèse est donc exceptionnelle."
     assert_select ".svl-composition-card__body strong", text: "vous aidera à tenir un rythme d’entrainement soutenu"
     assert_select "title", text: "C'est quoi ? | Spiruline Ventoux Luberon"

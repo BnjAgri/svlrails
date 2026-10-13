@@ -1,5 +1,5 @@
 <header class="svl-header">
-  <nav class="navbar navbar-expand-lg" data-bs-theme="dark" aria-label="Navigation principale">
+  <nav class="navbar navbar-expand-xl" data-bs-theme="dark" aria-label="Navigation principale">
     <div class="container">
       <%= link_to root_path, class: "navbar-brand", aria: { label: "Spiruline Ventoux Luberon — Accueil" } do %>
         <%= image_tag "legacy/logo_home.png", alt: "Spiruline Ventoux Luberon", width: 160, height: 120, class: "svl-navbar-logo" %>
@@ -8,8 +8,8 @@
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="public-navigation">
-        <ul class="navbar-nav ms-auto align-items-lg-center">
-          <% [["Accueil", root_path], ["C'est quoi ?", composition_path], ["Comment la consommer ?", consumption_path], ["Blog", blog_path], ["Boutique", root_path(anchor: "boutique")], ["Panier", cart_path]].each do |label, path| %>
+        <ul class="navbar-nav ms-auto align-items-xl-center">
+          <% [["Accueil", root_path], ["C'est quoi ?", composition_path], ["Comment la consommer ?", consumption_path], ["Ma ferme", farm_path], ["Blog", blog_path], ["Boutique", root_path(anchor: "boutique")], ["Panier", cart_path]].each do |label, path| %>
             <% active = !path.include?("#") && current_page?(path) %>
             <li class="nav-item">
               <%= link_to label, path, class: ["nav-link", ("active" if active)], aria: { current: ("page" if active) } %>
