@@ -38,7 +38,7 @@ class CompositionTest < ApplicationSystemTestCase
         clip: { x: 0, y: 0, width: width, height: page.evaluate_script("document.documentElement.scrollHeight"), scale: 1 })
       File.binwrite(screenshot_directory.join("composition-#{width}.png"), Base64.decode64(screenshot.fetch("data")))
 
-      find(".svl-composition-link").send_keys(:enter)
+      find(".svl-composition-link[href='#cible-composition']").send_keys(:enter)
       assert_selector "#cible-composition:target"
       assert_equal "#cible-composition", page.evaluate_script("location.hash")
       find(".svl-composition-order").click

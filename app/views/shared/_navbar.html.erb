@@ -9,7 +9,7 @@
       </button>
       <div class="collapse navbar-collapse" id="public-navigation">
         <ul class="navbar-nav ms-auto align-items-lg-center">
-          <% [["Accueil", root_path], ["C'est quoi ?", composition_path], ["Blog", blog_path], ["Boutique", root_path(anchor: "boutique")], ["Panier", cart_path]].each do |label, path| %>
+          <% [["Accueil", root_path], ["C'est quoi ?", composition_path], ["Comment la consommer ?", consumption_path], ["Blog", blog_path], ["Boutique", root_path(anchor: "boutique")], ["Panier", cart_path]].each do |label, path| %>
             <% active = !path.include?("#") && current_page?(path) %>
             <li class="nav-item">
               <%= link_to label, path, class: ["nav-link", ("active" if active)], aria: { current: ("page" if active) } %>

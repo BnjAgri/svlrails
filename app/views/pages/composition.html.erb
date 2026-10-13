@@ -51,8 +51,7 @@
             </div>
           </div>
           <div class="svl-composition-actions">
-            <%# Deferred until /comment-la-consommer/ is migrated; keep the original wording without a dead link. %>
-            <p class="svl-composition-deferred">COMMENT LA CONSOMMER ?</p>
+            <p class="mb-2"><%= link_to "COMMENT LA CONSOMMER ?", consumption_path, class: "svl-composition-link" %></p>
             <%= link_to "Commander", root_path(anchor: "boutique"), class: "svl-home-cta svl-composition-order", data: { turbo: false } %>
           </div>
         </section>

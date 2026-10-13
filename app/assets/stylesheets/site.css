@@ -272,3 +272,26 @@
   .svl-public .svl-product-grid { grid-template-columns: minmax(0, 1fr); }
   .svl-public .svl-home-cta { width: 100%; }
 }
+
+/* Consumption shares the Composition cards, colours, divider and grid spacing. */
+.svl-public .svl-consumption-subtitle { font-size: 40px; text-align: left; margin-bottom: 20px; }
+.svl-public .svl-consumption-morning { display: block; }
+.svl-public .svl-consumption-compote { display: block; }
+.svl-public .svl-consumption .svl-composition-feature { --bs-gutter-y: 0; }
+.svl-public .svl-consumption .svl-composition-feature:first-child { margin-top: 10px; }
+.svl-public .svl-consumption-recommendations { margin: 0; padding-left: 14px; }
+.svl-public .svl-consumption-recommendations li::marker { font-weight: 700; }
+.svl-public .svl-consumption .svl-composition-card__body > p:has(+ ul) { margin-bottom: 0; }
+
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .svl-public .svl-header .navbar-nav { gap: 16px; }
+  .svl-public .svl-header .navbar-brand { margin-right: 24px; }
+}
+
+@media (max-width: 991.98px) {
+  .svl-public .svl-consumption .svl-composition-feature { row-gap: 32px; }
+}
+
+@media (max-width: 575.98px) {
+  .svl-public .svl-consumption-subtitle { font-size: 36px; }
+}
