@@ -6,6 +6,7 @@ class SessionCart
   end
 
   def initialize(session)
+    @session = session
     @quantities = (session[:cart] || {}).dup
     @products = Product.where(id: @quantities.keys, active: true).index_by { |product| product.id.to_s }
     @quantities.select! { |id, quantity| @products.key?(id) && quantity.is_a?(Integer) && quantity.positive? }
@@ -25,6 +26,13 @@ class SessionCart
     raise ArgumentError, "Quantity must be at least 1." unless quantity.positive?
 
     product = Product.find_by!(id: product_id, active: true)
+    # A lost checkout response can leave the browser holding a consumed cart.
+    # An explicit new add starts fresh rather than resubmitting that purchase.
+    if @session[:checkout_cart_token].present? &&
+        CheckoutAttempt.where(token: @session[:checkout_cart_token]).where.not(order_id: nil).exists?
+      @quantities.clear
+    end
+    @session[:checkout_cart_token] = SecureRandom.hex(32) if @quantities.empty?
     id = product.id.to_s
     @products[id] = product
     @quantities[id] = @quantities.fetch(id, 0) + quantity

@@ -3,6 +3,7 @@ class Order < ApplicationRecord
   has_many :order_items, dependent: :destroy
   has_many :products, through: :order_items
   has_many :stripe_payment_incidents, dependent: :restrict_with_exception
+  has_one :checkout_attempt, dependent: :restrict_with_exception
 
   def payment_review_required?
     stripe_payment_incidents.unresolved.exists?

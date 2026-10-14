@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_14_180100) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_14_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -26,6 +26,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_14_180100) do
     t.index ["published_at"], name: "index_articles_on_published_at"
     t.index ["slug"], name: "index_articles_on_slug", unique: true
     t.index ["user_id"], name: "index_articles_on_user_id"
+  end
+
+  create_table "checkout_attempts", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "order_id"
+    t.string "session_digest", null: false
+    t.string "token", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_checkout_attempts_on_order_id", unique: true
+    t.index ["token"], name: "index_checkout_attempts_on_token", unique: true
   end
 
   create_table "order_items", force: :cascade do |t|
@@ -246,6 +256,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_14_180100) do
   end
 
   add_foreign_key "articles", "users"
+  add_foreign_key "checkout_attempts", "orders"
   add_foreign_key "order_items", "orders"
   add_foreign_key "order_items", "products"
   add_foreign_key "orders", "users"

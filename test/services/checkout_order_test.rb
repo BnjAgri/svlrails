@@ -5,6 +5,8 @@ class CheckoutOrderTest < ActiveSupport::TestCase
   setup do
     @product = Product.create!(name: "Sample", slug: "sample", price_cents: 1250)
     @order = orders(:guest).dup
+    @digest = SecureRandom.hex(32)
+    @attempt = CheckoutAttempt.create!(token: SecureRandom.hex(32), session_digest: @digest)
   end
 
   test "invalid quantities and malformed carts cannot create orders" do
@@ -19,7 +21,7 @@ class CheckoutOrderTest < ActiveSupport::TestCase
   test "subtotal sums multiple products using current database prices" do
     other = Product.create!(name: "Other", slug: "other", price_cents: 333)
     cart = { @product.id.to_s => 2, other.id.to_s => 3 }
-    CheckoutOrder.new(order: @order, cart: cart).call
+    CheckoutOrder.new(order: @order, attempt: @attempt, session_digest: @digest, cart: cart).call
     assert_equal 3499, @order.reload.subtotal_cents
     assert_equal 3499, @order.total_cents
     assert_equal 2, @order.order_items.count
@@ -34,7 +36,7 @@ class CheckoutOrderTest < ActiveSupport::TestCase
     @order.customer_email = nil
     assert_no_difference [ "Order.count", "OrderItem.count" ] do
       assert_raises ActiveRecord::RecordInvalid do
-        CheckoutOrder.new(order: @order, cart: { @product.id.to_s => 1 }).call
+        CheckoutOrder.new(order: @order, attempt: @attempt, session_digest: @digest, cart: { @product.id.to_s => 1 }).call
       end
     end
   end
@@ -46,7 +48,7 @@ class CheckoutOrderTest < ActiveSupport::TestCase
     cart = { @product.id.to_s => 1, invalid_product.id.to_s => 1 }
     assert_no_difference [ "Order.count", "OrderItem.count" ] do
       error = assert_raises ActiveRecord::RecordInvalid do
-        CheckoutOrder.new(order: @order, cart: cart).call
+        CheckoutOrder.new(order: @order, attempt: @attempt, session_digest: @digest, cart: cart).call
       end
       assert_instance_of OrderItem, error.record
       assert error.record.errors[:unit_price_cents].any?
@@ -55,12 +57,13 @@ class CheckoutOrderTest < ActiveSupport::TestCase
   end
 
   test "creating an order queues both notifications and repeating the operation does not" do
-    service = CheckoutOrder.new(order: @order, cart: { @product.id.to_s => 2 })
+    service = CheckoutOrder.new(order: @order, attempt: @attempt, session_digest: @digest, cart: { @product.id.to_s => 2 })
     assert_enqueued_emails(2) { service.call }
     assert_enqueued_email_with OrderMailer, :order_created, args: [ @order ]
     assert_enqueued_email_with OrderMailer, :new_order, args: [ @order ]
     assert_no_enqueued_emails do
-      assert_raises(CheckoutOrder::InvalidCart) { service.call }
+      assert_equal @order, service.call
+      assert_not service.created?
     end
   end
 
@@ -68,7 +71,7 @@ class CheckoutOrderTest < ActiveSupport::TestCase
     @order.customer_email = nil
     assert_no_enqueued_emails do
       assert_raises(ActiveRecord::RecordInvalid) do
-        CheckoutOrder.new(order: @order, cart: { @product.id.to_s => 1 }).call
+        CheckoutOrder.new(order: @order, attempt: @attempt, session_digest: @digest, cart: { @product.id.to_s => 1 }).call
       end
     end
   end
@@ -78,7 +81,7 @@ class CheckoutOrderTest < ActiveSupport::TestCase
   def assert_invalid_cart(cart)
     assert_no_difference [ "Order.count", "OrderItem.count" ] do
       assert_raises CheckoutOrder::InvalidCart do
-        CheckoutOrder.new(order: @order, cart: cart).call
+        CheckoutOrder.new(order: @order, attempt: @attempt, session_digest: @digest, cart: cart).call
       end
     end
   end

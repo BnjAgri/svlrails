@@ -2,6 +2,7 @@ require "test_helper"
 
 class CheckoutTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
+  include ActionMailer::TestHelper
 
   setup do
     @product = Product.create!(name: "Sample", slug: "sample", price_cents: 1200)
@@ -101,6 +102,172 @@ class CheckoutTest < ActionDispatch::IntegrationTest
 
   test "deleted product blocks the entire checkout and preserves cart" do
     assert_unavailable_cart { @product.destroy! }
+  end
+
+  test "HTTP retries return the saved order without modifying snapshots or notifying again" do
+    add_product
+    get new_checkout_path
+    token = css_select("input[name='checkout[attempt_token]']").sole["value"]
+    assert_enqueued_emails(2) { post checkout_path, params: { checkout: @details.merge(attempt_token: token) } }
+    order = Order.order(:id).last
+    original = order.attributes
+    @product.update!(price_cents: 9900)
+    assert_no_difference [ "Order.count", "OrderItem.count" ] do
+      assert_no_enqueued_emails do
+        post checkout_path, params: { checkout: @details.merge(email: "different@example.test", attempt_token: token) }
+        assert_redirected_to order_path(order)
+        post checkout_path, params: { checkout: @details.merge(attempt_token: SecureRandom.hex(32)) }
+        assert_redirected_to order_path(order)
+      end
+    end
+    assert_equal original, order.reload.attributes
+    assert_equal 2400, order.total_cents
+  end
+
+  test "replay of the pre-success cookie recovers a lost response and guest access" do
+    add_product
+    key = Rails.application.config.session_options.fetch(:key)
+    original_cookie = cookies[key]
+    post checkout_path, params: { checkout: @details }
+    order = Order.order(:id).last
+    cookies[key] = original_cookie
+    assert_no_difference [ "Order.count", "OrderItem.count" ] do
+      assert_no_enqueued_emails { post checkout_path, params: { checkout: @details } }
+    end
+    assert_redirected_to order_path(order)
+    assert_nil request.session[:cart]
+    follow_redirect!
+    assert_response :success
+    assert_select "h1", text: "Order ##{order.id}"
+  end
+
+  test "a subsequent voluntary purchase gets a new attempt even with identical products" do
+    add_product
+    post checkout_path, params: { checkout: @details }
+    first_order = Order.order(:id).last
+    first_token = request.session[:checkout_cart_token]
+    add_product
+    assert_not_equal first_token, request.session[:checkout_cart_token]
+    assert_difference [ "Order.count", "OrderItem.count" ], 1 do
+      assert_enqueued_emails(2) { post checkout_path, params: { checkout: @details } }
+    end
+    assert_not_equal first_order.id, Order.order(:id).last.id
+  end
+
+  test "replaying an old form does not erase a new shopping cart" do
+    add_product
+    post checkout_path, params: { checkout: @details }
+    first_order = Order.order(:id).last
+    old_token = first_order.checkout_attempt.token
+    add_product
+    new_token = request.session[:checkout_cart_token]
+    new_cart = request.session[:cart].dup
+    assert_no_difference "Order.count" do
+      post checkout_path, params: { checkout: @details.merge(attempt_token: old_token) }
+    end
+    assert_redirected_to order_path(first_order)
+    assert_equal new_token, request.session[:checkout_cart_token]
+    assert_equal new_cart, request.session[:cart]
+    post checkout_path, params: { checkout: @details.merge(attempt_token: new_token) }
+    assert_not_equal first_order.id, Order.order(:id).last.id
+  end
+
+  test "another guest cannot redeem a checkout token even with their own cart" do
+    add_product
+    post checkout_path, params: { checkout: @details }
+    order = Order.order(:id).last
+    visitor = open_session
+    visitor.post cart_items_path, params: { product_id: @product.id }
+    assert_no_difference "Order.count" do
+      visitor.post checkout_path, params: { checkout: @details.merge(attempt_token: order.checkout_attempt.token) }
+    end
+    visitor.assert_response :not_found
+    visitor.get order_path(order)
+    visitor.assert_response :not_found
+  end
+
+  test "completed checkout cannot be claimed by another signed in account" do
+    sign_in users(:customer)
+    add_product
+    post checkout_path, params: { checkout: @details }
+    order = Order.order(:id).last
+    token = order.checkout_attempt.token
+    sign_in users(:admin)
+    assert_no_difference "Order.count" do
+      assert_no_enqueued_emails { post checkout_path, params: { checkout: @details.merge(attempt_token: token) } }
+    end
+    assert_response :not_found
+    assert_equal users(:customer).id, order.reload.user_id
+  end
+
+  test "business validation failure keeps the attempt available for a genuine retry" do
+    add_product
+    get new_checkout_path
+    token = css_select("input[name='checkout[attempt_token]']").sole["value"]
+    assert_no_enqueued_emails do
+      post checkout_path, params: { checkout: @details.merge(email: "", attempt_token: token) }
+    end
+    assert_response :unprocessable_content
+    assert_nil CheckoutAttempt.find_by!(token: token).order_id
+    assert_select "input[name='checkout[attempt_token]'][value=?]", token
+    assert_difference "Order.count", 1 do
+      assert_enqueued_emails(2) { post checkout_path, params: { checkout: @details.merge(attempt_token: token) } }
+    end
+    assert_response :see_other
+  end
+
+  test "replaying a paid order does not falsely announce a new pending order" do
+    add_product
+    post checkout_path, params: { checkout: @details }
+    order = Order.order(:id).last
+    order.update!(status: :paid)
+    assert_no_enqueued_emails { post checkout_path, params: { checkout: @details } }
+    follow_redirect!
+    assert_select ".alert-success", text: /already exists/
+    assert_select ".alert-success", text: /no payment has been taken/, count: 0
+    assert order.reload.paid?
+  end
+
+  test "a guest can sign in after opening checkout and complete the same cart attempt" do
+    add_product
+    get new_checkout_path
+    token = css_select("input[name='checkout[attempt_token]']").sole["value"]
+    sign_in users(:customer)
+    post checkout_path, params: { checkout: @details.merge(attempt_token: token) }
+    assert_response :see_other
+    order = CheckoutAttempt.find_by!(token: token).order
+    assert_equal users(:customer).id, order.user_id
+  end
+
+  test "an identical arbitrary request key is not shared globally between two clients" do
+    key = SecureRandom.hex(32)
+    add_product
+    visitor = open_session
+    visitor.post cart_items_path, params: { product_id: @product.id, quantity: 2 }
+    assert_difference "Order.count", 2 do
+      post checkout_path, params: { checkout: @details.merge(attempt_token: key) }
+      visitor.post checkout_path, params: { checkout: @details.merge(attempt_token: key) }
+    end
+    assert_response :see_other
+    visitor.assert_response :see_other
+    assert_not_equal response.location, visitor.response.location
+  end
+
+  test "an explicit new add after a lost response starts a fresh purchase without old quantities" do
+    add_product
+    key = Rails.application.config.session_options.fetch(:key)
+    old_cookie = cookies[key]
+    post checkout_path, params: { checkout: @details }
+    first_order = Order.order(:id).last
+    cookies[key] = old_cookie
+    add_product
+    assert_equal({ @product.id.to_s => 2 }, request.session[:cart])
+    assert_difference "Order.count", 1 do
+      post checkout_path, params: { checkout: @details }
+    end
+    order = Order.order(:id).last
+    assert_not_equal first_order.id, order.id
+    assert_equal 2400, order.total_cents
   end
 
   private

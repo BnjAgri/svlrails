@@ -49,7 +49,9 @@ class OrderMailTransactionTest < ActiveSupport::TestCase
     assert_no_difference [ "Order.count", "OrderItem.count", "SolidQueue::Job.count" ] do
       Order.transaction(requires_new: true) do
         assert_difference "SolidQueue::Job.count", 2 do
-          CheckoutOrder.new(order: @order.dup, cart: { product.id.to_s => 1 }).call
+          attempt = CheckoutAttempt.create!(token: SecureRandom.hex(32), session_digest: "test-session")
+          CheckoutOrder.new(order: @order.dup, cart: { product.id.to_s => 1 },
+            attempt: attempt, session_digest: "test-session").call
         end
         raise ActiveRecord::Rollback
       end
@@ -88,5 +90,33 @@ class OrderMailTransactionTest < ActiveSupport::TestCase
       end
     end
     assert @order.reload.cancelled?
+  end
+
+  test "failed checkout queue insertion rolls back the attempt result and can be retried once" do
+    product = Product.create!(name: "Retry item", slug: "retry-item", price_cents: 100)
+    attempt = CheckoutAttempt.create!(token: SecureRandom.hex(32), session_digest: "retry-session")
+    cart = { product.id.to_s => 1 }
+    failed_delivery = Object.new
+    def failed_delivery.deliver_later
+      raise "Simulated queue failure"
+    end
+    assert_no_difference [ "Order.count", "OrderItem.count", "SolidQueue::Job.count" ] do
+      assert_raises(RuntimeError) do
+        OrderMailer.stub(:new_order, ->(*) { failed_delivery }) do
+          CheckoutOrder.new(order: @order.dup, cart: cart, attempt: attempt, session_digest: "retry-session").call
+        end
+      end
+    end
+    assert_nil attempt.reload.order_id
+    order = nil
+    assert_difference [ "Order.count", "OrderItem.count" ], 1 do
+      assert_difference "SolidQueue::Job.count", 2 do
+        order = CheckoutOrder.new(order: @order.dup, cart: cart, attempt: attempt, session_digest: "retry-session").call
+      end
+    end
+    assert_no_difference [ "Order.count", "OrderItem.count", "SolidQueue::Job.count" ] do
+      result = CheckoutOrder.new(order: @order.dup, cart: nil, attempt: attempt, session_digest: "retry-session").call
+      assert_equal order.id, result.id
+    end
   end
 end

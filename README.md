@@ -218,6 +218,44 @@ cart link applies the cart's usual removal of unavailable products.
 Order creation queues customer/admin notifications but does not mark orders paid or apply pricing rules. Tests cover guests, editable signed-in defaults, snapshots, server prices,
 cart retention, invalid carts and rollback after an item fails to save.
 
+### Idempotent order creation (21D)
+
+A server-generated cart generation is kept in the encrypted session. Its
+`CheckoutAttempt` has a unique token and a browser-session digest, and can reference
+only one order. PostgreSQL locks the attempt while creating the order, its items,
+the result association and the two Solid Queue mail jobs in one transaction.
+Concurrent submissions wait for this result instead of creating another order.
+The product locks and current-price calculation still apply to the first success.
+
+The form carries a hidden `attempt_token` for replaying an older completed form.
+Arbitrary new form keys or `Idempotency-Key` headers cannot fork the current cart's
+server identity. A token found in another browser session returns 404. Replaying a
+completed attempt also requires the same account/guest identity as the saved order;
+the token alone never grants guest order access. A normal authentication ID renewal
+preserves browser ownership, and a guest may sign in before the initial submission.
+No raw session ID is stored in PostgreSQL. Pre-deployment carts use a deterministic
+per-session fallback so concurrent requests with an old cookie remain deduplicated.
+
+After success, a retry returns the saved order, even with an empty cart or the
+pre-success cookie from a lost response. It does not change prices, addresses,
+status, items or notifications. A failed validation or transaction leaves the
+attempt unconsumed and the cart retryable; a waiting valid request may then succeed.
+Replaying an old completed form preserves any newer shopping cart.
+
+Adding a product to an empty cart starts a new commercial attempt, allowing an
+identical later purchase. An explicit add from a stale already-consumed cart also
+starts fresh without carrying over the old purchased quantities. Cookie-session
+cart edits remain subject to normal concurrent-cookie response ordering; this
+change deduplicates validation, not arbitrary simultaneous cart editing.
+
+Apply migration `20261014190000` before the code. Old orders do not need a new
+association. Keep completed attempts: deleting them would discard replay protection;
+their orders are protected against deletion by the association and foreign key.
+A lost/reset browser session cannot redeem a token alone. Existing signed-in order
+access remains available through the original ownership checks. Ordinary PostgreSQL
+lock waiting applies while the first transaction finishes; an HTTP timeout can be
+retried with the same session/form. There are no Stripe calls in order creation.
+
 ## Stripe Checkout
 
 The official `stripe` Ruby gem creates hosted Checkout Sessions for existing
