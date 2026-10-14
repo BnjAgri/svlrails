@@ -408,8 +408,28 @@ existing, trusted account, use the Rails console:
 User.find_by!(email: "your-admin@example.com").update!(admin: true)
 ```
 
-`bin/rails db:seed` creates or updates the admin account `spirulineventoux@gmail.com`
-and resets its password to the value configured in `db/seeds.rb`.
+Initial administrator provisioning is optional and intended for the site owner.
+For a new account, provide `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD`
+through a protected execution environment, then run `bin/rails db:seed`.
+Devise validates the new credentials. Do not put passwords in source files,
+command arguments, shell history or logs. Remove `INITIAL_ADMIN_PASSWORD` from
+the environment after provisioning. These variables are separate from the
+`ADMIN_EMAIL` recipient used for order notifications.
+
+With neither variable set, seeds explicitly skip administrator provisioning.
+A partial configuration for a new account raises an explicit error without
+creating an account. If the email already exists (case-insensitive), seeds leave
+its email, password and role unchanged, even when a different password is supplied
+or the account is not an administrator. Repeated runs never reset credentials or
+promote an existing customer. No administrator management interface or database
+restriction on the number of administrators is introduced.
+
+Earlier seeds contained a fixed administrator password and reset it on each run.
+If those seeds were used, the owner should arrange a password change through the
+existing authenticated account settings or a controlled administrative operation.
+The old value remains in Git history; removing it from the current file does not
+make it private. Do not rerun old revisions' seeds. This change does not rotate
+existing credentials or alter production environment variables.
 Password recovery and confirmation are not enabled; the mailers currently cover
 order notifications only.
 

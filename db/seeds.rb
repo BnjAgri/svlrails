@@ -1,17 +1,16 @@
-# This file should ensure the existence of records required to run the application in every environment (production,
-# development, test). The code here should be idempotent so that it can be executed at any point in every environment.
-# The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
-#
-# Example:
-#
-#   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
-#     MovieGenre.find_or_create_by!(name: genre_name)
-#   end
+# Optional, one-time provisioning. Existing accounts are never updated or promoted.
+email = ENV["INITIAL_ADMIN_EMAIL"].to_s.strip.downcase
+password = ENV["INITIAL_ADMIN_PASSWORD"]
 
-admin = User.find_or_initialize_by(email: "spirulineventoux@gmail.com")
-admin.assign_attributes(
-  admin: true,
-  password: "Vanilla84",
-  password_confirmation: "Vanilla84"
-)
-admin.save!
+if email.blank? && password.blank?
+  puts "Administrator provisioning skipped: set INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD for initial creation."
+elsif email.blank?
+  raise ArgumentError, "INITIAL_ADMIN_EMAIL is required for administrator provisioning."
+elsif User.where("lower(email) = ?", email).exists?
+  puts "Account already exists; email, password and role left unchanged."
+elsif password.blank?
+  raise ArgumentError, "INITIAL_ADMIN_PASSWORD is required to create the initial administrator."
+else
+  User.create!(email: email, password: password, password_confirmation: password, admin: true)
+  puts "Initial administrator created. Remove INITIAL_ADMIN_PASSWORD from the provisioning environment."
+end
