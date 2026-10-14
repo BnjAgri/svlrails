@@ -8,8 +8,13 @@ class CreateStripeCheckoutSession
   end
 
   def call
-    @order.with_lock do
+    StripeOrderLock.synchronize(@order) do
+      @order.reload
       raise Unavailable, "Only pending orders can be paid." unless @order.pending?
+      if @order.stripe_checkout_creation_pending? &&
+          (@order.stripe_checkout_creation_started_at.nil? || @order.stripe_checkout_creation_started_at < 23.hours.ago)
+        raise Unavailable, "Checkout creation is too old to retry safely. Reconcile with Stripe before any new payment."
+      end
 
       secret_key = Rails.application.config.x.stripe.secret_key
       raise Unavailable, "Payment is not configured yet. Please try again later." if secret_key.blank?
@@ -18,10 +23,12 @@ class CreateStripeCheckoutSession
       previous_id = @order.stripe_checkout_session_id
       if previous_id.present?
         existing = sessions.retrieve(previous_id)
-        return existing if existing.status == "open"
+        return existing if existing.status == "open" && existing.payment_status == "unpaid"
         unless existing.status == "expired"
           raise Unavailable, "This payment session has already completed. Payment confirmation is pending."
         end
+        # Do not replace a session whose payment outcome is still ambiguous.
+        ExpireOrderCheckout.new(@order).call
       end
 
       items = @order.order_items.includes(:product).order(:id).to_a
@@ -31,6 +38,11 @@ class CreateStripeCheckoutSession
         raise Unavailable, "The order totals cannot be submitted for payment."
       end
 
+      @order.with_lock do
+        raise Unavailable, "Payment state changed. Please review the order." unless @order.pending?
+        @order.update!(stripe_checkout_creation_pending: true,
+          stripe_checkout_creation_started_at: @order.stripe_checkout_creation_started_at || Time.current)
+      end
       checkout = sessions.create({
         mode: "payment",
         customer_email: @order.customer_email,
@@ -46,8 +58,16 @@ class CreateStripeCheckoutSession
         success_url: @success_url,
         cancel_url: @cancel_url
       }, { idempotency_key: "order-#{@order.id}-checkout-#{previous_id.presence || 'initial'}" })
-      @order.update!(stripe_checkout_session_id: checkout.id)
+      @order.with_lock do
+        unless @order.pending? && @order.stripe_checkout_session_id == previous_id
+          raise Unavailable, "Payment state changed while creating Checkout. Reconcile with Stripe before retrying."
+        end
+        @order.update!(stripe_checkout_session_id: checkout.id, stripe_checkout_creation_pending: false,
+          stripe_checkout_creation_started_at: nil)
+      end
       checkout
     end
+  rescue StripeOrderLock::Busy, ExpireOrderCheckout::Unavailable => error
+    raise Unavailable, error.message
   end
 end

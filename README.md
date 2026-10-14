@@ -253,7 +253,8 @@ access. Guest access requires retaining the browser session.
 quantities and unit prices, ignoring browser prices and later Product price changes.
 It attaches `order_id` metadata to the session and payment intent, stores the
 Checkout Session ID, reuses open sessions and uses idempotency keys for retries.
-Expired sessions may be replaced; completed sessions cannot start another payment.
+Expired sessions may be replaced only after confirming they are unpaid and have
+no unresolved PaymentIntent; completed sessions cannot start another payment.
 Non-pending orders and inconsistent totals are rejected. Shipping and discounts
 must remain zero until Stripe support for these adjustments is implemented.
 
@@ -293,7 +294,9 @@ a later asynchronous success event can confirm the payment.
 Within a database transaction and row lock, only a pending order transitions to
 paid. The handler sets `paid_at` and stores `stripe_payment_intent_id` when present.
 Repeated events leave all order attributes unchanged, including timestamps, and
-fulfilled or cancelled orders are not transitioned. The payment workflow queues customer and admin confirmation emails atomically with
+fulfilled or cancelled orders are not transitioned. Paid events on cancelled
+orders are retained as `StripePaymentIncident` records and trigger an admin-only
+review notification once per session. The payment workflow queues customer and admin confirmation emails atomically with
 the status update, without duplicates when webhook deliveries repeat. Browser success URLs never confirm payment.
 
 Responses:
@@ -338,13 +341,69 @@ buttons. PATCH member routes `/admin/orders/:id/cancel`,
 `/admin/orders/:id/mark_sent` and `/admin/orders/:id/mark_done` require Devise
 authentication and `current_user.admin?`. Invalid transitions return HTTP 422;
 repeated actions at the target status leave timestamps and notifications unchanged.
-Cancellation changes order status only; it does not issue a Stripe refund.
+Administrative cancellation now verifies/expires Stripe Checkout before changing
+the local status; it does not issue a Stripe refund. See the cancellation and
+reconciliation procedure below.
 The browser's Stripe cancel URL only returns to the cart and does not cancel an
 order or send a cancellation email.
 
 Transitions lock the order row, validate the source status and enqueue only when
 a transition occurs. Repeating the same operation does not update timestamps or
 queue more mail. Reusing `CheckoutOrder` for an already persisted order is rejected.
+
+### Safe administrative cancellation and payment review (21C)
+
+`OrderWorkflow#cancel!` and Checkout creation share a PostgreSQL session advisory
+lock per order. A competing operation fails explicitly and can be retried. Stripe
+requests run outside the short SQL transactions used to save state. Webhooks use
+the existing row lock: a payment arriving during expiry wins the final state
+check and prevents cancellation. Use a direct/session-persistent PostgreSQL
+connection; a transaction-pooling proxy is incompatible with these session locks.
+Do not wrap these network-facing services in an outer SQL transaction.
+
+Without a Stripe session, a pending order can be cancelled immediately. With a
+session, Rails retrieves it, expires an open/unpaid session and retrieves it again.
+Cancellation requires an expired/unpaid session with no PaymentIntent, or a
+PaymentIntent explicitly confirmed cancelled. A paid/completed/processing or
+otherwise ambiguous payment blocks cancellation. API/configuration failures leave
+the order pending and queue no cancellation email. Repeating a completed local
+cancellation has no further effects.
+
+Checkout creation first persists an uncertainty marker and timestamp, then saves
+the returned session ID and clears them. A timeout leaves the marker in place:
+cancellation is blocked until the existing creation request has been recovered.
+Payment retry uses the same idempotency key and parameters. Automatic recovery is
+refused after 23 hours, before Stripe's minimum 24-hour key retention window can
+elapse. Do not clear the marker or create another session blindly after that point.
+
+Signed paid events for a cancelled order still require the stored session ID,
+expected amount and EUR currency. Each distinct event is durably recorded with its
+event ID/type, session, PaymentIntent if supplied, amount, currency and receipt time.
+Identical event retries are ignored after recording; different paid events for the
+same session are retained without sending another administrative alert. Incident
+and notification enqueue share the existing Solid Queue/primary DB transaction.
+No client payment email is sent and the order remains cancelled, with no shipping
+action or automatic refund. Existing admin pages display the review flag and trace.
+
+For an exception, the owner must inspect Stripe using the recorded IDs, establish
+the actual payment/refund outcome, and contact the customer as appropriate. Handle
+any refund through a controlled Stripe operation and verify its result before
+retrying. Record the external resolution/reference in the operational record.
+An explicit trusted console operation may set the relevant incidents' `resolved_at`
+after reconciliation; retain the incident rows. No reconciliation endpoint or new
+admin permission is introduced. Review flags and queued mail delivery still require
+the existing worker/SMTP monitoring.
+
+For a creation with unknown outcome, recover the same request within the safe
+window. Beyond it, use Stripe metadata (`order_id`) and logs to locate the original
+session and verify its state before a controlled repair of the saved session ID or
+uncertainty marker. Do not retry a fresh payment or confirm cancellation until the
+remote state is established. This does not retroactively discover unrecorded
+sessions or payments from before this change; reconcile historical exceptions in Stripe.
+
+Apply migrations `20261014180000` and `20261014180100` before deploying the code.
+Stripe references: [session expiry](https://docs.stripe.com/api/checkout/sessions/expire)
+and [idempotent requests](https://docs.stripe.com/api/idempotent_requests).
 
 ### Queue and delivery setup
 

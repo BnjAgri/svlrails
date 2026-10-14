@@ -69,4 +69,15 @@ class OrderMailerTest < ActionMailer::TestCase
     @config.from = nil
     assert_raises(ArgumentError) { OrderMailer.order_paid(@order).message }
   end
+
+  test "payment incident email is administrative and includes reconciliation identifiers" do
+    @order.update!(status: :cancelled)
+    incident = @order.stripe_payment_incidents.create!(stripe_event_id: "evt_review", event_type: "checkout.session.completed",
+      checkout_session_id: "cs_review", payment_intent_id: "pi_review", amount_cents: 2500, currency: "eur")
+    email = OrderMailer.payment_review_required(incident)
+    assert_equal [ "admin@example.test" ], email.to
+    %w[evt_review cs_review pi_review cancelled].each { |value| assert_includes email.body.decoded, value }
+    assert_includes email.body.decoded, "25.00 EUR"
+    assert_includes email.body.decoded, "Do not ship or assume a refund"
+  end
 end

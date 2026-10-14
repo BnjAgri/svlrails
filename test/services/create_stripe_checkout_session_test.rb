@@ -71,7 +71,7 @@ class CreateStripeCheckoutSessionTest < ActiveSupport::TestCase
   test "expired session can be replaced with a new idempotency key" do
     @order.update!(stripe_checkout_session_id: "cs_existing")
     sessions = Minitest::Mock.new
-    sessions.expect(:retrieve, stripe_session(status: "expired"), [ "cs_existing" ])
+    2.times { sessions.expect(:retrieve, stripe_session(id: "cs_existing", status: "expired"), [ "cs_existing" ]) }
     sessions.expect(:create, stripe_session) do |_params, options|
       assert_equal "order-#{@order.id}-checkout-cs_existing", options[:idempotency_key]
       true
@@ -88,6 +88,7 @@ class CreateStripeCheckoutSessionTest < ActiveSupport::TestCase
     end
     with_stripe_sessions(sessions) { assert_raises(Stripe::APIConnectionError) { service.call } }
     assert_nil @order.reload.stripe_checkout_session_id
+    assert @order.stripe_checkout_creation_pending?
     assert @order.pending?
     assert_nil @order.paid_at
   end
@@ -105,6 +106,37 @@ class CreateStripeCheckoutSessionTest < ActiveSupport::TestCase
       @order.update!(subtotal_cents: 0, total_cents: 0)
       assert_raises(CreateStripeCheckoutSession::Unavailable) { service.call }
     end
+  end
+
+  test "retry recovers an uncertain creation with the same idempotency key" do
+    @order.update!(stripe_checkout_creation_pending: true, stripe_checkout_creation_started_at: Time.current)
+    sessions = Minitest::Mock.new
+    sessions.expect(:create, stripe_session) do |_params, options|
+      assert_equal "order-#{@order.id}-checkout-initial", options[:idempotency_key]
+      true
+    end
+    with_stripe_sessions(sessions) { service.call }
+    sessions.verify
+    assert_not @order.reload.stripe_checkout_creation_pending?
+    assert_equal "cs_test_order", @order.stripe_checkout_session_id
+  end
+
+  test "uncertain creation older than the safe idempotency window requires manual reconciliation" do
+    @order.update!(stripe_checkout_creation_pending: true, stripe_checkout_creation_started_at: 24.hours.ago)
+    with_stripe_sessions(Minitest::Mock.new) do
+      assert_raises(CreateStripeCheckoutSession::Unavailable) { service.call }
+    end
+    assert_nil @order.reload.stripe_checkout_session_id
+    assert @order.stripe_checkout_creation_pending?
+  end
+
+  test "expired but paid session cannot be replaced with another payable session" do
+    @order.update!(stripe_checkout_session_id: "cs_existing")
+    sessions = Minitest::Mock.new
+    2.times { sessions.expect(:retrieve, stripe_session(id: "cs_existing", status: "expired", payment_status: "paid"), [ "cs_existing" ]) }
+    with_stripe_sessions(sessions) { assert_raises(CreateStripeCheckoutSession::Unavailable) { service.call } }
+    sessions.verify
+    assert_equal "cs_existing", @order.reload.stripe_checkout_session_id
   end
 
   private

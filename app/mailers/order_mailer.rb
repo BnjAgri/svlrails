@@ -30,6 +30,14 @@ class OrderMailer < ApplicationMailer
     admin_message(order, "Payment received", "Payment received for this order.")
   end
 
+  def payment_review_required(incident)
+    @incident = incident
+    @order = incident.order
+    recipient = Rails.application.config.x.order_email.admin_email.presence ||
+      raise(ArgumentError, "Configure ADMIN_EMAIL or email.admin credentials")
+    mail(to: recipient, subject: "Payment requires review — Order ##{@order.id}")
+  end
+
   private
 
   def customer_message(order, subject, message)

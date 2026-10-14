@@ -36,16 +36,35 @@ class ProcessStripeWebhook
         raise InvalidEvent, "Checkout Session does not match the order"
       end
 
-      # The row lock makes this guard atomic even when Stripe delivers concurrently.
-      # Do not regress fulfilled orders or reopen cancelled orders.
-      return unless order.pending?
-
       intent = checkout["payment_intent"]
       intent = intent["id"] if intent.is_a?(Hash)
       unless intent.nil? || (intent.is_a?(String) && intent.present?)
         raise InvalidEvent, "Invalid payment intent"
       end
+      if order.cancelled?
+        record_incident!(order, checkout, intent)
+        return
+      end
+      # Never regress fulfilled orders. The row lock also deduplicates notifications.
+      return unless order.pending?
+
       OrderWorkflow.new(order).mark_paid!(payment_intent_id: intent)
     end
+  end
+
+  private
+
+  def record_incident!(order, checkout, intent)
+    event_id = @event["id"]
+    raise InvalidEvent, "Missing event ID" unless event_id.is_a?(String) && event_id.present?
+    return if order.stripe_payment_incidents.exists?(stripe_event_id: event_id)
+
+    first_alert = !order.stripe_payment_incidents.exists?(checkout_session_id: checkout["id"])
+    incident = order.stripe_payment_incidents.create!(
+      stripe_event_id: event_id, event_type: @event["type"],
+      checkout_session_id: checkout["id"], payment_intent_id: intent,
+      amount_cents: checkout["amount_total"], currency: checkout["currency"]
+    )
+    OrderMailer.payment_review_required(incident).deliver_later if first_alert
   end
 end

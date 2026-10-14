@@ -2,6 +2,11 @@ class Order < ApplicationRecord
   belongs_to :user, optional: true
   has_many :order_items, dependent: :destroy
   has_many :products, through: :order_items
+  has_many :stripe_payment_incidents, dependent: :restrict_with_exception
+
+  def payment_review_required?
+    stripe_payment_incidents.unresolved.exists?
+  end
 
   enum :status, { pending: 0, paid: 1, sent: 2, done: 3, cancelled: 4 }
 

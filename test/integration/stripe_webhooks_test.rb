@@ -148,6 +148,63 @@ class StripeWebhooksTest < ActionDispatch::IntegrationTest
     assert_unpaid
   end
 
+  test "paid webhook on cancelled order is recorded and alerts only the administrator" do
+    @order.update!(status: :cancelled)
+    assert_difference "StripePaymentIncident.count", 1 do
+      assert_enqueued_emails 1 do
+        deliver
+      end
+    end
+    assert_response :ok
+    incident = @order.stripe_payment_incidents.sole
+    assert_equal "evt_test", incident.stripe_event_id
+    assert_equal "cs_test_order", incident.checkout_session_id
+    assert_equal "pi_test_order", incident.payment_intent_id
+    assert_equal 2400, incident.amount_cents
+    assert_equal "eur", incident.currency
+    assert_enqueued_email_with OrderMailer, :payment_review_required, args: [ incident ]
+    assert @order.reload.cancelled?
+    assert_nil @order.paid_at
+    assert @order.payment_review_required?
+  end
+
+  test "repeated paid events retain a trail without duplicate alerts or customer messages" do
+    @order.update!(status: :cancelled)
+    deliver
+    assert_response :ok
+    assert_no_difference "StripePaymentIncident.count" do
+      assert_no_enqueued_emails { deliver }
+    end
+    @event[:id] = "evt_later"
+    @event[:type] = "checkout.session.async_payment_succeeded"
+    assert_difference "StripePaymentIncident.count", 1 do
+      assert_no_enqueued_emails { deliver }
+    end
+    assert_response :ok
+    assert @order.reload.cancelled?
+    assert_equal %w[evt_test evt_later], @order.stripe_payment_incidents.order(:id).pluck(:stripe_event_id)
+  end
+
+  test "cancelled order incidents still require signature amount currency session and event identity" do
+    @order.update!(status: :cancelled)
+    assert_no_difference "StripePaymentIncident.count" do
+      body = @event.to_json
+      post stripe_webhook_path, params: body, headers: headers("invalid")
+      assert_response :bad_request
+      [ [ :amount_total, 1 ], [ :currency, "usd" ], [ :id, "cs_wrong" ] ].each do |key, value|
+        original = session_data[key]
+        session_data[key] = value
+        deliver
+        assert_response :unprocessable_content
+        session_data[key] = original
+      end
+      @event.delete(:id)
+      deliver
+      assert_response :unprocessable_content
+    end
+    assert @order.reload.cancelled?
+  end
+
   test "unsigned query parameters cannot replace signed session metadata" do
     session_data[:metadata] = {}
     deliver(path: stripe_webhook_path(order_id: @order.id, status: "paid"))

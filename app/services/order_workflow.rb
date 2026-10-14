@@ -28,7 +28,30 @@ class OrderWorkflow
   end
 
   def cancel!
-    transition!(:cancelled, from: %w[pending])
+    StripeOrderLock.synchronize(@order) do
+      @order.reload
+      return false if @order.cancelled?
+      unless @order.pending?
+        raise InvalidTransition, "Cannot change #{@order.status} order to cancelled"
+      end
+      if @order.stripe_checkout_creation_pending?
+        raise InvalidTransition, "A Checkout creation has an unknown outcome. Recover it before cancelling."
+      end
+      if @order.stripe_payment_intent_id.present?
+        raise InvalidTransition, "An existing payment requires reconciliation before cancellation."
+      end
+
+      session_id = @order.stripe_checkout_session_id
+      ExpireOrderCheckout.new(@order).call
+      @order.with_lock do
+        unless @order.pending? && @order.stripe_checkout_session_id == session_id
+          raise InvalidTransition, "Payment state changed during cancellation. Review the order and Stripe."
+        end
+        transition!(:cancelled, from: %w[pending])
+      end
+    end
+  rescue StripeOrderLock::Busy, ExpireOrderCheckout::Unavailable => error
+    raise InvalidTransition, error.message
   end
 
   private

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_08_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_14_180100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -54,6 +54,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_08_120000) do
     t.string "shipping_last_name"
     t.string "shipping_postcode"
     t.integer "status", default: 0, null: false
+    t.boolean "stripe_checkout_creation_pending", default: false, null: false
+    t.datetime "stripe_checkout_creation_started_at"
     t.string "stripe_checkout_session_id"
     t.string "stripe_payment_intent_id"
     t.integer "subtotal_cents", default: 0, null: false
@@ -212,6 +214,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_08_120000) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
+  create_table "stripe_payment_incidents", force: :cascade do |t|
+    t.integer "amount_cents", null: false
+    t.string "checkout_session_id", null: false
+    t.datetime "created_at", null: false
+    t.string "currency", null: false
+    t.string "event_type", null: false
+    t.bigint "order_id", null: false
+    t.string "payment_intent_id"
+    t.datetime "resolved_at"
+    t.string "stripe_event_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id", "checkout_session_id"], name: "idx_on_order_id_checkout_session_id_96fb0d2e95"
+    t.index ["order_id"], name: "index_stripe_payment_incidents_on_order_id"
+    t.index ["stripe_event_id"], name: "index_stripe_payment_incidents_on_stripe_event_id", unique: true
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "address"
     t.boolean "admin", default: false, null: false
@@ -238,4 +256,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_08_120000) do
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "stripe_payment_incidents", "orders"
 end

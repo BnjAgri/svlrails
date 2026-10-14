@@ -71,4 +71,22 @@ class OrderMailTransactionTest < ActiveSupport::TestCase
       assert_equal original, @order.reload.attributes
     end
   end
+
+  test "incident and administrative alert roll back together when queue insertion fails" do
+    @order.update!(status: :cancelled, stripe_checkout_session_id: "cs_incident", total_cents: 2400)
+    event = { "id" => "evt_incident", "type" => "checkout.session.completed", "data" => { "object" => {
+      "object" => "checkout.session", "id" => "cs_incident", "mode" => "payment", "payment_status" => "paid",
+      "amount_total" => 2400, "currency" => "eur", "metadata" => { "order_id" => @order.id.to_s }
+    } } }
+    failed_delivery = Object.new
+    def failed_delivery.deliver_later
+      raise "Simulated queue failure"
+    end
+    assert_no_difference [ "StripePaymentIncident.count", "SolidQueue::Job.count" ] do
+      assert_raises(RuntimeError) do
+        OrderMailer.stub(:payment_review_required, ->(*) { failed_delivery }) { ProcessStripeWebhook.new(event).call }
+      end
+    end
+    assert @order.reload.cancelled?
+  end
 end

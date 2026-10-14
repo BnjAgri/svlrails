@@ -1,0 +1,10 @@
+Administrative review required: payment received on cancelled Order #<%= @order.id %>.
+
+The order remains cancelled. Do not ship or assume a refund has been issued.
+Reconcile this payment in Stripe and contact the customer as appropriate.
+
+Stripe event: <%= @incident.stripe_event_id %> (<%= @incident.event_type %>)
+Checkout Session: <%= @incident.checkout_session_id %>
+Payment intent: <%= @incident.payment_intent_id.presence || "not provided" %>
+Received: <%= @incident.created_at.to_fs(:long) %>
+Amount: <%= number_with_precision(@incident.amount_cents / 100.0, precision: 2) %> <%= @incident.currency.upcase %>

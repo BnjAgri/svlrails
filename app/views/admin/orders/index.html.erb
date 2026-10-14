@@ -18,7 +18,7 @@
           <td><%= order.customer_email %></td>
           <td><%= order.shipping_first_name %> <%= order.shipping_last_name %></td>
           <td><%= cart_price(order.total_cents) %></td>
-          <td><%= order.status %></td>
+          <td><%= order.status %><% if order.payment_review_required? %> — Payment requires review<% end %></td>
           <td><%= order.created_at.to_fs(:long) %></td>
           <td><%= order.paid_at&.to_fs(:long) %></td>
         </tr>
