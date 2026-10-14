@@ -44,9 +44,11 @@ class HomepageTest < ApplicationSystemTestCase
       page.execute_script("window.scrollTo(0, 0)")
       # Keep the content width stable when Chrome expands the screenshot viewport.
       page.execute_script("document.documentElement.style.scrollbarGutter = 'stable'")
-      screenshot_directory = Rails.root.join("docs/screenshots/ticket-20e")
+      screenshot_directory = Rails.root.join("docs/screenshots/ticket-20g")
       FileUtils.mkdir_p(screenshot_directory)
       page.driver.browser.execute_async_script("const done = arguments[0]; document.fonts.ready.then(done)")
+      card_heights = all(".svl-editorial-card").map { |card| card.evaluate_script("this.getBoundingClientRect().height").round(1) }
+      puts "Editorial card heights at #{width}px (fatigue, inflammation, sport): #{card_heights.join(', ')}"
       screenshot = page.driver.browser.execute_cdp("Page.captureScreenshot",
         format: "png", captureBeyondViewport: true,
         clip: { x: 0, y: 0, width: width, height: page.evaluate_script("document.documentElement.scrollHeight"), scale: 1 })

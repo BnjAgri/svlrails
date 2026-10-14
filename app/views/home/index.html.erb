@@ -14,8 +14,8 @@
     <%= image_tag "legacy/Home_Benjamin-110.jpg", alt: "Benjamin, artisan spirulinier à Pernes-les-Fontaines", width: 110, height: 110, class: "svl-home-hero__portrait" %>
     <div class="svl-home-hero__products">
       <h2>Nos produits</h2>
-      <p><strong>SPIRULINE 100% PURE, en paillettes, séchée à froid.</strong><br>Pour les coups de fatigue, les carences, les douleurs chroniques. Sachet de 100 g pour 1 mois de cure.</p>
-      <p><strong>SPIRATHLON : spiruline enrichie en acérola (vitamine C).</strong><br>Pour la récupération des sportifs, un coup de fouet rapide, un bon goût acidulé. 1 mois de cure.</p>
+      <p><strong>SPIRULINE 100% PURE, en paillettes, séchée à froid.</strong><br>Une spiruline artisanale, cultivée au pied du Ventoux, pour enrichir votre alimentation au quotidien. Sachet de 100 g.</p>
+      <p><strong>SPIRATHLON : spiruline enrichie en acérola (vitamine C).</strong><br>Spirathlon® : l'association de ma spiruline et de l'acérola, au goût acidulé.</p>
       <p><strong><span class="svl-home-hero__new">NOUVEAU /</span> SPIRULINE COMPRIMÉ : spiruline 100% pure, compressée</strong><br>Pratique et facile à utiliser.</p>
     </div>
     <%= image_tag "legacy/Packaging12-228x185-1.png", alt: "Sachets de Spirathlon et de spiruline Ventoux Luberon", width: 228, height: 185, class: "svl-home-hero__packaging" %>
@@ -30,24 +30,17 @@
 
 <section class="svl-editorial-section" aria-label="Les bienfaits de la spiruline">
   <div class="svl-home-width svl-editorial-grid">
-    <%= render layout: "home/editorial_card", locals: { title: "Fatigue : et si vous regardiez du côté de votre alimentation ?", image: "fatigue.gif", image_alt: "Illustration d’une personne fatiguée à son bureau", cta_label: "Découvrez ce que contient ma spiruline", cta_path: composition_path } do %>
+    <%= render layout: "home/editorial_card", locals: { title: "Fatigue et alimentation", image: "fatigue.gif", image_alt: "Illustration d’une personne fatiguée à son bureau", cta_label: "Découvrir sa composition →", cta_path: composition_path } do %>
       <p>Un coup de mou, des journées à rallonge, l'impression de manquer d'énergie ? C'est souvent dans ces moments-là qu'on découvre la spiruline.</p>
-      <p>Cette petite cyanobactérie possède une composition nutritionnelle singulière : protéines, fer, pigments naturels… Autant de raisons de s'intéresser à ce qui se cache dans une simple cuillère de spiruline.</p>
-      <p>Et parce que la qualité commence à la ferme, je cultive, récolte et sèche moi-même ma spiruline au pied du Ventoux. Du bassin au sachet, je maîtrise chaque étape.</p>
+      <p>Protéines, fer, pigments naturels : cette petite cyanobactérie possède une composition nutritionnelle singulière. À ma ferme, au pied du Ventoux, je la cultive, la récolte et la sèche moi-même, pour vous proposer une spiruline artisanale, sans transformation superflue.</p>
     <% end %>
-    <%= render layout: "home/editorial_card", locals: { title: "Douleurs chroniques : pourquoi parle-t-on de la spiruline ?", image: "douleur.gif", image_alt: "Illustration d’une consultation pour des douleurs articulaires", cta_label: "Découvrez la composition de la spiruline", cta_path: composition_path } do %>
-      <p>La spiruline intrigue aussi les personnes qui s'intéressent aux mécanismes de l'inflammation. Et pour cause : elle renferme un pigment bleu étonnant, la phycocyanine, étudié notamment pour son activité antioxydante.</p>
-      <p>Quel rapport avec l'inflammation ? Le stress oxydatif et les réactions inflammatoires entretiennent des liens étroits. C'est ce qui pousse les chercheurs à explorer certains constituants de la spiruline.</p>
-      <p>Les résultats de ces recherches ne permettent pas de présenter la spiruline comme un traitement des douleurs chroniques. Mais ils montrent combien cet aliment reste un sujet d'étude passionnant.</p>
+    <%= render layout: "home/editorial_card", locals: { title: "Antioxydants et inflammation", image: "douleur.gif", image_alt: "Illustration d’une consultation pour des douleurs articulaires", cta_label: "Découvrir la spiruline →", cta_path: composition_path } do %>
+      <p>Pourquoi la spiruline intrigue-t-elle autant les chercheurs ? Notamment grâce à la phycocyanine, son étonnant pigment bleu, étudié pour ses propriétés antioxydantes.</p>
+      <p>Stress oxydatif et inflammation sont étroitement liés. Plusieurs travaux explorent ainsi les effets biologiques de la spiruline. Un domaine de recherche passionnant, même si les données actuelles ne permettent pas d'affirmer qu'elle soulage les douleurs chroniques.</p>
     <% end %>
-    <%= render layout: "home/editorial_card", locals: { title: "Sportifs : ce qui se cache dans une cuillère de spiruline", image: "sport.gif", image_alt: "Illustration d’un cycliste sur un parcours vallonné", cta_label: "Découvrez le Spirathlon®", cta_path: composition_path(anchor: "cible-spirathlon") } do %>
-      <p>Trail, vélo, course à pied… Quand on aime se dépasser, on sait que tout commence par une bonne alimentation.</p>
-      <p>La spiruline possède une composition étonnante : des protéines contenant les neuf acides aminés essentiels, du fer et des pigments naturels.</p>
-      <p>C'est cette composition qui explique l'intérêt de nombreux sportifs pour la spiruline. Elle ne remplace ni un entraînement sérieux ni une alimentation équilibrée, mais elle offre une autre manière de diversifier ses apports.</p>
-      <p>Pour aller plus loin, j'ai créé le Spirathlon®, une association de ma spiruline et d'acérola.</p>
-      <p>L'idée ? Associer deux ingrédients aux profils nutritionnels complémentaires : la spiruline, qui contient du fer, et l'acérola, apprécié pour sa vitamine C.</p>
-      <p>La vitamine C favorise l'absorption du fer d'origine non animale. Le fer intervient quant à lui dans le transport normal de l'oxygène dans l'organisme.</p>
-      <p>Une association qui a du sens, dans une recette naturellement acidulée.</p>
+    <%= render layout: "home/editorial_card", locals: { title: "Sportifs : protéines, fer et vitamine C", image: "sport.gif", image_alt: "Illustration d’un cycliste sur un parcours vallonné", cta_label: "Découvrir le Spirathlon® →", cta_path: composition_path(anchor: "cible-spirathlon") } do %>
+      <p>Trail, vélo, course à pied… Les sportifs savent combien l'alimentation compte. La spiruline contient des protéines avec les neuf acides aminés essentiels, ainsi que du fer.</p>
+      <p>Pour eux, j'ai imaginé le Spirathlon® : ma spiruline associée à 10 % d'acérola, naturellement riche en vitamine C. Une association pensée autour de la complémentarité de ces nutriments, dans une recette agréablement acidulée.</p>
     <% end %>
   </div>
 </section>

@@ -44,9 +44,9 @@ class StorefrontCorrectionsTest < ApplicationSystemTestCase
 
   test "homepage editorial links support keyboard navigation including the Spirathlon fragment" do
     [
-      [ "Découvrez ce que contient ma spiruline", composition_path ],
-      [ "Découvrez la composition de la spiruline", composition_path ],
-      [ "Découvrez le Spirathlon®", composition_path(anchor: "cible-spirathlon") ]
+      [ "Découvrir sa composition →", composition_path ],
+      [ "Découvrir la spiruline →", composition_path ],
+      [ "Découvrir le Spirathlon® →", composition_path(anchor: "cible-spirathlon") ]
     ].each do |label, path|
       visit root_url
       within ".svl-editorial-section" do
