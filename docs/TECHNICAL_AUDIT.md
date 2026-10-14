@@ -4,6 +4,13 @@ Date: 2026-10-08. Scope: the current repository and local test environment.
 Production infrastructure, production data, live Stripe configuration and real
 SMTP delivery were not inspected. No WordPress content was imported.
 
+Commercial update, 2026-10-14: the owner has confirmed four catalogue references,
+their VAT-inclusive prices, a 5.5% product VAT rate and the Spirathlon recipe.
+See [Ticket 21E — commercial reference and architecture recommendations](TICKET_21E.md).
+This resolves the business ambiguity over the intended meaning of `price_cents`
+(TTC), without changing catalogue records or implementing tax/shipping calculations.
+The findings below remain the historical technical snapshot dated above.
+
 ## 1. Architecture status
 
 The application follows Rails conventions: namespaced admin controllers inherit
