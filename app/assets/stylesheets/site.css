@@ -18,8 +18,10 @@
 .svl-public .svl-main { flex: 1; }
 .svl-public .svl-header { background-color: var(--svl-header); }
 .svl-public .svl-navbar-logo { width: 128px; height: auto; }
-.svl-public .navbar { --bs-navbar-color: #fff; --bs-navbar-active-color: var(--svl-secondary); --bs-navbar-hover-color: var(--svl-accent); }
+.svl-public .navbar { --bs-navbar-color: #fff; --bs-navbar-active-color: #98bd32; --bs-navbar-hover-color: var(--svl-accent); }
 .svl-public .navbar .nav-link { font-size: 0.9375rem; font-weight: 400; text-transform: uppercase; padding: 12px 0; }
+.svl-public .navbar .nav-link:hover { color: var(--svl-accent); text-decoration: underline; text-underline-offset: 0.2em; }
+.svl-public .navbar .nav-link:focus-visible { outline: 2px solid var(--svl-accent); outline-offset: 4px; }
 .svl-public .svl-editorial-heading { font-family: var(--svl-editorial-font); }
 .svl-public .svl-decorative-heading { font-family: var(--svl-decorative-font); font-size: 2.25rem; }
 .svl-public .svl-footer { background-color: var(--svl-hero); color: #fff; padding-block: 56px; font-size: 14px; line-height: 1.8; }

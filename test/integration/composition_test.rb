@@ -44,6 +44,7 @@ class CompositionTest < ActionDispatch::IntegrationTest
     assert_select "link[rel=canonical][href='https://www.spiruline-ventoux-luberon.fr/composition/']", count: 1
     get root_path
     assert_response :success
-    assert_select "link[rel=canonical]", count: 0
+    assert_select "link[rel=canonical]", count: 1
+    assert_select "link[rel=canonical][href='https://www.spiruline-ventoux-luberon.fr/']", count: 1
   end
 end

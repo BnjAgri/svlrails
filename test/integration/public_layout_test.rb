@@ -3,6 +3,30 @@ require "test_helper"
 class PublicLayoutTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
+  test "homepage has factual metadata and working editorial destinations" do
+    get root_path
+    assert_response :success
+    assert_select "link[rel=canonical]", count: 1
+    assert_select "link[rel=canonical][href='https://www.spiruline-ventoux-luberon.fr/']", count: 1
+    assert_select "meta[name=description]", count: 1
+    assert_select "meta[name=description][content=?]", "Spiruline Ventoux Luberon : production artisanale de spiruline à Pernes-les-Fontaines et vente directe en ligne."
+
+    destinations = [
+      [ "Composition de la spiruline", composition_path ],
+      [ "Comment la consommer ?", consumption_path ],
+      [ "Particularités du Spirathlon", composition_path(anchor: "cible-spirathlon") ]
+    ]
+    assert_select ".svl-editorial-card__caption a", count: 3
+    destinations.each do |label, path|
+      assert_select ".svl-editorial-card__caption a[href=?]", path, text: label
+    end
+    destinations.each do |_label, path|
+      get path.split("#").first
+      assert_response :success
+      assert_select "#cible-spirathlon", count: 1 if path.include?("#")
+    end
+  end
+
   test "storefront pages use the public layout and serve brand assets" do
     [ root_path, blog_path, cart_path ].each do |path|
       get path
