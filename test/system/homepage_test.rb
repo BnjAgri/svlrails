@@ -44,7 +44,7 @@ class HomepageTest < ApplicationSystemTestCase
       page.execute_script("window.scrollTo(0, 0)")
       # Keep the content width stable when Chrome expands the screenshot viewport.
       page.execute_script("document.documentElement.style.scrollbarGutter = 'stable'")
-      screenshot_directory = Rails.root.join("docs/screenshots/ticket-16c")
+      screenshot_directory = Rails.root.join("docs/screenshots/ticket-20e")
       FileUtils.mkdir_p(screenshot_directory)
       page.driver.browser.execute_async_script("const done = arguments[0]; document.fonts.ready.then(done)")
       screenshot = page.driver.browser.execute_cdp("Page.captureScreenshot",

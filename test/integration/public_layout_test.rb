@@ -11,10 +11,22 @@ class PublicLayoutTest < ActionDispatch::IntegrationTest
     assert_select "meta[name=description]", count: 1
     assert_select "meta[name=description][content=?]", "Spiruline Ventoux Luberon : production artisanale de spiruline à Pernes-les-Fontaines et vente directe en ligne."
 
+    assert_equal [
+      "Fatigue : et si vous regardiez du côté de votre alimentation ?",
+      "Douleurs chroniques : pourquoi parle-t-on de la spiruline ?",
+      "Sportifs : ce qui se cache dans une cuillère de spiruline"
+    ], css_select(".svl-editorial-card__heading").map(&:text)
+    assert_equal %w[fatigue.gif douleur.gif sport.gif].map { |image| ActionController::Base.helpers.asset_path("legacy/#{image}") },
+      css_select(".svl-editorial-card__image").map { |image| image["src"] }
+    assert_select ".svl-editorial-card__body p", count: 13
+    assert_select ".svl-editorial-card__body", text: /ne permettent pas de présenter la spiruline comme un traitement des douleurs chroniques/
+    assert_select ".svl-editorial-card__body", text: /les neuf acides aminés essentiels/
+    assert_select ".svl-editorial-card__body", text: /La vitamine C favorise l'absorption du fer d'origine non animale/
+
     destinations = [
-      [ "Composition de la spiruline", composition_path ],
-      [ "Comment la consommer ?", consumption_path ],
-      [ "Particularités du Spirathlon", composition_path(anchor: "cible-spirathlon") ]
+      [ "Découvrez ce que contient ma spiruline", composition_path ],
+      [ "Découvrez la composition de la spiruline", composition_path ],
+      [ "Découvrez le Spirathlon®", composition_path(anchor: "cible-spirathlon") ]
     ]
     assert_select ".svl-editorial-card__caption a", count: 3
     destinations.each do |label, path|
