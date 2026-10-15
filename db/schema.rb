@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_15_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_15_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -40,23 +40,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_15_160000) do
 
   create_table "order_items", force: :cascade do |t|
     t.datetime "created_at", null: false
+    t.integer "discount_cents"
     t.bigint "order_id", null: false
     t.bigint "product_id", null: false
     t.string "product_name"
+    t.string "product_sku"
     t.integer "quantity", null: false
+    t.integer "tax_cents"
+    t.integer "tax_rate_bps"
+    t.integer "total_excl_tax_cents"
     t.integer "unit_price_cents", null: false
     t.datetime "updated_at", null: false
     t.index ["order_id", "product_id"], name: "index_order_items_on_order_id_and_product_id", unique: true
     t.index ["order_id"], name: "index_order_items_on_order_id"
     t.index ["product_id"], name: "index_order_items_on_product_id"
+    t.check_constraint "product_sku IS NULL AND discount_cents IS NULL AND tax_rate_bps IS NULL AND total_excl_tax_cents IS NULL AND tax_cents IS NULL OR product_sku IS NOT NULL AND btrim(product_sku::text) <> ''::text AND discount_cents IS NOT NULL AND tax_rate_bps IS NOT NULL AND total_excl_tax_cents IS NOT NULL AND tax_cents IS NOT NULL AND quantity > 0 AND unit_price_cents >= 0 AND (unit_price_cents::bigint * quantity) <= 2147483647 AND discount_cents >= 0 AND discount_cents <= (unit_price_cents::bigint * quantity) AND tax_rate_bps >= 0 AND tax_rate_bps <= 10000 AND total_excl_tax_cents >= 0 AND tax_cents >= 0 AND (total_excl_tax_cents::bigint + tax_cents) = (unit_price_cents::bigint * quantity - discount_cents)", name: "order_items_commercial_snapshot"
   end
 
   create_table "orders", force: :cascade do |t|
+    t.string "commercial_version"
     t.datetime "completed_at"
     t.datetime "created_at", null: false
+    t.string "currency"
     t.string "customer_email"
+    t.jsonb "delivery_snapshot"
     t.integer "discount_cents", default: 0, null: false
+    t.jsonb "fiscal_snapshot"
     t.datetime "paid_at"
+    t.string "pricing_policy_version"
+    t.jsonb "promotion_snapshot"
+    t.string "quote_digest", limit: 64
     t.datetime "sent_at"
     t.string "shipping_address"
     t.integer "shipping_cents", default: 0, null: false
@@ -70,6 +83,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_15_160000) do
     t.string "stripe_checkout_session_id"
     t.string "stripe_payment_intent_id"
     t.integer "subtotal_cents", default: 0, null: false
+    t.jsonb "tax_breakdown"
     t.integer "total_cents", default: 0, null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id"
@@ -77,6 +91,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_15_160000) do
     t.index ["stripe_checkout_session_id"], name: "index_orders_on_stripe_checkout_session_id"
     t.index ["stripe_payment_intent_id"], name: "index_orders_on_stripe_payment_intent_id"
     t.index ["user_id"], name: "index_orders_on_user_id"
+    t.check_constraint "commercial_version IS NULL OR btrim(commercial_version::text) <> ''::text AND pricing_policy_version IS NOT NULL AND btrim(pricing_policy_version::text) <> ''::text AND currency IS NOT NULL AND currency::text = 'EUR'::text AND quote_digest IS NOT NULL AND quote_digest::text ~ '^[a-f0-9]{64}$'::text AND fiscal_snapshot IS NOT NULL AND jsonb_typeof(fiscal_snapshot) = 'object'::text AND delivery_snapshot IS NOT NULL AND jsonb_typeof(delivery_snapshot) = 'object'::text AND tax_breakdown IS NOT NULL AND jsonb_typeof(tax_breakdown) = 'array'::text AND (promotion_snapshot IS NULL OR jsonb_typeof(promotion_snapshot) = 'object'::text) AND subtotal_cents >= 0 AND discount_cents >= 0 AND shipping_cents >= 0 AND discount_cents <= subtotal_cents AND total_cents::bigint = (subtotal_cents::bigint - discount_cents + shipping_cents)", name: "orders_commercial_snapshot"
   end
 
   create_table "pricing_rules", force: :cascade do |t|
@@ -112,6 +127,41 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_15_160000) do
     t.index ["active"], name: "index_products_on_active"
     t.index ["sku"], name: "index_products_on_sku", unique: true
     t.index ["slug"], name: "index_products_on_slug", unique: true
+  end
+
+  create_table "promotion_code_redemptions", force: :cascade do |t|
+    t.datetime "confirmed_at", null: false
+    t.datetime "created_at", null: false
+    t.string "customer_email", null: false
+    t.integer "discount_cents", null: false
+    t.bigint "order_id", null: false
+    t.bigint "promotion_code_id", null: false
+    t.jsonb "promotion_snapshot", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_promotion_code_redemptions_on_order_id", unique: true
+    t.index ["promotion_code_id", "customer_email"], name: "index_promotion_redemptions_on_code_and_email"
+    t.index ["promotion_code_id"], name: "index_promotion_code_redemptions_on_promotion_code_id"
+    t.check_constraint "discount_cents >= 0", name: "promotion_redemptions_nonnegative_discount"
+  end
+
+  create_table "promotion_codes", force: :cascade do |t|
+    t.boolean "active", default: false, null: false
+    t.string "code", null: false
+    t.datetime "created_at", null: false
+    t.decimal "discount_percent"
+    t.datetime "ends_at"
+    t.integer "fixed_amount_cents"
+    t.integer "max_uses"
+    t.integer "minimum_subtotal_cents"
+    t.boolean "once_per_customer", default: false, null: false
+    t.datetime "starts_at"
+    t.datetime "updated_at", null: false
+    t.index "lower((code)::text)", name: "index_promotion_codes_on_lower_code", unique: true
+    t.check_constraint "discount_percent > 0::numeric AND discount_percent <= 100::numeric AND fixed_amount_cents IS NULL OR discount_percent IS NULL AND fixed_amount_cents > 0", name: "promotion_codes_one_discount"
+    t.check_constraint "discount_percent IS NOT NULL OR fixed_amount_cents IS NOT NULL", name: "promotion_codes_discount_required"
+    t.check_constraint "max_uses IS NULL OR max_uses > 0", name: "promotion_codes_positive_quota"
+    t.check_constraint "minimum_subtotal_cents IS NULL OR minimum_subtotal_cents >= 0", name: "promotion_codes_nonnegative_minimum"
+    t.check_constraint "starts_at IS NULL OR ends_at IS NULL OR ends_at > starts_at", name: "promotion_codes_valid_period"
   end
 
   create_table "solid_queue_blocked_executions", force: :cascade do |t|
@@ -272,6 +322,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_15_160000) do
   add_foreign_key "order_items", "products"
   add_foreign_key "orders", "users"
   add_foreign_key "pricing_rules", "products"
+  add_foreign_key "promotion_code_redemptions", "orders"
+  add_foreign_key "promotion_code_redemptions", "promotion_codes"
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_failed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

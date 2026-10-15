@@ -25,6 +25,7 @@ Rails.application.routes.draw do
 
   namespace :admin do
     root "dashboard#index"
+    resources :promotion_codes, only: [ :index, :new, :create, :edit, :update ]
     resources :products, only: [ :index, :new, :create, :edit, :update ] do
       get :preview, on: :member
     end
