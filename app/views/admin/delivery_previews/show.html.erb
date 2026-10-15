@@ -1,0 +1,91 @@
+<% content_for :head do %><meta name="robots" content="noindex, nofollow"><% end %>
+<div class="svl-delivery mx-auto" data-controller="delivery-preview">
+  <p class="text-uppercase small fw-bold text-secondary">Aperçu administrateur</p>
+  <h1 class="svl-editorial-heading">Votre livraison</h1>
+  <p>Choisissez votre mode de livraison et vérifiez les possibilités pour votre adresse.</p>
+  <p class="alert alert-info">La livraison commerciale n’est pas encore ouverte. Cet aperçu ne crée ni commande ni paiement.</p>
+  <% if @listing&.fetch("test_data") || @selection&.fetch("test_data") %>
+    <p class="alert alert-warning">Simulation de test : les adresses et points proposés sont fictifs.</p>
+  <% end %>
+
+  <% if @error || @request.errors.any? %>
+    <div class="alert alert-danger" role="alert">
+      <p class="mb-0"><%= @error %></p>
+      <% if @request.errors.any? %>
+        <ul class="mb-0"><% @request.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= form_with url: admin_delivery_preview_path, scope: :delivery, data: { turbo: false, action: "input->delivery-preview#invalidate change->delivery-preview#invalidate" } do |form| %>
+    <fieldset class="mb-4">
+      <legend class="h5">Mode de livraison</legend>
+      <% rules = @policy.configuration.fetch("delivery") %>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="card h-100 p-3 svl-delivery-option" for="delivery_mode_relay">
+            <span class="d-flex align-items-center gap-2"><%= form.radio_button :mode, "relay", checked: @request.mode == "relay" %><strong>Point relais Mondial Relay</strong></span>
+            <span class="small mt-2"><%= shop_price(rules.dig("relay", "customer_price_cents")) %> sous <%= shop_price(rules.dig("relay", "free_from_products_after_discount_cents")) %> de produits après remise ; gratuit dès ce montant.</span>
+          </label>
+        </div>
+        <div class="col-md-6">
+          <label class="card h-100 p-3 svl-delivery-option" for="delivery_mode_home">
+            <span class="d-flex align-items-center gap-2"><%= form.radio_button :mode, "home", checked: @request.mode == "home" %><strong>À domicile</strong></span>
+            <span class="small mt-2"><%= shop_price(rules.dig("home", "customer_price_cents")) %>, sans seuil de gratuité.</span>
+          </label>
+        </div>
+      </div>
+      <p class="small text-muted mt-2 mb-0">Une seule grille TTC pour la France métropolitaine, sans supplément Corse. Les destinations et services doivent être validés avant ouverture.</p>
+    </fieldset>
+    <fieldset>
+      <legend class="h5">Destinataire et adresse de recherche</legend>
+      <p class="small text-muted">Pour un relais, cette adresse sert à la recherche. L’adresse du relais choisi sera conservée séparément.</p>
+      <div class="row g-3">
+        <% { first_name: ["Prénom", "given-name"], last_name: ["Nom", "family-name"], street: ["Adresse", "street-address"], postcode: ["Code postal", "postal-code"], city: ["Ville", "address-level2"] }.each do |field, (label, autocomplete)| %>
+          <div class="<%= field == :street ? "col-12" : "col-sm-6" %>">
+            <%= form.label field, label, class: "form-label" %>
+            <%= form.text_field field, value: @request.public_send(field), required: true, autocomplete: autocomplete, maxlength: field == :street ? 200 : 100, class: "form-control" %>
+          </div>
+        <% end %>
+        <div class="col-sm-6">
+          <%= form.label :phone, "Téléphone (selon le service)", class: "form-label" %>
+          <%= form.telephone_field :phone, value: @request.phone, autocomplete: "tel", maxlength: 30, class: "form-control" %>
+        </div>
+        <div class="col-sm-6">
+          <%= form.label :country_code, "Pays", class: "form-label" %>
+          <%= form.select :country_code, [["France métropolitaine", "FR"]], { selected: @request.country_code }, class: "form-select" %>
+        </div>
+      </div>
+    </fieldset>
+    <%= form.submit "Vérifier les possibilités de livraison", class: "btn svl-shop-button mt-4" %>
+  <div data-delivery-preview-target="results" class="mt-4" aria-live="polite">
+    <% if @listing %>
+      <h2 class="h4">Livraisons proposées</h2>
+      <p>Adresse vérifiée : <%= @listing.dig("address", "street") %>, <%= @listing.dig("address", "postcode") %> <%= @listing.dig("address", "city") %>.</p>
+      <% if @listing.fetch("choices").empty? %>
+        <p role="status">Aucun point relais disponible dans cette recherche. Essayez une autre adresse ou le domicile.</p>
+      <% end %>
+      <div class="row g-3">
+        <% @listing.fetch("choices").each do |choice| %>
+          <div class="col-md-6">
+            <article class="card h-100 p-3">
+              <h3 class="h5"><%= choice.fetch("name") %></h3>
+              <p class="mb-1"><%= { "relay" => "Point relais", "locker" => "Locker", "home" => "Domicile" }.fetch(choice.fetch("kind")) %></p>
+              <p><%= choice.fetch("street") %><br><%= choice.fetch("postcode") %> <%= choice.fetch("city") %></p>
+              <%= button_tag "Choisir #{choice.fetch('name')}", name: "selection_token", value: choice.fetch("selection_token"), formaction: select_admin_delivery_preview_path, class: "btn svl-shop-button", data: { delivery_preview_target: "choose" } %>
+            </article>
+          </div>
+        <% end %>
+      </div>
+    <% elsif @selection %>
+      <div class="alert alert-success" role="status">
+        <h2 class="h5">Choix revérifié pour cet aperçu</h2>
+        <p class="mb-0"><%= @selection.dig("service", "name") %> — <%= @selection.dig("service", "street") %>, <%= @selection.dig("service", "postcode") %> <%= @selection.dig("service", "city") %>.</p>
+      </div>
+      <p>Aucun choix n’est enregistré sur une commande. La disponibilité devra être vérifiée à nouveau avant toute commande future.</p>
+    <% end %>
+  </div>
+  <% end %>
+  <p data-delivery-preview-target="notice" role="status" class="mt-3" hidden>Vos coordonnées ou votre mode ont changé. Relancez la vérification des possibilités de livraison.</p>
+  <%= link_to "Retour à l’administration", admin_root_path, class: "d-inline-block mt-4" %>
+</div>

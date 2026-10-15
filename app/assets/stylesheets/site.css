@@ -16,6 +16,10 @@
 }
 
 .svl-public .svl-main { flex: 1; }
+.svl-public .svl-delivery { max-width: 900px; }
+.svl-public .svl-delivery-option { cursor: pointer; border-color: var(--svl-header); }
+.svl-public .svl-delivery-option:has(input:checked) { background: #f4f8e8; border-width: 2px; }
+.svl-public .svl-delivery-option:focus-within { outline: 2px solid var(--svl-header); outline-offset: 3px; }
 .svl-public .svl-header { background-color: var(--svl-header); }
 .svl-public .svl-navbar-logo { width: 128px; height: auto; }
 .svl-public .navbar { --bs-navbar-color: #fff; --bs-navbar-active-color: #98bd32; --bs-navbar-hover-color: var(--svl-accent); }
