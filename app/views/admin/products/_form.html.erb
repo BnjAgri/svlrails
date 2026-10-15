@@ -1,0 +1,19 @@
+<%= simple_form_for [:admin, product] do |form| %>
+  <%= form.error_notification %>
+  <%= form.input :name, label: "Nom commercial" %>
+  <%= form.input :slug, hint: "Identifiant unique : minuscules, chiffres et tirets." %>
+  <%= form.input :sku, label: "SKU", hint: "Unique. À la création, généré depuis le slug si vide. Pour un ancien produit, renseigner un SKU." %>
+  <%= form.input :short_description, label: "Description courte" %>
+  <%= form.input :description, label: "Description complète", input_html: { rows: 6 } %>
+  <%= form.input :net_weight_grams, label: "Poids net (g)", input_html: { min: 1, step: 1 } %>
+  <%= form.input :shipping_weight_grams, label: "Poids d’expédition (g)", input_html: { min: 1, step: 1 }, hint: "Poids total réellement expédié, emballage compris. Laisser vide si inconnu." %>
+  <%= form.input :packaging_type, label: "Conditionnement" %>
+  <%= form.input :ingredients, label: "Composition / ingrédients" %>
+  <%= form.input :storage_instructions, label: "Conseils de conservation" %>
+  <%= form.input :image_url, as: :url, label: "URL de l’image", hint: "URL HTTPS, compatible Cloudinary. Aucun téléversement." %>
+  <%= form.input :image_alt, label: "Texte alternatif de l’image" %>
+  <%= form.input :price_cents, label: "Prix TTC en centimes", input_html: { min: 0, step: 1 }, hint: "1750 = 17,50 € TTC, hors frais de livraison." %>
+  <%= form.input :active, label: "Produit actif" %>
+  <%= form.button :submit, "Enregistrer", class: "btn btn-primary" %>
+  <%= link_to "Retour aux produits", admin_products_path, class: "btn btn-outline-secondary" %>
+<% end %>

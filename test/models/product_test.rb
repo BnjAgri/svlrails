@@ -55,4 +55,49 @@ class ProductTest < ActiveSupport::TestCase
     assert_not PricingRule.exists?(rule.id)
     assert PricingRule.exists?(global_rule.id)
   end
+  test "SKU defaults from slug and must be unique in the model and database" do
+    @product.save!
+    assert_equal "SAMPLE-PRODUCT", @product.sku
+    duplicate = Product.new(name: "Other", slug: "other", sku: @product.sku, price_cents: 100)
+    assert_not duplicate.valid?
+    assert_includes duplicate.errors[:sku], "has already been taken"
+    assert_raises ActiveRecord::RecordNotUnique do
+      Product.transaction(requires_new: true) { duplicate.save!(validate: false) }
+    end
+  end
+
+  test "price and weights require integers and shipping covers net weight" do
+    [ "1.5", -1, nil ].each do |value|
+      @product.price_cents = value
+      assert_not @product.valid?
+    end
+    @product.price_cents = 1750
+    [ :net_weight_grams, :shipping_weight_grams ].each do |field|
+      [ -1, 0, "1.5" ].each do |value|
+        @product.public_send("#{field}=", value)
+        assert_not @product.valid?
+      end
+      @product.public_send("#{field}=", nil)
+    end
+    @product.assign_attributes(net_weight_grams: 250, shipping_weight_grams: 249)
+    assert_not @product.valid?
+    @product.shipping_weight_grams = 289
+    assert @product.valid?
+  end
+
+  test "image URLs require HTTPS without credentials and Cloudinary is accepted" do
+    [ "javascript:alert(1)", "http://example.com/image.jpg", "https://user:pass@example.com/a", "invalid" ].each do |url|
+      @product.image_url = url
+      assert_not @product.valid?
+    end
+    @product.image_url = "https://res.cloudinary.com/demo/image/upload/sample.jpg"
+    assert @product.valid?
+  end
+
+  test "legacy products can be updated without backfilling SKU or commercial details" do
+    @product.save!
+    @product.update_column(:sku, nil)
+    assert @product.reload.update(price_cents: 1750, active: false)
+    assert_nil @product.sku
+  end
 end

@@ -1,0 +1,36 @@
+# Draft identifiers: reconcile with existing references before creating products.
+- name: Spiruline en paillettes — sachet souple 100 g
+  slug: spiruline-paillettes-sachet-100g
+  sku: SVL-PAIL-S100
+  net_weight_grams: 100
+  packaging_type: Sachet souple
+  active: false
+  price_cents: 1750
+- name: Spiruline en paillettes — sachet souple 250 g
+  slug: spiruline-paillettes-sachet-250g
+  sku: SVL-PAIL-S250
+  net_weight_grams: 250
+  packaging_type: Sachet souple
+  active: false
+  price_cents: 3950
+- name: Spiruline en comprimés — 100 g
+  slug: spiruline-comprimes-100g
+  sku: SVL-COMP-100
+  net_weight_grams: 100
+  active: false
+  price_cents: 2250
+- name: Spirathlon® — sachet 110 g
+  slug: spirathlon-sachet-110g
+  sku: SVL-SPIRATHLON-110
+  net_weight_grams: 110
+  packaging_type: Sachet
+  ingredients: 100 g de spiruline et 10 g d’acérola titré à 18 % de vitamine C, soit 110 g au total (9,09 % d’acérola en masse).
+  active: false
+  price_cents: 2500
+- name: Spiruline en paillettes — pot rigide 250 g
+  slug: spiruline-paillettes-pot-250g
+  sku: SVL-PAIL-P250
+  net_weight_grams: 250
+  packaging_type: Pot rigide en PEHD alimentaire
+  active: false
+  price_cents: 3950

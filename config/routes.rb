@@ -23,6 +23,7 @@ Rails.application.routes.draw do
 
   namespace :admin do
     root "dashboard#index"
+    resources :products, only: [ :index, :new, :create, :edit, :update ]
     resources :articles do
       patch :publish, on: :member
       patch :unpublish, on: :member

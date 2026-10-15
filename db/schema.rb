@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_14_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_15_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -94,12 +94,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_14_190000) do
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.text "description"
+    t.string "image_alt"
     t.string "image_url"
+    t.text "ingredients"
     t.string "name", null: false
+    t.integer "net_weight_grams"
+    t.string "packaging_type"
     t.integer "price_cents", null: false
+    t.integer "shipping_weight_grams"
+    t.text "short_description"
+    t.string "sku"
     t.string "slug", null: false
+    t.text "storage_instructions"
     t.datetime "updated_at", null: false
     t.index ["active"], name: "index_products_on_active"
+    t.index ["sku"], name: "index_products_on_sku", unique: true
     t.index ["slug"], name: "index_products_on_slug", unique: true
   end
 
