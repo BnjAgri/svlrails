@@ -126,6 +126,36 @@ class CartTest < ActionDispatch::IntegrationTest
     assert_select "#cart-subtotal", "12.50"
   end
 
+  test "temporarily unavailable products cannot be added updated or retained in a cart" do
+    add_product
+    @product.update!(temporarily_unavailable: true)
+    post cart_items_path, params: { product_id: @product.id, quantity: 2 }
+    assert_redirected_to cart_path
+    follow_redirect!
+    assert_select ".alert-danger", "Product is unavailable."
+    assert_select "tbody tr", count: 0
+    patch cart_item_path(@product), params: { quantity: 2 }
+    follow_redirect!
+    assert_select ".alert-danger", "Product is unavailable."
+    assert_select "tbody tr", count: 0
+    assert @product.reload.active?
+  end
+
+  test "oversized individual and combined quantities cannot alter the cart" do
+    add_product
+    [ :post, :patch ].each do |method|
+      path = method == :post ? cart_items_path : cart_item_path(@product)
+      public_send(method, path, params: { product_id: @product.id, quantity: 2_147_483_648 })
+      follow_redirect!
+      assert_select ".alert-danger"
+      assert_select "input[name=quantity][value='1']"
+    end
+    post cart_items_path, params: { product_id: @product.id, quantity: 2_147_483_647 }
+    follow_redirect!
+    assert_select ".alert-danger"
+    assert_select "input[name=quantity][value='1']"
+  end
+
   private
 
   def add_product(quantity = 1)

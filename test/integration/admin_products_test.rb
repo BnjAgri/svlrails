@@ -81,6 +81,41 @@ class AdminProductsTest < ActionDispatch::IntegrationTest
     assert @product.reload.active?
   end
 
+  test "only admins preview inactive products without public access or purchase controls" do
+    @product.update!(active: false)
+    original = @product.attributes
+    get preview_admin_product_path(@product)
+    assert_redirected_to new_user_session_path
+    sign_in users(:customer)
+    get preview_admin_product_path(@product)
+    assert_response :forbidden
+    sign_in users(:admin)
+    get preview_admin_product_path(@product)
+    assert_response :success
+    assert_select "body.svl-public"
+    assert_select "h1", @product.name
+    assert_select "meta[name=robots][content='noindex, nofollow']"
+    assert_includes response.headers["Cache-Control"], "no-store"
+    assert_equal "noindex, nofollow", response.headers["X-Robots-Tag"]
+    assert_select "form[action=?]", cart_items_path, count: 0
+    assert_select "button[disabled]", text: "Achat désactivé en prévisualisation"
+    assert_equal original, @product.reload.attributes
+    admin = users(:admin)
+    admin.update!(admin: false)
+    get preview_admin_product_path(@product)
+    assert_response :forbidden
+  end
+
+  test "admin manages temporary unavailability independently of publication" do
+    sign_in users(:admin)
+    patch admin_product_path(@product), params: { product: { active: false, temporarily_unavailable: true } }
+    assert_redirected_to admin_products_path
+    assert @product.reload.temporarily_unavailable?
+    assert_not @product.active?
+    get edit_admin_product_path(@product)
+    assert_select "input[name='product[temporarily_unavailable]'][type=checkbox][checked]"
+  end
+
   private
 
   def assert_access_denied(status)

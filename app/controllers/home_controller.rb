@@ -1,5 +1,5 @@
 class HomeController < ApplicationController
   def index
-    @products = Product.where(active: true).order(:name)
+    @products = Product.publicly_visible.order(:name)
   end
 end

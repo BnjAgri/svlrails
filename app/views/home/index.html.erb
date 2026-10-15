@@ -40,7 +40,7 @@
     <% end %>
     <%= render layout: "home/editorial_card", locals: { title: "Sportifs : protéines, fer et vitamine C", image: "sport.gif", image_alt: "Illustration d’un cycliste sur un parcours vallonné", cta_label: "Découvrir le Spirathlon® →", cta_path: composition_path(anchor: "cible-spirathlon") } do %>
       <p>Trail, vélo, course à pied… Les sportifs savent combien l'alimentation compte. La spiruline contient des protéines avec les neuf acides aminés essentiels, ainsi que du fer.</p>
-      <p>Pour eux, j'ai imaginé le Spirathlon® : ma spiruline associée à 10 % d'acérola, naturellement riche en vitamine C. Une association pensée autour de la complémentarité de ces nutriments, dans une recette agréablement acidulée.</p>
+      <p>Pour eux, j'ai imaginé le Spirathlon® : 100 g de ma spiruline et 10 g d’acérola pour 110 g de produit, naturellement riche en vitamine C. Une association pensée autour de la complémentarité de ces nutriments, dans une recette agréablement acidulée.</p>
     <% end %>
   </div>
 </section>
@@ -50,6 +50,7 @@
     <div class="svl-product-section__heading">
       <h2 id="shop-heading" class="svl-editorial-heading">Boutique</h2>
       <div class="d-flex flex-wrap gap-2">
+        <%= link_to "Toute la boutique →", shop_path, class: "svl-shop-secondary" %>
         <%= link_to "Connexion", new_user_session_path, class: "svl-shop-secondary" %>
         <%= link_to "Blog", blog_path, class: "svl-shop-secondary" %>
         <%= link_to "Voir le panier", cart_path, class: "btn svl-shop-link" %>
@@ -58,9 +59,10 @@
     <div class="svl-product-grid">
       <% @products.each do |product| %>
         <article class="svl-product-card">
-          <h3><%= product.name %></h3>
-          <p class="svl-product-card__price"><%= cart_price(product.price_cents) %></p>
-          <%= button_to "Ajouter au panier", cart_items_path, params: { product_id: product.id }, class: "btn btn-primary svl-shop-button" %>
+          <h3><%= link_to product.name, shop_product_path(slug: product.slug) %></h3>
+          <%= render "products/availability", product: product %>
+          <p class="svl-product-card__price"><%= cart_price(product.price_cents) %> € TTC</p>
+          <%= render "products/purchase", product: product %>
         </article>
       <% end %>
     </div>

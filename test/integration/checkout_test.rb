@@ -291,6 +291,45 @@ class CheckoutTest < ActionDispatch::IntegrationTest
     assert_nil order.order_items.sole.reload.product_name
   end
 
+  test "a product becoming temporarily unavailable after adding blocks a new order and preserves the retry" do
+    add_product
+    get new_checkout_path
+    token = css_select("input[name='checkout[attempt_token]']").sole["value"]
+    original_cart = request.session[:cart].dup
+    @product.update!(temporarily_unavailable: true)
+    assert_no_difference [ "Order.count", "OrderItem.count" ] do
+      assert_no_enqueued_emails { post checkout_path, params: { checkout: @details.merge(attempt_token: token) } }
+    end
+    assert_response :unprocessable_content
+    assert_select ".alert-danger", text: /Un produit est indisponible.*modifier votre panier/
+    assert_select "a[href=?]", cart_path, text: "Review cart"
+    assert_equal original_cart, request.session[:cart]
+    assert_nil CheckoutAttempt.find_by!(token: token).order_id
+    @product.update!(temporarily_unavailable: false)
+    assert_difference "Order.count", 1 do
+      post checkout_path, params: { checkout: @details.merge(attempt_token: token) }
+    end
+    assert_redirected_to order_path(Order.order(:id).last)
+  end
+
+  test "unavailable catalogue products do not change existing or paid orders on replay" do
+    add_product
+    post checkout_path, params: { checkout: @details }
+    order = Order.order(:id).last
+    token = order.checkout_attempt.token
+    @product.update!(temporarily_unavailable: true, active: false, price_cents: 9999)
+    [ :pending, :paid ].each do |status|
+      order.update!(status: status)
+      original, items = order.attributes, order.order_items.map(&:attributes)
+      assert_no_difference [ "Order.count", "OrderItem.count" ] do
+        assert_no_enqueued_emails { post checkout_path, params: { checkout: @details.merge(attempt_token: token) } }
+      end
+      assert_redirected_to order_path(order)
+      assert_equal original, order.reload.attributes
+      assert_equal items, order.order_items.reload.map(&:attributes)
+    end
+  end
+
   private
 
   def add_product
@@ -308,7 +347,7 @@ class CheckoutTest < ActionDispatch::IntegrationTest
       post checkout_path, params: { checkout: @details }
     end
     assert_response :unprocessable_content
-    assert_select ".alert-danger", text: /no longer available/
+    assert_select ".alert-danger", text: /Un produit est indisponible.*modifier votre panier/
     assert_equal original_cart, request.session[:cart]
   end
 end

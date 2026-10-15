@@ -1,0 +1,36 @@
+<% content_for :title, "Boutique | Spiruline Ventoux Luberon" %>
+<% content_for :meta_description, "Découvrez le catalogue de Spiruline Ventoux Luberon : formats, prix TTC et informations produits, directement depuis la ferme." %>
+<% content_for :full_width, "true" %>
+<% content_for :head do %>
+  <%= tag.link rel: "canonical", href: shop_canonical_url %>
+<% end %>
+<div class="svl-catalogue">
+  <header class="svl-catalogue-header">
+    <div class="svl-home-width">
+      <p class="svl-catalogue-eyebrow">Spiruline Ventoux Luberon</p>
+      <h1>La boutique de la ferme</h1>
+      <p class="svl-decorative-heading">Du soin à la culture, du choix dans les formats.</p>
+      <p>Retrouvez nos références, leurs conditionnements et leurs prix.<br>Des informations simples pour choisir le format qui vous convient.</p>
+    </div>
+  </header>
+  <div class="svl-home-width svl-catalogue-content">
+    <div class="svl-catalogue-intro">
+      <p>Prix TTC, hors frais de livraison.</p>
+      <%= link_to "Voir mon panier →", cart_path, class: "svl-catalogue-detail-link" %>
+    </div>
+    <% if @products.empty? %>
+      <div class="svl-catalogue-empty">
+        <h2>Le catalogue se prépare</h2>
+        <p>Nos produits ne sont pas encore proposés en ligne. Revenez prochainement pour découvrir les formats disponibles.</p>
+        <%= link_to "Découvrir la ferme", farm_path, class: "btn svl-shop-link" %>
+      </div>
+    <% else %>
+      <div class="svl-catalogue-grid">
+        <%= render partial: "products/card", collection: @products, as: :product %>
+      </div>
+      <% if @duo_product %>
+        <%= render "products/duo", product: @duo_product %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

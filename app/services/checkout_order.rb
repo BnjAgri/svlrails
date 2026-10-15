@@ -33,8 +33,8 @@ class CheckoutOrder
     raise InvalidCart, "This order has already been created." unless @order.new_record?
     validate_cart!
     products = Product.where(id: @cart.keys).order(:id).lock.index_by { |product| product.id.to_s }
-    unless products.size == @cart.size && products.values.all?(&:active?)
-      raise InvalidCart, "A product is no longer available. Please review your cart."
+    unless products.size == @cart.size && products.values.all?(&:purchasable?)
+      raise InvalidCart, "Un produit est indisponible. Veuillez modifier votre panier avant de valider la commande."
     end
 
     @order.status = :pending

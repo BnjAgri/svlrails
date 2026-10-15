@@ -6,6 +6,9 @@ class Product < ApplicationRecord
 
   before_validation :assign_sku, on: :create
 
+  scope :publicly_visible, -> { where(active: true) }
+  scope :purchasable, -> { publicly_visible.where(temporarily_unavailable: false) }
+
   validates :name, :slug, :price_cents, presence: true
   validates :slug, uniqueness: true
   validates :slug, format: { with: /\A[a-z0-9]+(?:-[a-z0-9]+)*\z/ }
@@ -15,9 +18,14 @@ class Product < ApplicationRecord
   validates :price_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :net_weight_grams, :shipping_weight_grams,
     numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
+  validates :temporarily_unavailable, inclusion: { in: [ true, false ] }
   validates :active, inclusion: { in: [ true, false ] }
   validate :shipping_weight_covers_net_weight
   validate :https_image_url
+
+  def purchasable?
+    active? && !temporarily_unavailable?
+  end
 
   private
 

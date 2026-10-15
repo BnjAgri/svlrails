@@ -100,4 +100,22 @@ class ProductTest < ActiveSupport::TestCase
     assert @product.reload.update(price_cents: 1750, active: false)
     assert_nil @product.sku
   end
+  test "purchase availability is separate from public visibility" do
+    @product.save!
+    assert_not @product.temporarily_unavailable?
+    assert @product.purchasable?
+    @product.update!(temporarily_unavailable: true)
+    assert_includes Product.publicly_visible, @product
+    assert_not_includes Product.purchasable, @product
+    assert_not @product.purchasable?
+    @product.update!(active: false, temporarily_unavailable: false)
+    assert_not_includes Product.publicly_visible, @product
+    assert_not @product.purchasable?
+  end
+
+  test "temporary availability must be a boolean" do
+    @product.temporarily_unavailable = nil
+    assert_not @product.valid?
+    assert @product.errors[:temporarily_unavailable].any?
+  end
 end

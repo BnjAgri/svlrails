@@ -14,6 +14,10 @@
   <%= form.input :image_alt, label: "Texte alternatif de l’image" %>
   <%= form.input :price_cents, label: "Prix TTC en centimes", input_html: { min: 0, step: 1 }, hint: "1750 = 17,50 € TTC, hors frais de livraison." %>
   <%= form.input :active, label: "Produit actif" %>
+  <%= form.input :temporarily_unavailable, label: "Temporairement indisponible", hint: "Si actif : reste visible, mais aucun achat possible. Ne publie pas un produit inactif." %>
+  <% if product.persisted? %>
+    <%= link_to "Prévisualiser la fiche", preview_admin_product_path(product), class: "btn btn-outline-secondary" %>
+  <% end %>
   <%= form.button :submit, "Enregistrer", class: "btn btn-primary" %>
   <%= link_to "Retour aux produits", admin_products_path, class: "btn btn-outline-secondary" %>
 <% end %>

@@ -5,6 +5,8 @@ Rails.application.routes.draw do
   get "ferme-local/", to: "pages#farm", as: :farm, trailing_slash: true
   get "comment-la-consommer/", to: "pages#consumption", as: :consumption, trailing_slash: true
   get "composition/", to: "pages#composition", as: :composition, trailing_slash: true
+  get "boutique/", to: "products#index", as: :shop, trailing_slash: true
+  get "boutique/:slug/", to: "products#show", as: :shop_product, trailing_slash: true
   get "blog", to: "articles#index", as: :blog
   get "blog/:slug", to: "articles#show", as: :blog_article
 
@@ -23,7 +25,9 @@ Rails.application.routes.draw do
 
   namespace :admin do
     root "dashboard#index"
-    resources :products, only: [ :index, :new, :create, :edit, :update ]
+    resources :products, only: [ :index, :new, :create, :edit, :update ] do
+      get :preview, on: :member
+    end
     resources :articles do
       patch :publish, on: :member
       patch :unpublish, on: :member

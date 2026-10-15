@@ -10,8 +10,9 @@
         <tr>
           <td><%= product.name %></td><td><%= product.sku %></td><td><%= product.packaging_type %></td>
           <td><%= number_with_precision(product.price_cents.to_d / 100, precision: 2, separator: ",") %> €</td>
-          <td><%= product.active? ? "Actif" : "Inactif" %></td>
-          <td><%= link_to "Modifier", edit_admin_product_path(product), class: "btn btn-outline-primary btn-sm" %>
+          <td><%= product.active? ? (product.temporarily_unavailable? ? "Temporairement indisponible" : "Actif") : "Inactif" %></td>
+          <td><%= link_to "Prévisualiser", preview_admin_product_path(product), class: "btn btn-outline-secondary btn-sm" %>
+            <%= link_to "Modifier", edit_admin_product_path(product), class: "btn btn-outline-primary btn-sm" %>
             <%= button_to(product.active? ? "Désactiver" : "Activer", admin_product_path(product), method: :patch,
                   params: { product: { active: !product.active? } }, class: "btn btn-outline-secondary btn-sm") %></td>
         </tr>

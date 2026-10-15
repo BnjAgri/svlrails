@@ -1,0 +1,19 @@
+<section class="svl-duo" aria-labelledby="duo-heading" id="duo-de-la-ferme">
+  <div>
+    <p class="svl-catalogue-eyebrow">À partager, tout simplement</p>
+    <h2 id="duo-heading">Le Duo de la Ferme</h2>
+    <p>Deux pots rigides de 250 g, soit 500 g de spiruline.</p>
+    <p>Deux unités du même produit, au prix habituel de chaque pot.</p>
+    <%= link_to "Découvrir le pot de 250 g →", shop_product_path(slug: product.slug), class: "svl-catalogue-detail-link" %>
+  </div>
+  <div class="svl-duo__purchase">
+    <%= render "products/availability", product: product %>
+    <p class="svl-catalogue-price"><%= shop_price(product.price_cents * 2) %> <small>TTC les deux pots</small></p>
+    <p class="svl-catalogue-shipping">Hors frais de livraison</p>
+    <% if product.purchasable? %>
+      <%= button_to "Ajouter le Duo au panier", cart_items_path, params: { product_id: product.id, quantity: 2 }, class: "btn btn-primary svl-shop-button" %>
+    <% else %>
+      <button type="button" class="btn btn-primary svl-shop-button" disabled>Temporairement indisponible</button>
+    <% end %>
+  </div>
+</section>

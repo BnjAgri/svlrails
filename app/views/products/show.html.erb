@@ -1,0 +1,68 @@
+<% content_for :title, "#{@preview ? 'Prévisualisation — ' : ''}#{@product.name} | Spiruline Ventoux Luberon" %>
+<% content_for :meta_description, product_meta_description(@product) %>
+<% content_for :full_width, "true" %>
+<% content_for :head do %>
+  <%= tag.link rel: "canonical", href: shop_canonical_url(@product) %>
+  <% if @preview %>
+    <meta name="robots" content="noindex, nofollow">
+  <% end %>
+<% end %>
+<div class="svl-catalogue svl-product-detail">
+  <div class="svl-home-width svl-catalogue-content">
+    <% if @preview %>
+      <div class="alert alert-warning" role="status">
+        <strong>Prévisualisation administrateur — <%= @product.active? ? "produit actif" : "produit inactif" %>.</strong>
+        Cette vue ne publie pas le produit et ne permet aucun achat.
+        <%= link_to "Modifier la fiche", edit_admin_product_path(@product), class: "alert-link" %>
+      </div>
+    <% end %>
+    <nav aria-label="Fil d’Ariane" class="svl-catalogue-breadcrumb">
+      <%= link_to "Boutique", shop_path %> <span aria-hidden="true">/</span> <span aria-current="page"><%= @product.name %></span>
+    </nav>
+    <article class="svl-product-detail__grid">
+      <%= render "products/image", product: @product %>
+      <div class="svl-product-detail__summary">
+        <p class="svl-catalogue-eyebrow">Spiruline Ventoux Luberon</p>
+        <%= render "products/availability", product: @product %>
+        <h1><%= @product.name %></h1>
+        <% if @product.short_description.present? %>
+          <p class="svl-product-detail__lead"><%= @product.short_description %></p>
+        <% end %>
+        <dl class="svl-product-specs">
+          <% if @product.net_weight_grams %>
+            <div><dt>Poids net</dt><dd><%= @product.net_weight_grams %> g</dd></div>
+          <% end %>
+          <% if @product.packaging_type.present? %>
+            <div><dt>Conditionnement</dt><dd><%= @product.packaging_type %></dd></div>
+          <% end %>
+        </dl>
+        <p class="svl-catalogue-price"><%= shop_price(@product.price_cents) %> <small>TTC</small></p>
+        <p class="svl-catalogue-shipping">Hors frais de livraison</p>
+        <%= render "products/purchase", product: @product, quantity_selector: true, preview: @preview %>
+      </div>
+    </article>
+    <div class="svl-product-details">
+      <section aria-labelledby="description-heading">
+        <h2 id="description-heading">À propos de ce produit</h2>
+        <% if @product.description.present? %>
+          <%= simple_format(h(@product.description)) %>
+        <% else %>
+          <p>Les informations détaillées de ce produit seront bientôt disponibles.</p>
+        <% end %>
+      </section>
+      <% if @product.ingredients.present? %>
+        <section aria-labelledby="ingredients-heading">
+          <h2 id="ingredients-heading">Composition</h2>
+          <%= simple_format(h(@product.ingredients)) %>
+        </section>
+      <% end %>
+      <% if @product.storage_instructions.present? %>
+        <section aria-labelledby="storage-heading">
+          <h2 id="storage-heading">Conseils de conservation</h2>
+          <%= simple_format(h(@product.storage_instructions)) %>
+        </section>
+      <% end %>
+    </div>
+    <%= link_to "← Tous les produits", shop_path, class: "svl-catalogue-detail-link" %>
+  </div>
+</div>

@@ -8,7 +8,7 @@ class SessionCart
   def initialize(session)
     @session = session
     @quantities = (session[:cart] || {}).dup
-    @products = Product.where(id: @quantities.keys, active: true).index_by { |product| product.id.to_s }
+    @products = Product.purchasable.where(id: @quantities.keys).index_by { |product| product.id.to_s }
     @quantities.select! { |id, quantity| @products.key?(id) && quantity.is_a?(Integer) && quantity.positive? }
     session[:cart] = @quantities
   end
@@ -25,7 +25,7 @@ class SessionCart
     quantity = parse_quantity(quantity)
     raise ArgumentError, "Quantity must be at least 1." unless quantity.positive?
 
-    product = Product.find_by!(id: product_id, active: true)
+    product = Product.purchasable.find_by!(id: product_id)
     # A lost checkout response can leave the browser holding a consumed cart.
     # An explicit new add starts fresh rather than resubmitting that purchase.
     if @session[:checkout_cart_token].present? &&
@@ -33,9 +33,12 @@ class SessionCart
       @quantities.clear
     end
     @session[:checkout_cart_token] = SecureRandom.hex(32) if @quantities.empty?
+    total_quantity = @quantities.fetch(product.id.to_s, 0) + quantity
+    raise ArgumentError, "Quantity is too large." if total_quantity > 2_147_483_647
+
     id = product.id.to_s
     @products[id] = product
-    @quantities[id] = @quantities.fetch(id, 0) + quantity
+    @quantities[id] = total_quantity
   end
 
   def update(product_id, quantity)
@@ -60,8 +63,13 @@ class SessionCart
   private
 
   def parse_quantity(value)
-    Integer(value.to_s, 10)
-  rescue ArgumentError
-    raise ArgumentError, "Quantity must be a whole number."
+    quantity = begin
+      Integer(value.to_s, 10)
+    rescue ArgumentError
+      raise ArgumentError, "Quantity must be a whole number."
+    end
+    raise ArgumentError, "Quantity is too large." if quantity > 2_147_483_647
+
+    quantity
   end
 end

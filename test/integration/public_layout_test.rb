@@ -21,7 +21,7 @@ class PublicLayoutTest < ActionDispatch::IntegrationTest
     assert_select ".svl-editorial-card__body p", count: 6
     assert_select ".svl-editorial-card__body", text: /ne permettent pas d'affirmer qu'elle soulage les douleurs chroniques/
     assert_select ".svl-editorial-card__body", text: /les neuf acides aminés essentiels/
-    assert_select ".svl-editorial-card__body", text: /ma spiruline associée à 10 % d'acérola/
+    assert_select ".svl-editorial-card__body", text: /100 g de ma spiruline et 10 g d’acérola pour 110 g de produit/
 
     destinations = [
       [ "Découvrir sa composition →", composition_path ],

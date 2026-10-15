@@ -1,0 +1,20 @@
+<article class="svl-catalogue-card" id="shop-product-<%= product.id %>">
+  <%= link_to shop_product_path(slug: product.slug), class: "svl-catalogue-card__image-link", aria: { label: "Voir #{product.name}" } do %>
+    <%= render "products/image", product: product %>
+  <% end %>
+  <div class="svl-catalogue-card__body">
+    <%= render "products/availability", product: product %>
+    <h2><%= link_to product.name, shop_product_path(slug: product.slug) %></h2>
+    <% if product.packaging_type.present? || product.net_weight_grams.present? %>
+      <p class="svl-catalogue-format"><%= [product.packaging_type.presence, ("#{product.net_weight_grams} g" if product.net_weight_grams)].compact.join(" · ") %></p>
+    <% end %>
+    <% if product.short_description.present? %>
+      <p><%= truncate(product.short_description, length: 150) %></p>
+    <% end %>
+    <p class="svl-catalogue-price"><%= shop_price(product.price_cents) %> <small>TTC</small></p>
+    <div class="svl-catalogue-card__actions">
+      <%= render "products/purchase", product: product %>
+      <%= link_to "Découvrir le produit →", shop_product_path(slug: product.slug), class: "svl-catalogue-detail-link" %>
+    </div>
+  </div>
+</article>
