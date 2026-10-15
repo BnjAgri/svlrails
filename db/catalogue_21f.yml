@@ -1,4 +1,5 @@
-# Draft identifiers: reconcile with existing references before creating products.
+# Prepared catalogue: review identifier mappings before importing.
+# Pot: 250 g net + 39 g empty container; final parcel weight remains unknown.
 - name: Spiruline en paillettes — sachet souple 100 g
   slug: spiruline-paillettes-sachet-100g
   sku: SVL-PAIL-S100
@@ -6,13 +7,6 @@
   packaging_type: Sachet souple
   active: false
   price_cents: 1750
-- name: Spiruline en paillettes — sachet souple 250 g
-  slug: spiruline-paillettes-sachet-250g
-  sku: SVL-PAIL-S250
-  net_weight_grams: 250
-  packaging_type: Sachet souple
-  active: false
-  price_cents: 3950
 - name: Spiruline en comprimés — 100 g
   slug: spiruline-comprimes-100g
   sku: SVL-COMP-100

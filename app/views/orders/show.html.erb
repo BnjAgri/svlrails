@@ -7,7 +7,7 @@
   <thead><tr><th>Product</th><th>Quantity</th><th>Unit price (EUR)</th><th>Line total (EUR)</th></tr></thead>
   <tbody>
     <% @items.each do |item| %>
-      <tr><td><%= item.product.name %></td><td><%= item.quantity %></td><td><%= cart_price(item.unit_price_cents) %></td><td><%= cart_price(item.unit_price_cents * item.quantity) %></td></tr>
+      <tr><td><%= item.display_product_name %></td><td><%= item.quantity %></td><td><%= cart_price(item.unit_price_cents) %></td><td><%= cart_price(item.unit_price_cents * item.quantity) %></td></tr>
     <% end %>
   </tbody>
 </table>

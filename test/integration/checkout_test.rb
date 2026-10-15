@@ -32,6 +32,7 @@ class CheckoutTest < ActionDispatch::IntegrationTest
       :shipping_last_name, :shipping_address, :shipping_postcode, :shipping_city)
     assert_equal [ 3000, 0, 0, 3000 ], order.values_at(:subtotal_cents, :discount_cents, :shipping_cents, :total_cents)
     assert_equal [ @product.id, 2, 1500 ], order.order_items.sole.values_at(:product_id, :quantity, :unit_price_cents)
+    assert_equal "Sample", order.order_items.sole.product_name
     assert_nil request.session[:cart]
     follow_redirect!
     assert_select ".alert-success", text: /pending/
@@ -268,6 +269,26 @@ class CheckoutTest < ActionDispatch::IntegrationTest
     order = Order.order(:id).last
     assert_not_equal first_order.id, order.id
     assert_equal 2400, order.total_cents
+  end
+
+  test "saved order pages retain names and amounts after rename and deactivation" do
+    add_product
+    post checkout_path, params: { checkout: @details }
+    order = Order.order(:id).last
+    original = order.attributes
+    @product.update!(name: "New catalogue name", active: false, price_cents: 9900)
+    get order_path(order)
+    assert_response :success
+    assert_select "tbody td", text: "Sample"
+    assert_select "tbody td", text: "New catalogue name", count: 0
+    assert_select "p", text: "Total: 24.00 EUR"
+    assert_equal original, order.reload.attributes
+    assert_equal 1200, order.order_items.sole.unit_price_cents
+
+    OrderItem.where(order_id: order.id).update_all(product_name: nil)
+    get order_path(order)
+    assert_select "tbody td", text: /New catalogue name.*désignation historique non enregistrée/
+    assert_nil order.order_items.sole.reload.product_name
   end
 
   private

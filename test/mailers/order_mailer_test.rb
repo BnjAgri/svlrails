@@ -80,4 +80,25 @@ class OrderMailerTest < ActionMailer::TestCase
     assert_includes email.body.decoded, "25.00 EUR"
     assert_includes email.body.decoded, "Do not ship or assume a refund"
   end
+
+  test "all notifications use historical names after product rename and deactivation" do
+    item = @order.order_items.sole
+    original = @order.attributes
+    item.product.update!(name: "Changed product", active: false, price_cents: 100)
+    %i[order_created order_paid order_sent order_done order_cancelled new_order admin_order_paid].each do |method|
+      body = OrderMailer.public_send(method, @order).body.decoded
+      assert_includes body, "Mail sample: 2 x 12.50 EUR = 25.00 EUR"
+      assert_not_includes body, "Changed product"
+    end
+    assert_equal original, @order.reload.attributes
+  end
+
+  test "legacy notifications explicitly label the current catalogue name without backfill" do
+    item = @order.order_items.sole
+    OrderItem.where(id: item.id).update_all(product_name: nil)
+    body = OrderMailer.order_created(@order).body.decoded
+    assert_includes body, "Mail sample (nom actuel du catalogue ; désignation historique non enregistrée)"
+    assert_includes body, "2 x 12.50 EUR = 25.00 EUR"
+    assert_nil item.reload.product_name
+  end
 end

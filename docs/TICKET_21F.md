@@ -1,5 +1,9 @@
 # Ticket 21F — Administration des produits
 
+Catalogue actualisé selon le correctif commercial avant import : quatre références,
+avec le pot PEHD alimentaire comme unique conditionnement de paillettes de 250 g.
+Voir `docs/CORRECTIF_CATALOGUE_21F.md` et l'aperçu à quatre références associé.
+
 ## Audit et périmètre
 
 Branche `boutique`, état initial propre. Product possédait déjà name, slug,
@@ -24,7 +28,7 @@ Créés :
 - `app/controllers/admin/products_controller.rb` : liste, création, modification.
 - `app/views/admin/products/{index,new,edit,_form}.html.erb` : interface.
 - `db/migrate/20261015120000_add_commercial_details_to_products.rb`.
-- `db/catalogue_21f.yml` : cinq références préparées, sans import automatique.
+- `db/catalogue_21f.yml` : quatre références préparées, sans import automatique.
 - `test/integration/admin_products_test.rb` : accès, création/modification, erreurs, historique.
 - `test/system/admin_products_test.rb` : parcours navigateur.
 - `docs/TICKET_21F.md` : audit, choix, catalogue, limites et vérifications.
@@ -79,12 +83,11 @@ protection contre une suppression directe. Privilégier la désactivation.
 Il n'a pas été chargé dans PostgreSQL : aucune modification silencieuse des prix,
 aucun doublon ajouté aux références existantes. Rapprocher d'abord les références
 par nom/conditionnement avec les produits présents, puis les modifier ou les créer
-via l'administration. Les cinq références préparées sont inactives.
+via l'administration. Les quatre références préparées sont inactives.
 
 | Référence | Poids net | Prix TTC | price_cents |
 | --- | ---: | ---: | ---: |
 | Paillettes, sachet souple | 100 g | 17,50 € | 1750 |
-| Paillettes, sachet souple | 250 g | 39,50 € | 3950 |
 | Comprimés | 100 g | 22,50 € | 2250 |
 | Spirathlon®, sachet | 110 g | 25,00 € | 2500 |
 | Paillettes, pot rigide PEHD alimentaire | 250 g | 39,50 € | 3950 |
@@ -107,7 +110,7 @@ calcul, colonne TVA ni ventilation HT/TVA. Les prix excluent la livraison.
 ## Le Duo de la Ferme
 
 Offre éditoriale : deux unités du produit Pot 250 g, soit 500 g pour 7900 centimes
-TTC. Aucun sixième Product, aucun stock logique dupliqué, aucun prix pack.
+TTC. Aucun Product supplémentaire, aucun stock logique dupliqué, aucun prix pack.
 Le futur ticket Boutique pourra soumettre le product_id du pot avec quantity: 2
 en une action à l'ajout au panier existant ; le serveur devra continuer de valider
 la référence active et d'utiliser son prix courant. Le total découle des deux

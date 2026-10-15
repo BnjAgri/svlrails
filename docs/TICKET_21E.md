@@ -1,5 +1,9 @@
 # Ticket 21E — Référence commerciale et recommandations d'architecture
 
+Catalogue actualisé selon le correctif commercial avant import : quatre références,
+avec le pot PEHD alimentaire comme unique conditionnement de paillettes de 250 g.
+Voir `docs/CORRECTIF_CATALOGUE_21F.md` et l'aperçu à quatre références associé.
+
 Informations confirmées par le propriétaire le 14 octobre 2026. Ce document
 complète l'audit du catalogue 21A. Il définit la référence commerciale à intégrer
 lors d'un futur ticket d'implémentation ; il ne décrit pas un catalogue déjà chargé
@@ -13,7 +17,7 @@ quatre références est de 5,5 %.
 | Référence | Conditionnement | Prix TTC | Valeur cible de `price_cents` | TVA |
 | --- | --- | ---: | ---: | ---: |
 | Spiruline en paillettes | 100 g | 17,50 € | 1750 | 5,5 % |
-| Spiruline en paillettes | 250 g | 39,50 € | 3950 | 5,5 % |
+| Spiruline en paillettes, pot rigide PEHD alimentaire | 250 g | 39,50 € | 3950 | 5,5 % |
 | Spiruline en comprimés | 100 g | 22,50 € | 2250 | 5,5 % |
 | Spirathlon® | 110 g | 25,00 € | 2500 | 5,5 % |
 

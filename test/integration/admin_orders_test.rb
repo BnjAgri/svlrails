@@ -143,4 +143,17 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
       Rails.application.routes.recognize_path("#{admin_order_path(@order)}/edit", method: :get)
     end
   end
+
+  test "admin displays stored designations and labels legacy fallback names" do
+    item = @order.order_items.sole
+    item.product.update!(name: "Current catalogue name", active: false, price_cents: 100)
+    sign_in users(:admin)
+    get admin_order_path(@order)
+    assert_select "tbody td", text: "Admin sample"
+    assert_select "tbody td", text: "12.34"
+    OrderItem.where(id: item.id).update_all(product_name: nil)
+    get admin_order_path(@order)
+    assert_select "tbody td", text: /Current catalogue name.*désignation historique non enregistrée/
+    assert_nil item.reload.product_name
+  end
 end

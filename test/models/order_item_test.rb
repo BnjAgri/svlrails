@@ -66,4 +66,28 @@ class OrderItemTest < ActiveSupport::TestCase
     @product.update!(price_cents: 2500)
     assert_equal 1200, @item.reload.unit_price_cents
   end
+
+  test "new lines capture the product designation and preserve it after catalogue changes" do
+    original_order = @item.order.attributes
+    @item.product_name = "Untrusted name"
+    @item.save!
+    assert_equal "Sample", @item.reload.product_name
+    original_item = @item.attributes
+    @product.update!(name: "Renamed", active: false, price_cents: 9999)
+    assert_equal "Sample", @item.reload.display_product_name
+    assert_equal original_item, @item.attributes
+    assert_equal original_order, @item.order.reload.attributes
+    assert_raises(ActiveRecord::ReadonlyAttributeError) { @item.update!(product_name: "Replacement") }
+  end
+
+  test "legacy fallback is explicitly uncertain and never backfills the snapshot" do
+    @item.save!
+    OrderItem.where(id: @item.id).update_all(product_name: nil)
+    @item.reload
+    @product.update!(name: "Current name", active: false)
+    assert_equal "Current name (nom actuel du catalogue ; désignation historique non enregistrée)", @item.display_product_name
+    assert @item.update(quantity: 2)
+    assert_nil @item.reload.product_name
+    assert_equal 1200, @item.unit_price_cents
+  end
 end
