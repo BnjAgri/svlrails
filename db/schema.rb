@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_16_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_16_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -316,6 +316,47 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_16_120000) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
+  create_table "stripe_checkout_attempts", force: :cascade do |t|
+    t.string "api_version", null: false
+    t.string "builder_version", null: false
+    t.jsonb "configuration_snapshot", null: false
+    t.datetime "created_at", null: false
+    t.string "currency", null: false
+    t.datetime "first_sent_at"
+    t.integer "generation", null: false
+    t.string "idempotency_key", null: false
+    t.string "last_error_code"
+    t.datetime "last_sent_at"
+    t.datetime "nonpayable_at"
+    t.jsonb "nonpayment_proof"
+    t.bigint "order_id", null: false
+    t.bigint "previous_attempt_id"
+    t.string "quote_digest", null: false
+    t.string "request_digest", null: false
+    t.jsonb "request_payload", null: false
+    t.datetime "reviewed_at"
+    t.datetime "session_recorded_at"
+    t.string "status", default: "prepared", null: false
+    t.string "stripe_session_id"
+    t.integer "total_cents", null: false
+    t.datetime "updated_at", null: false
+    t.datetime "verified_at"
+    t.index ["id", "order_id"], name: "index_stripe_checkout_attempts_on_id_and_order_id", unique: true
+    t.index ["idempotency_key"], name: "index_stripe_checkout_attempts_on_idempotency_key", unique: true
+    t.index ["order_id", "generation"], name: "index_stripe_checkout_attempts_on_order_id_and_generation", unique: true
+    t.index ["order_id"], name: "index_stripe_checkout_attempts_on_order_id"
+    t.index ["order_id"], name: "index_stripe_checkout_attempts_one_potential_payment", unique: true, where: "((status)::text <> 'nonpayable'::text)"
+    t.index ["previous_attempt_id"], name: "index_stripe_checkout_attempts_on_previous_attempt_id", unique: true
+    t.index ["stripe_session_id"], name: "index_stripe_checkout_attempts_on_stripe_session_id", unique: true
+    t.check_constraint "(first_sent_at IS NULL) = (last_sent_at IS NULL) AND (first_sent_at IS NULL OR last_sent_at >= first_sent_at) AND (session_recorded_at IS NULL OR session_recorded_at >= first_sent_at) AND (nonpayable_at IS NULL OR nonpayable_at >= first_sent_at)", name: "stripe_checkout_attempts_dates"
+    t.check_constraint "btrim(idempotency_key::text) <> ''::text AND btrim(builder_version::text) <> ''::text AND btrim(api_version::text) <> ''::text AND (stripe_session_id IS NULL OR btrim(stripe_session_id::text) <> ''::text)", name: "stripe_checkout_attempts_references"
+    t.check_constraint "generation = 1 AND previous_attempt_id IS NULL OR generation > 1 AND previous_attempt_id IS NOT NULL AND previous_attempt_id <> id", name: "stripe_checkout_attempts_generation"
+    t.check_constraint "jsonb_typeof(request_payload) = 'object'::text AND request_payload <> '{}'::jsonb AND jsonb_typeof(configuration_snapshot) = 'object'::text AND configuration_snapshot <> '{}'::jsonb", name: "stripe_checkout_attempts_objects"
+    t.check_constraint "request_digest::text ~ '^[a-f0-9]{64}$'::text AND quote_digest::text ~ '^[a-f0-9]{64}$'::text", name: "stripe_checkout_attempts_digests"
+    t.check_constraint "status::text = 'prepared'::text AND first_sent_at IS NULL AND stripe_session_id IS NULL OR status::text = 'creating'::text AND first_sent_at IS NOT NULL AND stripe_session_id IS NULL OR (status::text = ANY (ARRAY['open'::character varying, 'completed'::character varying]::text[])) AND first_sent_at IS NOT NULL AND stripe_session_id IS NOT NULL AND session_recorded_at IS NOT NULL OR status::text = 'nonpayable'::text AND first_sent_at IS NOT NULL AND stripe_session_id IS NOT NULL AND nonpayable_at IS NOT NULL AND nonpayment_proof IS NOT NULL AND jsonb_typeof(nonpayment_proof) = 'object'::text AND nonpayment_proof <> '{}'::jsonb OR status::text = 'review'::text AND reviewed_at IS NOT NULL AND last_error_code IS NOT NULL", name: "stripe_checkout_attempts_state"
+    t.check_constraint "total_cents > 0 AND currency::text = 'EUR'::text", name: "stripe_checkout_attempts_money"
+  end
+
   create_table "stripe_payment_incidents", force: :cascade do |t|
     t.integer "amount_cents", null: false
     t.string "checkout_session_id", null: false
@@ -364,5 +405,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_16_120000) do
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "stripe_checkout_attempts", "orders"
+  add_foreign_key "stripe_checkout_attempts", "stripe_checkout_attempts", column: ["previous_attempt_id", "order_id"], primary_key: ["id", "order_id"]
   add_foreign_key "stripe_payment_incidents", "orders"
 end

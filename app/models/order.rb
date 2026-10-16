@@ -5,6 +5,7 @@ class Order < ApplicationRecord
   has_many :stripe_payment_incidents, dependent: :restrict_with_exception
   has_one :checkout_attempt, dependent: :restrict_with_exception
   has_one :promotion_reservation, dependent: :restrict_with_exception
+  has_many :stripe_checkout_attempts, dependent: :restrict_with_exception
 
   attr_readonly :commercial_version, :currency, :pricing_policy_version, :quote_digest,
     :fiscal_snapshot, :promotion_snapshot, :delivery_snapshot, :tax_breakdown
