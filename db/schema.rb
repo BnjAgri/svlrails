@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_15_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_16_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -162,6 +162,37 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_15_200000) do
     t.check_constraint "max_uses IS NULL OR max_uses > 0", name: "promotion_codes_positive_quota"
     t.check_constraint "minimum_subtotal_cents IS NULL OR minimum_subtotal_cents >= 0", name: "promotion_codes_nonnegative_minimum"
     t.check_constraint "starts_at IS NULL OR ends_at IS NULL OR ends_at > starts_at", name: "promotion_codes_valid_period"
+  end
+
+  create_table "promotion_reservations", force: :cascade do |t|
+    t.datetime "check_after"
+    t.datetime "confirmed_at"
+    t.datetime "created_at", null: false
+    t.string "customer_email", null: false
+    t.integer "discount_cents", null: false
+    t.datetime "held_at", null: false
+    t.bigint "order_id", null: false
+    t.bigint "promotion_code_id", null: false
+    t.bigint "promotion_code_redemption_id"
+    t.jsonb "promotion_snapshot", null: false
+    t.text "reason"
+    t.jsonb "release_proof"
+    t.datetime "released_at"
+    t.datetime "reviewed_at"
+    t.string "status", default: "held", null: false
+    t.datetime "updated_at", null: false
+    t.index ["check_after"], name: "index_promotion_reservations_due_for_check", where: "((status)::text = ANY ((ARRAY['held'::character varying, 'review'::character varying])::text[]))"
+    t.index ["order_id"], name: "index_promotion_reservations_on_order_id", unique: true
+    t.index ["promotion_code_id", "customer_email"], name: "index_promotion_reservations_on_blocking_email", where: "((status)::text = ANY ((ARRAY['held'::character varying, 'review'::character varying])::text[]))"
+    t.index ["promotion_code_id"], name: "index_promotion_reservations_on_promotion_code_id"
+    t.index ["promotion_code_redemption_id"], name: "index_promotion_reservations_on_promotion_code_redemption_id", unique: true
+    t.check_constraint "(confirmed_at IS NULL OR confirmed_at >= held_at) AND (released_at IS NULL OR released_at >= held_at) AND (reviewed_at IS NULL OR reviewed_at >= held_at)", name: "promotion_reservations_transition_dates"
+    t.check_constraint "(status::text = 'confirmed'::text) = (promotion_code_redemption_id IS NOT NULL)", name: "promotion_reservations_confirmed_ledger"
+    t.check_constraint "customer_email::text = lower(btrim(customer_email::text)) AND customer_email::text <> ''::text", name: "promotion_reservations_normalized_email"
+    t.check_constraint "discount_cents >= 0", name: "promotion_reservations_nonnegative_discount"
+    t.check_constraint "jsonb_typeof(promotion_snapshot) = 'object'::text AND promotion_snapshot <> '{}'::jsonb", name: "promotion_reservations_snapshot_object"
+    t.check_constraint "released_at IS NULL AND release_proof IS NULL OR released_at IS NOT NULL AND release_proof IS NOT NULL AND jsonb_typeof(release_proof) = 'object'::text AND release_proof <> '{}'::jsonb", name: "promotion_reservations_release_proof"
+    t.check_constraint "status::text = 'held'::text AND confirmed_at IS NULL AND released_at IS NULL AND reviewed_at IS NULL AND reason IS NULL OR status::text = 'confirmed'::text AND confirmed_at IS NOT NULL AND released_at IS NULL OR status::text = 'released'::text AND confirmed_at IS NULL AND released_at IS NOT NULL AND reason IS NOT NULL AND btrim(reason) <> ''::text OR status::text = 'review'::text AND confirmed_at IS NULL AND reviewed_at IS NOT NULL AND reason IS NOT NULL AND btrim(reason) <> ''::text", name: "promotion_reservations_state"
   end
 
   create_table "solid_queue_blocked_executions", force: :cascade do |t|
@@ -324,6 +355,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_15_200000) do
   add_foreign_key "pricing_rules", "products"
   add_foreign_key "promotion_code_redemptions", "orders"
   add_foreign_key "promotion_code_redemptions", "promotion_codes"
+  add_foreign_key "promotion_reservations", "orders"
+  add_foreign_key "promotion_reservations", "promotion_code_redemptions"
+  add_foreign_key "promotion_reservations", "promotion_codes"
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_failed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

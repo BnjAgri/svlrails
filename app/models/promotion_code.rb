@@ -1,5 +1,6 @@
 class PromotionCode < ApplicationRecord
   has_many :redemptions, class_name: "PromotionCodeRedemption", dependent: :restrict_with_error
+  has_many :reservations, class_name: "PromotionReservation", dependent: :restrict_with_error
 
   normalizes :code, with: ->(value) { value.strip.upcase }
 
