@@ -1,8 +1,7 @@
 require "timeout"
 
 module Delivery
-  # Read-only selection preview. Production wiring deliberately has no live
-  # provider until address, carrier and contract integrations are validated.
+  # Read-only administrator preview. Live providers never create shipments.
   class Preparation
     class Error < StandardError
       attr_reader :code
@@ -40,9 +39,17 @@ module Delivery
 
     attr_reader :policy
 
-    def self.build
-      provider = UnconfiguredProvider.new
-      new(address_resolver: provider, relay_provider: provider, home_provider: provider)
+    def self.build(configuration: nil)
+      # A developer's .env must never enable live HTTP in the automatic suite.
+      # HTTP tests explicitly inject a configuration and transport doubles.
+      configuration ||= Rails.env.test? ? SendcloudConfiguration.new : SendcloudConfiguration.load
+      if configuration.configured?
+        provider = SendcloudRelay.new(configuration: configuration)
+        new(address_resolver: provider, relay_provider: provider, home_provider: SendcloudRelay::UnverifiedHome.new)
+      else
+        provider = UnconfiguredProvider.new
+        new(address_resolver: provider, relay_provider: provider, home_provider: provider)
+      end
     end
 
     def initialize(address_resolver:, relay_provider:, home_provider:, simulation: false,

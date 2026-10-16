@@ -1,0 +1,237 @@
+{
+  "diagnostic_date": "2026-10-16",
+  "method": "POST",
+  "endpoint": "https://panel.sendcloud.sc/api/v3/shipping-options",
+  "calculate_quotes": false,
+  "result": {
+    "profile": "DUO_POTS_250G",
+    "profile_status": "provisional",
+    "diagnostics_only": true,
+    "parcel": {
+      "weight": {
+        "value": "700",
+        "unit": "g"
+      },
+      "dimensions": {
+        "length": "28",
+        "width": "24",
+        "height": "5",
+        "unit": "cm"
+      }
+    },
+    "from_address": {
+      "country_code": "FR",
+      "postal_code": "84210",
+      "city": "Pernes-les-Fontaines"
+    },
+    "to_address": {
+      "country_code": "FR",
+      "postal_code": "75007",
+      "city": "Paris"
+    },
+    "options_need_context": false,
+    "shipping_options": [
+      {
+        "code": "mondial_relay:service_point_qr,dualapi/size=l,c2c",
+        "returned_for_simulation": true,
+        "weight_range": {
+          "min": {
+            "value": "0.015",
+            "unit": "kg"
+          },
+          "max": {
+            "value": "30.001",
+            "unit": "kg"
+          }
+        },
+        "weight_compatible": true,
+        "max_dimensions": {
+          "length": {
+            "value": "120.00",
+            "unit": "cm"
+          },
+          "width": {
+            "value": "0.00",
+            "unit": "cm"
+          },
+          "height": {
+            "value": "0.00",
+            "unit": "cm"
+          }
+        },
+        "dimensions_compatible": null,
+        "last_mile": "service_point",
+        "service_point_required": true,
+        "required_fields": [
+          "to_email"
+        ],
+        "direct_contract_only": false,
+        "contract_status": "present",
+        "contract_id": 239536
+      },
+      {
+        "code": "mondial_relay:locker_delivery,dualapi/labelless",
+        "returned_for_simulation": true,
+        "weight_range": {
+          "min": {
+            "value": "0.011",
+            "unit": "kg"
+          },
+          "max": {
+            "value": "25.001",
+            "unit": "kg"
+          }
+        },
+        "weight_compatible": true,
+        "max_dimensions": {
+          "length": {
+            "value": "64.00",
+            "unit": "cm"
+          },
+          "width": {
+            "value": "40.00",
+            "unit": "cm"
+          },
+          "height": {
+            "value": "38.00",
+            "unit": "cm"
+          }
+        },
+        "dimensions_compatible": true,
+        "last_mile": "locker",
+        "service_point_required": true,
+        "required_fields": [
+          "to_email"
+        ],
+        "direct_contract_only": false,
+        "contract_status": "present",
+        "contract_id": 239536
+      },
+      {
+        "code": "mondial_relay:locker_delivery,dualapi",
+        "returned_for_simulation": true,
+        "weight_range": {
+          "min": {
+            "value": "0.011",
+            "unit": "kg"
+          },
+          "max": {
+            "value": "25.001",
+            "unit": "kg"
+          }
+        },
+        "weight_compatible": true,
+        "max_dimensions": {
+          "length": {
+            "value": "64.00",
+            "unit": "cm"
+          },
+          "width": {
+            "value": "40.00",
+            "unit": "cm"
+          },
+          "height": {
+            "value": "38.00",
+            "unit": "cm"
+          }
+        },
+        "dimensions_compatible": true,
+        "last_mile": "locker",
+        "service_point_required": true,
+        "required_fields": [
+          "to_email"
+        ],
+        "direct_contract_only": false,
+        "contract_status": "present",
+        "contract_id": 239536
+      },
+      {
+        "code": "mondial_relay:service_point,dualapi/size=l,c2c",
+        "returned_for_simulation": true,
+        "weight_range": {
+          "min": {
+            "value": "0.015",
+            "unit": "kg"
+          },
+          "max": {
+            "value": "30.001",
+            "unit": "kg"
+          }
+        },
+        "weight_compatible": true,
+        "max_dimensions": {
+          "length": {
+            "value": "120.00",
+            "unit": "cm"
+          },
+          "width": {
+            "value": "0.00",
+            "unit": "cm"
+          },
+          "height": {
+            "value": "0.00",
+            "unit": "cm"
+          }
+        },
+        "dimensions_compatible": null,
+        "last_mile": "service_point",
+        "service_point_required": true,
+        "required_fields": [
+          "to_email"
+        ],
+        "direct_contract_only": false,
+        "contract_status": "present",
+        "contract_id": 239536
+      },
+      {
+        "code": "mondial_relay:home_domestic,dualapi/c2c",
+        "returned_for_simulation": true,
+        "weight_range": {
+          "min": {
+            "value": "0.015",
+            "unit": "kg"
+          },
+          "max": {
+            "value": "25.001",
+            "unit": "kg"
+          }
+        },
+        "weight_compatible": true,
+        "max_dimensions": {
+          "length": {
+            "value": "64.00",
+            "unit": "cm"
+          },
+          "width": {
+            "value": "40.00",
+            "unit": "cm"
+          },
+          "height": {
+            "value": "38.00",
+            "unit": "cm"
+          }
+        },
+        "dimensions_compatible": true,
+        "last_mile": "home_delivery",
+        "service_point_required": false,
+        "required_fields": [
+          "to_email"
+        ],
+        "direct_contract_only": false,
+        "contract_status": "present",
+        "contract_id": 239536
+      }
+    ],
+    "eligibility_verified": false,
+    "commercial_selection_enabled": false,
+    "remaining_checks": [
+      "measured_packaged_weight",
+      "measured_external_dimensions",
+      "packaging_and_contents_acceptance",
+      "carrier_conditions",
+      "sender_street",
+      "recipient_street",
+      "service_point_selection_and_availability"
+    ]
+  }
+}

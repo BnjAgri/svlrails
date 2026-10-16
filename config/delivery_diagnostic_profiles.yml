@@ -1,0 +1,22 @@
+# Diagnostic only. Never loaded by SendcloudConfiguration or checkout.
+DUO_POTS_250G:
+  status: provisional
+  diagnostics_only: true
+  packaging: "Enveloppe à bulles E/5"
+  dimensions_estimated: true
+  weight_simulated: true
+  owner_confirmed_side_by_side_fit: true
+  contents:
+    container_count: 2
+    container_material: PEHD
+    spirulina_grams_per_container: 250
+    total_spirulina_grams: 500
+  parcel:
+    weight:
+      value: "700"
+      unit: g
+    dimensions:
+      length: "28"
+      width: "24"
+      height: "5"
+      unit: cm
