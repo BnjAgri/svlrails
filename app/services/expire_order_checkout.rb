@@ -7,6 +7,7 @@ class ExpireOrderCheckout
 
   # Caller holds StripeOrderLock, but no database row lock or SQL transaction.
   def call
+    CommercialCheckoutAccess.historical!(@order.reload)
     return if @order.stripe_checkout_session_id.blank?
 
     secret = Rails.application.config.x.stripe.secret_key
@@ -40,6 +41,8 @@ class ExpireOrderCheckout
         raise Unavailable, "A payment may still settle. Cancellation refused; reconcile with Stripe."
       end
     end
+  rescue CommercialCheckoutAccess::Closed => error
+    raise Unavailable, error.message
   rescue Stripe::StripeError
     raise Unavailable, "Stripe could not verify cancellation. The order has not been cancelled; please retry."
   end

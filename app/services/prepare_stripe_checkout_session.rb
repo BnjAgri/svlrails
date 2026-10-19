@@ -12,6 +12,7 @@ class PrepareStripeCheckoutSession
   end
 
   def prepare!
+    CommercialCheckoutAccess.test_only!
     synchronize { prepare_locked! }
   end
 

@@ -9,10 +9,12 @@ class CheckoutOrder
   end
 
   def call
+    CommercialCheckoutAccess.historical!(@order)
     @created = false
     @attempt.with_lock do
       @attempt.verify_session!(@session_digest)
       if @attempt.order
+        CommercialCheckoutAccess.historical!(@attempt.order)
         unless @attempt.order.user_id == @order.user_id
           raise CheckoutAttempt::Invalid, "Invalid checkout attempt."
         end
@@ -21,6 +23,8 @@ class CheckoutOrder
         create_order!
       end
     end
+  rescue CommercialCheckoutAccess::Closed => error
+    raise InvalidCart, error.message
   end
 
   def created?

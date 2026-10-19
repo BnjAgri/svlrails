@@ -1,7 +1,7 @@
 <h1>Order #<%= @order.id %></h1>
 <p>Current status: <%= @order.status %></p>
 <% if @order.payment_review_required? %>
-  <div class="alert alert-danger" role="alert">Payment received on a cancelled order. Administrative review required. Do not ship or assume a refund has been issued.</div>
+  <div class="alert alert-danger" role="alert">Administrative review required. A payment incident was recorded; the order status is unchanged. Do not ship or assume a refund has been issued.</div>
 <% end %>
 <% if @order.stripe_checkout_creation_pending? %>
   <div class="alert alert-warning" role="alert">Checkout creation has an unknown outcome. Recover the existing request before cancellation.</div>

@@ -8,8 +8,10 @@ class CreateStripeCheckoutSession
   end
 
   def call
+    CommercialCheckoutAccess.historical!(@order)
     StripeOrderLock.synchronize(@order) do
       @order.reload
+      CommercialCheckoutAccess.historical!(@order)
       raise Unavailable, "Only pending orders can be paid." unless @order.pending?
       if @order.stripe_checkout_creation_pending? &&
           (@order.stripe_checkout_creation_started_at.nil? || @order.stripe_checkout_creation_started_at < 23.hours.ago)
@@ -67,7 +69,7 @@ class CreateStripeCheckoutSession
       end
       checkout
     end
-  rescue StripeOrderLock::Busy, ExpireOrderCheckout::Unavailable => error
+  rescue CommercialCheckoutAccess::Closed, StripeOrderLock::Busy, ExpireOrderCheckout::Unavailable => error
     raise Unavailable, error.message
   end
 end

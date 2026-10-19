@@ -5,6 +5,16 @@ class ProcessStripeWebhook
 
   def initialize(event)
     @event = event
+    @commercial_test = false
+  end
+
+  if Rails.env.test?
+    # The HTTP controller never selects this interface. Signature verification is
+    # still required at the transport boundary; tests inject authenticated events.
+    def self.for_test(event)
+      CommercialCheckoutAccess.test_only!
+      new(event).tap { |handler| handler.instance_variable_set(:@commercial_test, true) }
+    end
   end
 
   def call
@@ -29,6 +39,10 @@ class ProcessStripeWebhook
 
     order = Order.find(order_id)
     order.with_lock do
+      if order.commercial_version.present?
+        raise InvalidEvent, "Commercial checkout is closed" unless @commercial_test && Rails.env.test?
+        return CommercialCheckoutPayment.new(order: order, event: @event, checkout: checkout).call
+      end
       unless checkout["mode"] == "payment" && checkout["id"].is_a?(String) &&
           checkout["id"].present? && checkout["id"] == order.stripe_checkout_session_id &&
           checkout["currency"] == "eur" && checkout["amount_total"].is_a?(Integer) &&

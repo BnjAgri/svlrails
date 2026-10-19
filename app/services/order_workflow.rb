@@ -7,7 +7,9 @@ class OrderWorkflow
 
   # Call only after server-side payment verification (currently ProcessStripeWebhook).
   def mark_paid!(payment_intent_id: nil)
+    CommercialCheckoutAccess.historical!(@order)
     @order.with_lock do
+      CommercialCheckoutAccess.historical!(@order)
       return false unless @order.pending?
 
       attributes = { status: :paid, paid_at: Time.current }
@@ -30,6 +32,7 @@ class OrderWorkflow
   def cancel!
     StripeOrderLock.synchronize(@order) do
       @order.reload
+      CommercialCheckoutAccess.historical!(@order)
       return false if @order.cancelled?
       unless @order.pending?
         raise InvalidTransition, "Cannot change #{@order.status} order to cancelled"
@@ -50,14 +53,16 @@ class OrderWorkflow
         transition!(:cancelled, from: %w[pending])
       end
     end
-  rescue StripeOrderLock::Busy, ExpireOrderCheckout::Unavailable => error
+  rescue CommercialCheckoutAccess::Closed, StripeOrderLock::Busy, ExpireOrderCheckout::Unavailable => error
     raise InvalidTransition, error.message
   end
 
   private
 
   def transition!(status, from:, timestamp: nil)
+    CommercialCheckoutAccess.historical!(@order)
     @order.with_lock do
+      CommercialCheckoutAccess.historical!(@order)
       return false if @order.status == status.to_s
       unless from.include?(@order.status)
         raise InvalidTransition, "Cannot change #{@order.status} order to #{status}"
@@ -69,5 +74,7 @@ class OrderWorkflow
       OrderMailer.public_send("order_#{status}", @order).deliver_later
       true
     end
+  rescue CommercialCheckoutAccess::Closed => error
+    raise InvalidTransition, error.message
   end
 end

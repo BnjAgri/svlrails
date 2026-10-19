@@ -1,7 +1,10 @@
-Administrative review required: payment received on cancelled Order #<%= @order.id %>.
+Administrative review required: payment incident on Order #<%= @order.id %>.
 
-The order remains cancelled. Do not ship or assume a refund has been issued.
+The order status remains <%= @order.status %>. Do not ship or assume a refund has been issued.
 Reconcile this payment in Stripe and contact the customer as appropriate.
+<% if @incident.reason.present? %>
+Reason: <%= @incident.reason %>
+<% end %>
 
 Stripe event: <%= @incident.stripe_event_id %> (<%= @incident.event_type %>)
 Checkout Session: <%= @incident.checkout_session_id %>
