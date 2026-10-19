@@ -3,13 +3,14 @@
 class CommercialCheckoutPayment
   Invalid = ProcessStripeWebhook::InvalidEvent
 
-  def initialize(order:, event:, checkout:)
-    CommercialCheckoutAccess.test_only!
+  def initialize(order:, event:, checkout:, sandbox: nil)
+    @sandbox = sandbox
     @order, @event, @checkout = order, event, checkout
+    CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox, order: @order)
   end
 
   def call
-    CommercialCheckoutAccess.test_only!
+    CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox, order: @order)
     @order.with_lock do
       attempt = verified_attempt!
       intent = @checkout["payment_intent"]
@@ -39,8 +40,8 @@ class CommercialCheckoutPayment
         raise Invalid, "Missing promotion reservation"
       end
       attempt.update!(session_identity(attempt).merge(status: :completed, verified_at: now))
-      OrderMailer.order_paid(@order).deliver_later
-      OrderMailer.admin_order_paid(@order).deliver_later
+      CommercialCheckoutNotifications.enqueue(:order_paid, @order)
+      CommercialCheckoutNotifications.enqueue(:admin_order_paid, @order)
       true
     end
   end
@@ -59,6 +60,7 @@ class CommercialCheckoutPayment
     end
     attempt = @order.stripe_checkout_attempts.find_by!(generation: generation.to_i)
     StripeCheckoutRequest.verify!(attempt, @order)
+    @sandbox&.verify_attempt!(attempt)
     unless @checkout["metadata"] == attempt.request_payload.fetch("metadata") &&
         @checkout["livemode"] == false && @event["livemode"] == false && attempt.configuration_snapshot.fetch("livemode") == false &&
         attempt.first_sent_at && (attempt.stripe_session_id.nil? || attempt.stripe_session_id == @checkout["id"])
@@ -94,7 +96,7 @@ class CommercialCheckoutPayment
     unless attempt.nonpayable?
       attempt.update!(session_identity(attempt).merge(status: :review, reviewed_at: Time.current, last_error_code: reason))
     end
-    OrderMailer.payment_review_required(incident).deliver_later if first_alert
+    CommercialCheckoutNotifications.enqueue(:payment_review_required, incident) if first_alert
     incident
   end
 

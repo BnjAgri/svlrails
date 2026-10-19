@@ -1,5 +1,7 @@
 class Order < ApplicationRecord
   belongs_to :user, optional: true
+  has_one :stripe_sandbox_run, dependent: :restrict_with_exception
+  scope :commercial_sales, -> { where.not(id: StripeSandboxRun.where.not(order_id: nil).select(:order_id)) }
   has_many :order_items, dependent: :destroy
   has_many :products, through: :order_items
   has_many :stripe_payment_incidents, dependent: :restrict_with_exception

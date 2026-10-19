@@ -319,6 +319,12 @@ stripe listen --events checkout.session.completed,checkout.session.async_payment
 Use the signing secret printed by the CLI for local testing. It differs from
 an endpoint signing secret configured in the Stripe Dashboard.
 
+`stripe trigger checkout.session.completed` creates its own demonstration session,
+without this application's `metadata.order_id` and with a USD price. Its expected
+response here is **422**, not a local payment confirmation. A matching local order
+and persisted session are required; commercial checkout remains closed under 21O-A.
+See [the webhook diagnostic and integration test procedure](docs/TICKET_21O_B1.md).
+
 The endpoint uses the official Stripe gem to verify `Stripe-Signature` against
 the exact raw body with a 300-second timestamp tolerance before parsing JSON.
 It uses an API controller, with no browser authentication, browser compatibility

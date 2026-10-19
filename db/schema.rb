@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_19_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_19_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -377,6 +377,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_19_120000) do
     t.index ["stripe_event_id"], name: "index_stripe_payment_incidents_on_stripe_event_id", unique: true
   end
 
+  create_table "stripe_sandbox_notifications", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "identity", null: false
+    t.string "notification", null: false
+    t.bigint "stripe_sandbox_run_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["stripe_sandbox_run_id", "notification", "identity"], name: "stripe_sandbox_notifications_once", unique: true
+    t.index ["stripe_sandbox_run_id"], name: "index_stripe_sandbox_notifications_on_stripe_sandbox_run_id"
+  end
+
+  create_table "stripe_sandbox_runs", force: :cascade do |t|
+    t.string "account_id", null: false
+    t.datetime "archived_at"
+    t.datetime "created_at", null: false
+    t.string "key_fingerprint", null: false
+    t.datetime "operator_confirmed_at", null: false
+    t.bigint "order_id"
+    t.bigint "product_id", null: false
+    t.bigint "promotion_code_id", null: false
+    t.text "provenance", null: false
+    t.string "reference", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_stripe_sandbox_runs_on_order_id", unique: true
+    t.index ["product_id"], name: "index_stripe_sandbox_runs_on_product_id"
+    t.index ["promotion_code_id"], name: "index_stripe_sandbox_runs_on_promotion_code_id"
+    t.index ["reference"], name: "index_stripe_sandbox_runs_on_reference", unique: true
+    t.check_constraint "reference::text ~ '^SVL-SANDBOX-[a-f0-9]{32}$'::text AND account_id::text ~ '^acct_[A-Za-z0-9]+$'::text AND key_fingerprint::text ~ '^[a-f0-9]{64}$'::text AND length(provenance) > 0", name: "stripe_sandbox_runs_identity"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "address"
     t.boolean "admin", default: false, null: false
@@ -412,4 +441,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_19_120000) do
   add_foreign_key "stripe_checkout_attempts", "orders"
   add_foreign_key "stripe_checkout_attempts", "stripe_checkout_attempts", column: ["previous_attempt_id", "order_id"], primary_key: ["id", "order_id"]
   add_foreign_key "stripe_payment_incidents", "orders"
+  add_foreign_key "stripe_sandbox_notifications", "stripe_sandbox_runs"
+  add_foreign_key "stripe_sandbox_runs", "orders"
+  add_foreign_key "stripe_sandbox_runs", "products"
+  add_foreign_key "stripe_sandbox_runs", "promotion_codes"
 end

@@ -40,8 +40,8 @@ class ProcessStripeWebhook
     order = Order.find(order_id)
     order.with_lock do
       if order.commercial_version.present?
-        raise InvalidEvent, "Commercial checkout is closed" unless @commercial_test && Rails.env.test?
-        return CommercialCheckoutPayment.new(order: order, event: @event, checkout: checkout).call
+        sandbox = commercial_access(order)
+        return CommercialCheckoutPayment.new(order: order, event: @event, checkout: checkout, sandbox: sandbox).call
       end
       unless checkout["mode"] == "payment" && checkout["id"].is_a?(String) &&
           checkout["id"].present? && checkout["id"] == order.stripe_checkout_session_id &&
@@ -67,6 +67,13 @@ class ProcessStripeWebhook
   end
 
   private
+
+  def commercial_access(order)
+    return if @commercial_test && Rails.env.test?
+    StripeSandboxAccess.for_order(order)
+  rescue CommercialCheckoutAccess::Closed
+    raise InvalidEvent, "Commercial checkout is closed"
+  end
 
   def record_incident!(order, checkout, intent)
     event_id = @event["id"]

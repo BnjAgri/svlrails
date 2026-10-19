@@ -10,9 +10,15 @@ class CommercialCheckout
     end
   end
 
+  def self.for_sandbox(sandbox:, **options)
+    sandbox.verify!
+    new(sandbox: sandbox, **options)
+  end
+
   def initialize(session:, email:, fiscal:, settings:, parcels: Delivery::CartParcelProfiles.new,
-    delivery_factory: nil, client: nil)
-    CommercialCheckoutAccess.test_only!
+    delivery_factory: nil, client: nil, sandbox: nil)
+    @sandbox = sandbox
+    CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox)
     unless settings.instance_of?(StripeCheckoutRequest::Settings) && settings.snapshot.fetch("livemode") == false &&
         parcels.instance_of?(Delivery::CartParcelProfiles)
       raise Invalid, "Configuration de simulation absente ou incorrecte."
@@ -25,7 +31,7 @@ class CommercialCheckout
   private_class_method :new
 
   def quote!(request:, token:, promotion_code: nil)
-    CommercialCheckoutAccess.test_only!
+    CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox)
     attempt = owned_attempt
     raise Invalid, "Cette tentative possède déjà une commande." if attempt.order_id
     evidence = delivery_evidence(request, token)
@@ -40,7 +46,7 @@ class CommercialCheckout
   end
 
   def create!(quote_digest:, request:, token:, promotion_code: nil)
-    CommercialCheckoutAccess.test_only!
+    CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox)
     attempt = owned_attempt
     # An existing result is returned before delivery, catalogue or promotion reads.
     existing = attempt.with_lock { owned_result(attempt) }
@@ -75,8 +81,9 @@ class CommercialCheckout
       StripeCheckoutRequest.build(order: order, generation: 1, settings: @settings)
       PromotionReservations.new.reserve!(order_id: order.id, promotion_code_id: promotion.id) if promotion
       attempt.update!(order: order)
-      OrderMailer.order_created(order).deliver_later
-      OrderMailer.new_order(order).deliver_later
+      @sandbox&.attach!(order)
+      CommercialCheckoutNotifications.enqueue(:order_created, order)
+      CommercialCheckoutNotifications.enqueue(:new_order, order)
       order
     end
   end
@@ -90,7 +97,7 @@ class CommercialCheckout
   end
 
   def cancel!
-    CommercialCheckoutCancellation.new(order: result!, client: @client).call
+    CommercialCheckoutCancellation.new(order: result!, client: @client, sandbox: @sandbox).call
   end
 
   private
@@ -109,13 +116,13 @@ class CommercialCheckout
   end
 
   def result!
-    CommercialCheckoutAccess.test_only!
+    CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox)
     attempt = owned_attempt
     attempt.with_lock { owned_result(attempt) } || raise(Invalid, "Commande absente.")
   end
 
   def stripe_service
-    PrepareStripeCheckoutSession.new(order: result!, settings: @settings, client: @client)
+    PrepareStripeCheckoutSession.new(order: result!, settings: @settings, client: @client, sandbox: @sandbox)
   end
 
   def cart

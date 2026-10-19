@@ -33,12 +33,17 @@ class OrderMailer < ApplicationMailer
   def payment_review_required(incident)
     @incident = incident
     @order = incident.order
+    reject_sandbox!(@order)
     recipient = Rails.application.config.x.order_email.admin_email.presence ||
       raise(ArgumentError, "Configure ADMIN_EMAIL or email.admin credentials")
     mail(to: recipient, subject: "Payment requires review — Order ##{@order.id}")
   end
 
   private
+
+  def reject_sandbox!(order)
+    raise ArgumentError, "Les notifications sandbox sont exclusivement simulées." if order.stripe_sandbox_run
+  end
 
   def customer_message(order, subject, message)
     order_message(order, order.customer_email, subject, message)
@@ -51,6 +56,7 @@ class OrderMailer < ApplicationMailer
   end
 
   def order_message(order, recipient, subject, message)
+    reject_sandbox!(order)
     @order = order
     @items = order.order_items.includes(:product).order(:id)
     @message = message

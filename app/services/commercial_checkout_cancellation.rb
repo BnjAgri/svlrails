@@ -3,13 +3,14 @@ require "timeout"
 class CommercialCheckoutCancellation
   class Uncertain < StandardError; end
 
-  def initialize(order:, client: nil)
-    CommercialCheckoutAccess.test_only!
+  def initialize(order:, client: nil, sandbox: nil)
+    @sandbox = sandbox
     @order, @client = order, client
+    CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox, order: @order)
   end
 
   def call
-    CommercialCheckoutAccess.test_only!
+    CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox, order: @order)
     raise Uncertain, "Transaction SQL interdite." if Order.connection.transaction_open?
     Order.uncached do
       StripeOrderLock.synchronize(@order) do
@@ -40,7 +41,7 @@ class CommercialCheckoutCancellation
               attempt.update!(status: :review, reviewed_at: Time.current, last_error_code: "cancelled_before_emission")
             end
           end
-          OrderMailer.order_cancelled(@order).deliver_later
+          CommercialCheckoutNotifications.enqueue(:order_cancelled, @order)
           true
         end
       rescue Uncertain, Stripe::StripeError, Timeout::Error
@@ -68,6 +69,7 @@ class CommercialCheckoutCancellation
 
   def nonpayment_proof(attempt)
     StripeCheckoutRequest.verify!(attempt, @order)
+    @sandbox&.verify_attempt!(attempt)
     unless attempt.first_sent_at
       raise Uncertain, "Session sans marqueur d’émission." if attempt.stripe_session_id.present?
       return

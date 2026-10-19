@@ -1,23 +1,28 @@
 require "timeout"
 
-# Preparatory adapter. No Stripe client factory and no real checkout caller.
-# Emission is restricted to test doubles until the coordinated 21O integration.
+# Frozen requests and generations; real clients require a sandbox capability.
 class PrepareStripeCheckoutSession
   Invalid = StripeCheckoutRequest::Invalid
 
-  def initialize(order:, settings: nil, client: nil)
+  def initialize(order:, settings: nil, client: nil, sandbox: nil)
     @order = order
     @settings = settings
     @client = client
+    @sandbox = sandbox
   end
 
   def prepare!
-    CommercialCheckoutAccess.test_only!
+    CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox, order: @order)
     synchronize { prepare_locked! }
   end
 
   def call
-    raise Invalid, :preparatory_only unless Rails.env.test? && @client
+    if @sandbox
+      CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox, order: @order)
+      raise Invalid, :preparatory_only unless @client
+    else
+      raise Invalid, :preparatory_only unless Rails.env.test? && @client
+    end
     synchronize do
       @attempt = prepare_locked!
       raise Invalid, :reconciliation_required if @attempt.review? || @attempt.completed?
@@ -58,6 +63,7 @@ class PrepareStripeCheckoutSession
   end
 
   def validate_order!(order)
+    @sandbox&.verify!(order: order)
     raise Invalid, :legacy_contract unless order.commercial_version.present? && order.currency == "EUR"
     raise Invalid, :order_not_pending unless order.pending? && order.paid_at.nil? && !order.payment_review_required?
     if order.stripe_checkout_session_id.present? || order.stripe_payment_intent_id.present? ||
@@ -85,15 +91,21 @@ class PrepareStripeCheckoutSession
   end
 
   def create_generation!(order, previous, attributes)
+    if @sandbox && (attributes.fetch(:api_version) != StripeSandboxAccess::API_VERSION ||
+        attributes.fetch(:configuration_snapshot).fetch("livemode") != false)
+      raise Invalid, :unverified_configuration
+    end
     generation = previous ? previous.generation + 1 : 1
+    prefix = @sandbox ? "sandbox-#{@sandbox.run.reference}-" : "commercial-"
     StripeCheckoutAttempt.create!(attributes.merge(order: order, previous_attempt: previous,
-      generation: generation, idempotency_key: "commercial-order-#{order.id}-generation-#{generation}"))
+      generation: generation, idempotency_key: "#{prefix}order-#{order.id}-generation-#{generation}"))
   end
 
   def verify_request!
     @order.reload
     validate_order!(@order)
     StripeCheckoutRequest.verify!(@attempt, @order)
+    @sandbox&.verify_attempt!(@attempt)
     if @settings
       raise Invalid, :unverified_configuration unless @settings.instance_of?(StripeCheckoutRequest::Settings)
       raise Invalid, :below_minimum if @attempt.total_cents < @settings.snapshot.fetch("minimum_cents")
@@ -122,6 +134,7 @@ class PrepareStripeCheckoutSession
 
   def verify_remote!(checkout, expected_id: nil)
     unless checkout.id.is_a?(String) && checkout.id.present? && (expected_id.nil? || checkout.id == expected_id) &&
+        (!@sandbox || checkout.id.start_with?("cs_test_")) &&
         checkout.mode == "payment" && checkout.currency == "eur" && checkout.amount_total.is_a?(Integer) &&
         checkout.amount_total == @attempt.total_cents && checkout.client_reference_id == @attempt.order_id.to_s &&
         checkout.livemode == @attempt.configuration_snapshot.fetch("livemode") &&
