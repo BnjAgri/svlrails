@@ -6,6 +6,7 @@ module CommercialCheckoutUi
   class Fixture
     include StripeCheckoutPreparationHelpers
     attr_reader :preparation, :relay, :resolver, :parcels, :fiscal
+    attr_accessor :client, :redirect_authorized
 
     def initialize(product, quantity: 2)
       @relay = DeliveryFakes::Provider.new
@@ -24,9 +25,10 @@ module CommercialCheckoutUi
         products: { product.sku => rule }, shipping: rule.merge(classification: "synthetic-only") }
     end
 
-    def checkout(session, email)
+    def checkout(session, email, attempt_token: nil)
       CommercialCheckout.for_test(session: session, email: email, settings: stripe_settings,
-        fiscal: fiscal, parcels: parcels, delivery_factory: ->(_profile) { preparation })
+        fiscal: fiscal, parcels: parcels, delivery_factory: ->(_profile) { preparation },
+        client: client, attempt_token: attempt_token)
     end
   end
 
@@ -59,7 +61,16 @@ module CommercialCheckoutUi
     def checkout_service
       return super unless CommercialCheckoutUi.fixture
       CommercialCheckoutAccess.test_only!
-      CommercialCheckoutUi.fixture.checkout(session, @form.email)
+      CommercialCheckoutUi.fixture.checkout(session, @form.email, attempt_token: @attempt&.token)
+    end
+
+    def authorize_stripe_redirect!
+      return super unless CommercialCheckoutUi.fixture&.redirect_authorized
+      CommercialCheckoutAccess.test_only!
+    end
+
+    def stripe_redirect_enabled?
+      Rails.env.test? && CommercialCheckoutUi.fixture&.redirect_authorized == true
     end
   end
 end

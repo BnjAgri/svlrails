@@ -16,7 +16,7 @@ class CommercialCheckout
   end
 
   def initialize(session:, email:, fiscal:, settings:, parcels: Delivery::CartParcelProfiles.new,
-    delivery_factory: nil, client: nil, sandbox: nil)
+    delivery_factory: nil, client: nil, sandbox: nil, attempt_token: nil)
     @sandbox = sandbox
     CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox)
     unless settings.instance_of?(StripeCheckoutRequest::Settings) && settings.snapshot.fetch("livemode") == false &&
@@ -26,6 +26,7 @@ class CommercialCheckout
     @session, @email = session, email.to_s.strip.downcase
     @fiscal, @settings, @parcels = fiscal, settings, parcels
     @delivery_factory, @client = delivery_factory, client
+    @attempt_token = attempt_token
     @owner = CheckoutAttempt.session_digest(session)
   end
   private_class_method :new
@@ -103,7 +104,7 @@ class CommercialCheckout
   private
 
   def owned_attempt
-    CheckoutAttempt.for_session(@session).tap { |attempt| attempt.verify_session!(@owner) }
+    CheckoutAttempt.for_session(@session, submitted_token: @attempt_token).tap { |attempt| attempt.verify_session!(@owner) }
   end
 
   def owned_result(attempt)

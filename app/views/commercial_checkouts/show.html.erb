@@ -109,7 +109,11 @@
       <div class="svl-checkout-actions">
       <% if @quote %>
         <%= hidden_field_tag :quote_digest, @quote.quote_digest %>
+        <%= hidden_field_tag :attempt_token, @attempt.token %>
         <%= button_tag "Confirmer ce devis", formaction: confirm_commercial_checkout_path, class: "btn svl-shop-button svl-checkout-confirm", disabled: @confirmed, data: { guest_checkout_target: "confirm" } %>
+      <% end %>
+      <% if @confirmed %>
+        <%= button_tag "Enregistrer ma commande", formaction: commercial_checkout_path, class: "btn svl-shop-button svl-checkout-confirm", data: { guest_checkout_target: "confirm" } %>
       <% end %>
       <%= button_tag "Actualiser le devis", name: "quote_action", value: "refresh", formaction: quote_commercial_checkout_path, class: "btn btn-outline-primary", disabled: @selection_token.blank?, data: { guest_checkout_target: "refresh" } %>
       </div>

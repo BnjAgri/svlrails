@@ -8,6 +8,23 @@ module CommercialCheckoutsHelper
     destination_not_allowed: "Cette destination n’est pas encore desservie par notre boutique.",
     home_unverified: "La livraison à domicile est en préparation. Choisissez un Point Relais ou Locker."
   }.freeze
+
+  def checkout_order_heading(order, generation)
+    return "Vérification du paiement nécessaire" if order.payment_review_required?
+    return "Paiement confirmé" if order.paid_at && (order.paid? || order.sent? || order.done?)
+    return "Commande annulée" if order.cancelled?
+    return "Paiement en cours de confirmation" if generation&.review?
+    return "Préparation du paiement en attente" if generation.nil? || generation.creating?
+    "Commande enregistrée"
+  end
+
+  def checkout_order_message(order, generation)
+    return "Nous vérifions la situation financière de votre commande. N’effectuez pas un nouveau paiement." if order.payment_review_required? || generation&.review? && order.pending?
+    return "Votre paiement a été confirmé par notre service de paiement." if order.paid_at && (order.paid? || order.sent? || order.done?)
+    return "Votre commande a été annulée après vérification financière." if order.cancelled?
+    return "La préparation est en attente ou son résultat est incertain. Votre commande est conservée ; reprenez son suivi sans créer une autre commande." if generation.nil? || generation.creating?
+    "Votre commande est conservée. Le paiement reste à confirmer par notre service de paiement. Le retour du navigateur ne vaut pas confirmation."
+  end
   PROMOTION_MESSAGES = {
     inactive_code: "Ce code promotionnel n’est plus disponible. Choisissez un autre code ou retirez-le.",
     expired: "Ce code promotionnel a expiré. Choisissez un autre code ou retirez-le.",
@@ -23,7 +40,7 @@ module CommercialCheckoutsHelper
     case error
     when Delivery::Preparation::Error
       DELIVERY_MESSAGES.fetch(error.code, "La livraison ne peut pas être confirmée. Relancez la recherche ou réessayez plus tard.")
-    when CalculateCommercialCheckout::Invalid
+    when CalculateCommercialCheckout::Invalid, PromotionReservations::Invalid
       PROMOTION_MESSAGES.fetch(error.code) do
         DELIVERY_MESSAGES.fetch(error.code, "Votre récapitulatif n’est pas disponible. Actualisez-le ou réessayez plus tard.")
       end

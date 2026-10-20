@@ -1,0 +1,45 @@
+<% content_for :title, "Suivi de votre commande | Spiruline Ventoux Luberon" %>
+<% content_for :head do %><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><% end %>
+<div class="svl-checkout mx-auto">
+  <h1 class="svl-editorial-heading">Suivi de votre commande</h1>
+  <p class="alert alert-warning">Parcours de test : commande en ligne fermée. Aucune expédition réelle.</p>
+  <section class="svl-checkout-section" aria-labelledby="commercial-order-status">
+    <%= tag.h2 checkout_order_heading(@order, @generation), id: "commercial-order-status", class: "h4", tabindex: -1, autofocus: flash.any? %>
+    <p role="status"><%= checkout_order_message(@order, @generation) %></p>
+    <p>Commande n° <%= @order.id %></p>
+    <ul class="list-unstyled">
+      <% @order.order_items.order(:id).each do |item| %><li><%= item.quantity %> × <%= item.product_name %></li><% end %>
+    </ul>
+    <dl class="svl-checkout-totals">
+      <div><dt>Sous-total produits TTC</dt><dd><%= shop_price(@order.subtotal_cents) %></dd></div>
+      <div class="svl-checkout-discount"><dt>Remise<% if @order.promotion_snapshot %> (<%= @order.promotion_snapshot["code"] %>)<% end %></dt><dd>− <%= shop_price(@order.discount_cents) %></dd></div>
+      <div class="svl-checkout-shipping"><dt>Livraison Point Relais / Locker</dt><dd><%= @order.shipping_cents.zero? ? "Offerte" : shop_price(@order.shipping_cents) %></dd></div>
+      <div class="svl-checkout-total"><dt>Total TTC</dt><dd id="checkout-total"><%= shop_price(@order.total_cents) %></dd></div>
+    </dl>
+    <div class="svl-checkout-destinations">
+      <section aria-labelledby="checkout-recipient-heading">
+        <h3 id="checkout-recipient-heading" class="h6">Destinataire</h3>
+        <p><%= @order.shipping_first_name %> <%= @order.shipping_last_name %><br><%= @order.customer_email %></p>
+      </section>
+      <section aria-labelledby="checkout-relay-heading">
+        <h3 id="checkout-relay-heading" class="h6">Point Relais choisi</h3>
+        <% relay = @order.delivery_snapshot.dig("selection", "service") || {} %>
+        <p><strong><%= relay["name"] %></strong><br><%= relay["street"] %><br><%= relay["postcode"] %> <%= relay["city"] %></p>
+      </section>
+    </div>
+    <%= link_to "Actualiser le suivi", status_commercial_checkout_path(attempt_token: @attempt.token), data: { turbo: false } %>
+    <% if @order.pending? && !@order.payment_review_required? %>
+      <div class="svl-checkout-actions mt-3">
+        <% if stripe_redirect_enabled? && (@generation&.prepared? || @generation&.creating? || @generation&.open?) %>
+          <%= button_to "Continuer vers le paiement de test", payment_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn svl-shop-button", form: { data: { turbo: false } } %>
+        <% end %>
+        <% if @generation.nil? || @generation.prepared? || @generation.creating? || @generation.open? %>
+          <%= button_to "Reprendre la préparation du paiement", prepare_payment_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn svl-shop-button", form: { data: { turbo: false } } %>
+        <% end %>
+        <%= button_to "Vérifier et annuler la commande", cancel_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn btn-outline-primary", form: { data: { turbo: false } } %>
+      </div>
+      <p class="small mt-3">Un retour du navigateur ou une demande d’annulation ne confirme jamais l’absence de paiement. Une vérification financière est nécessaire avant de confirmer l’annulation.</p>
+    <% end %>
+    <button type="button" class="btn svl-shop-button" disabled>Paiement Stripe bientôt disponible</button>
+  </section>
+</div>

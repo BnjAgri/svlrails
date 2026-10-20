@@ -1,0 +1,473 @@
+require "test_helper"
+require "minitest/mock"
+require_relative "../support/commercial_checkout_flow"
+
+class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
+  include CommercialCheckoutFlow
+  include Devise::Test::IntegrationHelpers
+  self.use_transactional_tests = false
+
+  setup do
+    setup_checkout_flow
+    post cart_items_path, params: { product_id: @product.id, quantity: 2 }
+  end
+
+  teardown { cleanup_checkout_flow }
+
+  test "guest with promotion creates atomically prepares without network then only signed webhook confirms payment" do
+    connected_checkout do
+      accept_quote(promotion: true)
+      assert_difference [ "Order.count", "PromotionReservation.count", "StripeCheckoutAttempt.count" ], 1 do
+        assert_difference "SolidQueue::Job.count", 2 do
+          submit_order
+        end
+      end
+      assert_response :see_other
+      order = current_order
+      assert_equal 6389, order.total_cents
+      assert order.promotion_reservation.held?
+      assert order.stripe_checkout_attempts.sole.prepared?
+      assert_empty @sessions.creates
+      assert_empty @sessions.reads
+      assert_nil order.paid_at
+      assert_nil session[:checkout_order_id]
+      follow_redirect!
+      assert_select "#commercial-order-status", "Commande enregistrée"
+      assert_select "#checkout-total", "63,89 €"
+      assert_select "button", text: "Continuer vers le paiement de test", count: 0
+      # Even a UI test capability does not authorize Stripe emission.
+      post payment_commercial_checkout_path, params: { attempt_token: @attempt_token }
+      assert_response :forbidden
+      assert_empty @sessions.creates
+      @fixture.redirect_authorized = true
+      post payment_commercial_checkout_path, params: { attempt_token: @attempt_token }
+      assert_redirected_to "https://checkout.stripe.com/c/pay/test"
+      assert_equal [ false ], @sessions.transactions
+      browser_return(paid: true, payment_status: "paid", session_id: "forged")
+      assert order.reload.pending?
+      assert_select "#commercial-order-status", "Commande enregistrée"
+      assert_select "[role=status]", text: /paiement reste à confirmer/
+      event = flow_paid_event(order)
+      assert_difference "PromotionCodeRedemption.count", 1 do
+        assert_difference "SolidQueue::Job.count", 2 do
+          signed_flow_webhook(event)
+          assert_response :ok
+        end
+      end
+      assert order.reload.paid?
+      assert order.paid_at
+      assert order.promotion_reservation.reload.confirmed?
+      assert_no_difference [ "PromotionCodeRedemption.count", "SolidQueue::Job.count" ] do
+        signed_flow_webhook(event)
+        assert_response :ok
+      end
+      browser_return
+      assert_select "#commercial-order-status", "Paiement confirmé"
+    end
+  end
+
+  test "purchase without promotion preserves financial snapshots on result page" do
+    connected_checkout do
+      accept_quote
+      submit_order
+      order = current_order
+      assert_equal [ 6000, 0, 0, 6000 ], order.attributes.values_at("subtotal_cents", "discount_cents", "shipping_cents", "total_cents")
+      assert_nil order.promotion_reservation
+      follow_redirect!
+      assert_select "#checkout-total", "60,00 €"
+      assert_select "#checkout-recipient-heading", "Destinataire"
+      assert_select "#checkout-relay-heading", "Point Relais choisi"
+      assert_equal "private, no-store", response.headers["Cache-Control"]
+      assert_equal "no-referrer", response.headers["Referrer-Policy"]
+      assert_equal "noindex, nofollow", response.headers["X-Robots-Tag"]
+    end
+  end
+
+  test "confirmation cannot be bypassed by posting an existing quote" do
+    connected_checkout do
+      accept_quote(confirm: false)
+      assert_creation_refused
+      assert_select "#checkout-errors", text: /Actualisez-le et vérifiez les nouveaux montants/
+    end
+  end
+
+  test "changed cart invalidates acceptance before creating an order" do
+    connected_checkout do
+      accept_quote
+      patch cart_item_path(@product), params: { quantity: 1 }
+      assert_creation_refused
+      assert_nil session[:commercial_checkout_confirmation]
+    end
+  end
+
+  test "expired quote and changed price require a new acceptance" do
+    connected_checkout do
+      accept_quote
+      current_attempt.update!(commercial_quoted_at: 11.minutes.ago)
+      assert_creation_refused
+      assert_select "#checkout-errors", text: /devis a expiré ou a changé/
+      accept_quote
+      @product.update!(price_cents: 3100)
+      assert_creation_refused
+      assert_select "#checkout-errors", text: /nouveaux montants/
+    end
+  end
+
+  test "product losing availability between quote and create never creates a partial order" do
+    connected_checkout do
+      accept_quote(promotion: true)
+      @product.update!(temporarily_unavailable: true)
+      assert_creation_refused
+      assert_select "#checkout-errors", text: /produits indisponibles/
+    end
+  end
+
+  test "promotion exhausted after acceptance invites removing code without a partial order" do
+    connected_checkout do
+      accept_quote(promotion: true)
+      competitor = { cart: { @product.id.to_s => 2 }, checkout_owner_token: SecureRandom.hex(32) }
+      service = @fixture.checkout(competitor, "other@example.test")
+      request = Delivery::Request.new(DeliveryFakes.attributes)
+      token = @fixture.preparation.search(request, owner: CheckoutAttempt.session_digest(competitor)).fetch("choices").sole.fetch("selection_token")
+      quote = service.quote!(request: request, token: token, promotion_code: @promotion.code)
+      service.create!(request: request, token: token, quote_digest: quote.quote_digest, promotion_code: @promotion.code)
+      assert_creation_refused
+      assert_select "#checkout-errors", text: /code promotionnel n’est plus disponible/
+      assert_not_includes response.body, "quota"
+    end
+  end
+
+  test "relay losing availability after confirmation is verified again" do
+    connected_checkout do
+      accept_quote(promotion: true)
+      @fixture.relay.overrides["available"] = false
+      assert_creation_refused
+      assert_select "#checkout-errors", text: /choisissez un autre relais/
+      assert_select "input[name=selection_token]", count: 0
+    end
+  end
+
+  test "Home and Corsica remain blocked at command creation" do
+    connected_checkout do
+      accept_quote
+      @guest[:mode] = "home"
+      assert_creation_refused
+      assert_select "#checkout-errors", text: /domicile est en préparation/
+      @guest[:mode] = "relay"
+      @fixture.resolver.overrides["department_code"] = "2A"
+      assert_creation_refused
+      assert_select "#checkout-errors", text: /pas encore desservie/
+    end
+  end
+
+  test "last reservation check and Stripe eligibility failure roll back with a useful form error" do
+    connected_checkout do
+      accept_quote(promotion: true)
+      reservation = PromotionReservations.new
+      reservation.define_singleton_method(:reserve!) { |**| raise PromotionReservations::Invalid, :expired }
+      PromotionReservations.stub(:new, reservation) { assert_creation_refused }
+      assert_select "#checkout-errors", text: /code promotionnel a expiré/
+      accept_quote
+      StripeCheckoutRequest.stub(:build, ->(**) { raise StripeCheckoutRequest::Invalid, :below_minimum }) do
+        assert_creation_refused
+      end
+      assert_select "#checkout-errors", text: /réessayer plus tard/
+    end
+  end
+
+  test "replay of committed command ignores expired provider and changed cart without a second order" do
+    connected_checkout do
+      accept_quote(promotion: true)
+      submit_order
+      order = current_order
+      @fixture.relay.failure = Delivery::Preparation::Error.new("Unavailable")
+      @product.update!(temporarily_unavailable: true)
+      patch cart_item_path(@product), params: { quantity: 0 }
+      @product.update!(temporarily_unavailable: false)
+      post cart_items_path, params: { product_id: @product.id, quantity: 1 }
+      assert_no_difference [ "Order.count", "PromotionReservation.count", "StripeCheckoutAttempt.count", "SolidQueue::Job.count" ] do
+        post commercial_checkout_path, params: { attempt_token: @attempt_token }
+        assert_response :see_other
+      end
+      follow_redirect!
+      assert_select "#checkout-total", "63,89 €"
+      assert_equal order.id, current_attempt.order_id
+      # Explicit attempt scoping resumes the original generation after a new cart.
+      post prepare_payment_commercial_checkout_path, params: { attempt_token: @attempt_token }
+      assert_response :see_other
+      assert_equal 1, order.stripe_checkout_attempts.count
+    end
+  end
+
+  test "notification enqueue failure rolls back order reservation attempt link and jobs" do
+    connected_checkout do
+      accept_quote(promotion: true)
+      broken = Object.new
+      broken.define_singleton_method(:deliver_later) { raise SolidQueue::Job::EnqueueError, "Synthetic queue failure" }
+      OrderMailer.stub(:new_order, broken) { assert_creation_refused }
+      assert_nil current_attempt.order_id
+      assert_nil session[:commercial_checkout_confirmation]
+      accept_quote(promotion: true)
+      submit_order
+      assert current_order.promotion_reservation.held?
+    end
+  end
+
+  test "preparation failure after order commit resumes without creating another command" do
+    connected_checkout do
+      accept_quote(promotion: true)
+      Order.uncached do
+        PrepareStripeCheckoutSession.stub(:new, ->(**) { raise StripeOrderLock::Busy }) { submit_order }
+      end
+      assert_response :see_other
+      order = current_order
+      assert order.pending?
+      assert order.promotion_reservation.held?
+      assert_empty order.stripe_checkout_attempts
+      follow_redirect!
+      assert_select "#commercial-order-status", "Préparation du paiement en attente"
+      assert_no_difference [ "Order.count", "PromotionReservation.count", "SolidQueue::Job.count" ] do
+        post prepare_payment_commercial_checkout_path, params: { attempt_token: @attempt_token }
+        assert_response :see_other
+      end
+      assert order.stripe_checkout_attempts.sole.prepared?
+      assert_empty @sessions.creates
+    end
+  end
+
+  test "Stripe timeout retries the exact same generation request and key" do
+    connected_checkout do
+      accept_quote(promotion: true)
+      submit_order
+      @fixture.redirect_authorized = true
+      original_create = @sessions.on_create
+      @sessions.on_create = ->(*) { raise Timeout::Error, "Synthetic timeout" }
+      assert_no_difference [ "Order.count", "PromotionReservation.count", "StripeCheckoutAttempt.count", "SolidQueue::Job.count" ] do
+        post payment_commercial_checkout_path, params: { attempt_token: @attempt_token }
+      end
+      assert_response :see_other
+      follow_redirect!
+      assert_select "#commercial-order-status", "Préparation du paiement en attente"
+      assert_select "[role=status]", text: /sans créer une autre commande/
+      post prepare_payment_commercial_checkout_path, params: { attempt_token: @attempt_token }
+      assert_response :see_other
+      follow_redirect!
+      assert_select "#commercial-order-status", "Préparation du paiement en attente"
+      assert_not_includes response.body, "Aucun paiement n’a été effectué"
+      assert current_order.stripe_checkout_attempts.sole.creating?
+      assert_equal 1, @sessions.creates.size
+      @sessions.on_create = original_create
+      post payment_commercial_checkout_path, params: { attempt_token: @attempt_token }
+      assert_redirected_to "https://checkout.stripe.com/c/pay/test"
+      assert_equal @sessions.creates.first, @sessions.creates.last
+      assert_equal [ false, false ], @sessions.transactions
+      assert_equal 1, current_order.stripe_checkout_attempts.count
+      assert current_order.promotion_reservation.held?
+    end
+  end
+
+  test "invalid Checkout redirect is refused despite injected payment client" do
+    connected_checkout do
+      accept_quote
+      submit_order
+      @fixture.redirect_authorized = true
+      @sessions.on_create = lambda do |*|
+        remote_session(current_order.stripe_checkout_attempts.sole, id: "cs_test_flow_bad", url: "https://checkout.stripe.com.attacker.test/pay")
+      end
+      post payment_commercial_checkout_path, params: { attempt_token: @attempt_token }
+      assert_response :see_other
+      assert_includes response.location, "/commande/status"
+      assert current_order.pending?
+    end
+  end
+
+  test "failed payment notification rolls back webhook then authenticated retry succeeds" do
+    connected_checkout do
+      accept_quote(promotion: true)
+      submit_order
+      @fixture.redirect_authorized = true
+      post payment_commercial_checkout_path, params: { attempt_token: @attempt_token }
+      order = current_order
+      event = flow_paid_event(order)
+      broken = Object.new
+      broken.define_singleton_method(:deliver_later) { raise "Synthetic queue failure" }
+      assert_no_difference [ "SolidQueue::Job.count", "PromotionCodeRedemption.count" ] do
+        OrderMailer.stub(:admin_order_paid, broken) { assert_raises(RuntimeError) { signed_flow_webhook(event) } }
+      end
+      assert order.reload.pending?
+      assert_nil order.paid_at
+      assert order.promotion_reservation.reload.held?
+      browser_return
+      assert_select "#commercial-order-status", "Commande enregistrée"
+      signed_flow_webhook(event)
+      assert_response :ok
+      browser_return
+      assert_select "#commercial-order-status", "Paiement confirmé"
+    end
+  end
+
+  test "browser cancellation alone never cancels and uncertain Stripe retains promotion capacity" do
+    connected_checkout do
+      accept_quote(promotion: true)
+      submit_order
+      @fixture.redirect_authorized = true
+      @sessions.on_create = ->(*) { raise Timeout::Error }
+      post payment_commercial_checkout_path, params: { attempt_token: @attempt_token }
+      browser_return(cancelled: true)
+      assert current_order.pending?
+      post cancel_commercial_checkout_path, params: { attempt_token: @attempt_token }
+      assert_response :see_other
+      assert current_order.pending?
+      assert current_order.promotion_reservation.review?
+      follow_redirect!
+      assert_select "#commercial-order-status", "Paiement en cours de confirmation"
+      assert_select "[role=status]", text: /N’effectuez pas un nouveau paiement/
+      assert_select "button", text: "Continuer vers le paiement de test", count: 0
+    end
+  end
+
+  test "cancellation before emission releases capacity through the existing orchestrator" do
+    connected_checkout do
+      accept_quote(promotion: true)
+      submit_order
+      post cancel_commercial_checkout_path, params: { attempt_token: @attempt_token }
+      assert_response :see_other
+      assert current_order.cancelled?
+      assert current_order.promotion_reservation.released?
+      follow_redirect!
+      assert_select "#commercial-order-status", "Commande annulée"
+      assert_empty @sessions.creates
+      assert_empty @sessions.reads
+    end
+  end
+
+  test "another session including admin cannot read resume pay cancel or reuse order token" do
+    connected_checkout do
+      accept_quote(promotion: true)
+      submit_order
+      @fixture.redirect_authorized = true
+      other = open_session
+      other.extend Devise::Test::IntegrationHelpers
+      [ nil, users(:admin) ].each do |user|
+        other.sign_in user if user
+        assert_no_difference [ "Order.count", "StripeCheckoutAttempt.count", "SolidQueue::Job.count" ] do
+          other.get status_commercial_checkout_path, params: { attempt_token: @attempt_token, order_id: current_order.id }
+          other.assert_response :not_found
+          [ commercial_checkout_path, prepare_payment_commercial_checkout_path, payment_commercial_checkout_path, cancel_commercial_checkout_path ].each do |path|
+            other.post path, params: { attempt_token: @attempt_token, guest: @guest }
+            other.assert_response :not_found
+          end
+        end
+        assert_not_includes other.response.body, @guest[:email]
+      end
+      assert_empty @sessions.creates
+    end
+  end
+
+  test "development and production deny every action even forged parameters admin and test renderer" do
+    sign_in users(:admin)
+    connected_checkout do
+      [ "development", "production" ].each do |environment|
+        Rails.stub(:env, ActiveSupport::EnvironmentInquirer.new(environment)) do
+          assert_no_difference [ "Order.count", "CheckoutAttempt.count", "StripeCheckoutAttempt.count", "SolidQueue::Job.count" ] do
+            [ commercial_checkout_path, status_commercial_checkout_path ].each do |path|
+              get path, params: { attempt_token: "forged", enabled: true, sandbox: true }
+              assert_response :forbidden
+            end
+            [ commercial_checkout_path, search_commercial_checkout_path, quote_commercial_checkout_path,
+              confirm_commercial_checkout_path, prepare_payment_commercial_checkout_path,
+              payment_commercial_checkout_path, cancel_commercial_checkout_path ].each do |path|
+              post path, params: { attempt_token: "forged", guest: @guest, enabled: true, sandbox: true }
+              assert_response :forbidden
+            end
+          end
+        end
+      end
+    end
+    assert_empty @sessions.creates
+  end
+
+  test "public routes are closed under Rails test without injected capability" do
+    assert_no_difference [ "Order.count", "CheckoutAttempt.count", "StripeCheckoutAttempt.count", "SolidQueue::Job.count" ] do
+      get status_commercial_checkout_path, params: { attempt_token: "forged" }
+      assert_response :forbidden
+      [ commercial_checkout_path, prepare_payment_commercial_checkout_path, payment_commercial_checkout_path, cancel_commercial_checkout_path ].each do |path|
+        post path, params: { attempt_token: "forged", guest: @guest, enabled: true }
+        assert_response :forbidden
+      end
+    end
+  end
+
+  test "unknown missing and other cart references never fall back to the current order" do
+    connected_checkout do
+      accept_quote
+      submit_order
+      [ nil, "unknown-token", [ @attempt_token ] ].each do |token|
+        get status_commercial_checkout_path, params: { attempt_token: token }
+        assert_response :not_found
+        post commercial_checkout_path, params: { attempt_token: token, guest: @guest }
+        assert_response :not_found
+      end
+    end
+  end
+
+  test "new mutation actions retain CSRF protection before any provider work" do
+    connected_checkout do
+      accept_quote
+      original = ActionController::Base.allow_forgery_protection
+      ActionController::Base.allow_forgery_protection = true
+      assert_no_difference [ "Order.count", "StripeCheckoutAttempt.count", "SolidQueue::Job.count" ] do
+        [ commercial_checkout_path, prepare_payment_commercial_checkout_path, payment_commercial_checkout_path, cancel_commercial_checkout_path ].each do |path|
+          post path, params: { attempt_token: @attempt_token, guest: @guest }
+          assert_response :unprocessable_content
+        end
+      end
+      assert_empty @sessions.creates
+    ensure
+      ActionController::Base.allow_forgery_protection = original
+    end
+  end
+
+  private
+
+  def accept_quote(promotion: false, confirm: true)
+    @guest[:promotion_code] = promotion ? @promotion.code : ""
+    post search_commercial_checkout_path, params: { guest: @guest }
+    assert_response :success
+    @token = css_select("button[name=selection_token]").sole["value"]
+    post quote_commercial_checkout_path, params: { guest: @guest, selection_token: @token }
+    assert_response :success
+    @digest = css_select("input[name=quote_digest]").sole["value"]
+    @attempt_token = css_select("input[name=attempt_token]").sole["value"]
+    return unless confirm
+    post confirm_commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_digest: @digest }
+    assert_response :success
+    assert_select "button", text: "Enregistrer ma commande"
+  end
+
+  def submit_order
+    post commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_digest: @digest,
+      attempt_token: @attempt_token, total_cents: 1, status: "paid", shipping_cents: 0 }
+  end
+
+  def assert_creation_refused
+    assert_no_difference [ "Order.count", "PromotionReservation.count", "StripeCheckoutAttempt.count", "SolidQueue::Job.count" ] do
+      submit_order
+      assert_response :unprocessable_content
+    end
+    assert_nil current_attempt.order_id
+  end
+
+  def current_attempt
+    CheckoutAttempt.find_by!(token: @attempt_token)
+  end
+
+  def current_order
+    current_attempt.order
+  end
+
+  def browser_return(**params)
+    get status_commercial_checkout_path, params: params.merge(attempt_token: @attempt_token)
+    assert_response :success
+  end
+end

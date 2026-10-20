@@ -1,0 +1,87 @@
+require "application_system_test_case"
+require "minitest/mock"
+require_relative "../support/commercial_checkout_flow"
+
+class CommercialCheckoutConnectionSystemTest < ApplicationSystemTestCase
+  include CommercialCheckoutFlow
+  self.use_transactional_tests = false
+
+  setup { setup_checkout_flow }
+
+  teardown do
+    page.driver.browser.execute_cdp("Emulation.setScriptExecutionDisabled", value: false)
+    cleanup_checkout_flow
+    page.current_window.resize_to(1400, 1000)
+  end
+
+  test "guest promotion command and webhook result work with keyboard at 390px" do
+    connected_browser_flow(width: 390)
+  end
+
+  test "guest command and financial confirmation work without JavaScript at 320px" do
+    connected_browser_flow(width: 320, javascript: false)
+  end
+
+  private
+
+  def connected_browser_flow(width:, javascript: true)
+    page.current_window.resize_to(width, 1000)
+    visit shop_product_url(slug: @product.slug)
+    fill_in "Quantité", with: 2
+    click_button "Ajouter au panier"
+    assert_current_path cart_path
+    page.driver.browser.execute_cdp("Emulation.setScriptExecutionDisabled", value: true) unless javascript
+    connected_checkout do
+      visit commercial_checkout_url
+      fill_in "E-mail", with: @guest[:email]
+      fill_in "Prénom", with: "Alice"
+      fill_in "guest_last_name", with: "Exemple"
+      fill_in "Adresse de recherche des relais", with: "1 rue Fictive"
+      fill_in "Code postal", with: "84000"
+      fill_in "Commune", with: "Ville de test"
+      find("button", text: "Rechercher les Points Relais et Lockers").send_keys(:enter)
+      assert_selector "#checkout-results-heading:focus"
+      find("button", text: "Choisir Relais fictif de test").send_keys(:enter)
+      assert_selector "#checkout-summary-heading:focus"
+      fill_in "Code promotionnel", with: @promotion.code
+      find("button", text: "Appliquer", exact_text: true).send_keys(:enter)
+      assert_selector "#checkout-promotion-result:focus"
+      assert_selector "#checkout-total", text: "63,89 €"
+      find("button", text: "Confirmer ce devis").send_keys(:enter)
+      assert_selector "#checkout-confirmation:focus"
+      find("button", text: "Enregistrer ma commande").send_keys(:enter)
+      assert_selector "h1", text: "Suivi de votre commande"
+      assert_selector "#commercial-order-status:focus", text: "Commande enregistrée"
+      assert_selector "#checkout-total", text: "63,89 €"
+      assert_button "Paiement Stripe bientôt disponible", disabled: true
+      assert_text "paiement reste à confirmer"
+      order = CheckoutAttempt.where.not(id: @initial_attempts).sole.order
+      assert order.pending?
+      assert order.promotion_reservation.held?
+      assert order.stripe_checkout_attempts.sole.prepared?
+      assert_empty @sessions.creates
+      # Emission through the orchestrator uses only the injected SDK double.
+      # The browser never navigates to an external host in this test.
+      checkout_session = ActionDispatch::Integration::Session.new(Rails.application)
+      token = order.checkout_attempt.token
+      # Financial preparation itself is already covered by the HTTP route tests;
+      # use the same frozen service generation before sending a signed webhook.
+      attempt = order.stripe_checkout_attempts.sole
+      PrepareStripeCheckoutSession.new(order: order, client: @fixture.client).call
+      visit page.current_url
+      assert_selector "#commercial-order-status", text: "Commande enregistrée"
+      signed_flow_webhook(flow_paid_event(order), transport: checkout_session)
+      assert_equal 200, checkout_session.response.status
+      visit status_commercial_checkout_url(attempt_token: token)
+      assert_selector "#commercial-order-status", text: "Paiement confirmé"
+      assert_text "confirmé par notre service de paiement"
+      assert order.reload.paid?
+      assert order.promotion_reservation.reload.confirmed?
+      assert_equal [ false ], @sessions.transactions
+      assert_equal attempt.id, order.stripe_checkout_attempts.sole.id
+      # CDP layout inspection works even when document scripts are disabled.
+      metrics = page.driver.browser.execute_cdp("Page.getLayoutMetrics")
+      assert_operator metrics.fetch("cssContentSize").fetch("width"), :<=, width
+    end
+  end
+end
