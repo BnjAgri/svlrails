@@ -10,16 +10,16 @@ class CartTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", cart_items_path
     get cart_path
     assert_response :success
-    assert_select "#cart-subtotal", "0.00"
+    assert_select "#cart-subtotal", "0,00 €"
 
     add_product
     assert_select "#cart-product-#{@product.id}" do
       assert_select "td", text: @product.name
       assert_select "input[name=quantity][value='1']"
-      assert_select ".unit-price", "12.50"
-      assert_select ".line-total", "12.50"
+      assert_select ".unit-price", "12,50 €"
+      assert_select ".line-total", "12,50 €"
     end
-    assert_select "#cart-subtotal", "12.50"
+    assert_select "#cart-subtotal", "12,50 €"
   end
 
   test "adding the same product twice increments a single line" do
@@ -27,7 +27,7 @@ class CartTest < ActionDispatch::IntegrationTest
     add_product
     assert_select "tbody tr", count: 1
     assert_select "input[name=quantity][value='2']"
-    assert_select "#cart-subtotal", "25.00"
+    assert_select "#cart-subtotal", "25,00 €"
   end
 
   test "quantity can be updated" do
@@ -36,7 +36,7 @@ class CartTest < ActionDispatch::IntegrationTest
     assert_redirected_to cart_path
     follow_redirect!
     assert_select "input[name=quantity][value='3']"
-    assert_select "#cart-subtotal", "37.50"
+    assert_select "#cart-subtotal", "37,50 €"
   end
 
   test "a product can be removed" do
@@ -44,7 +44,7 @@ class CartTest < ActionDispatch::IntegrationTest
     delete cart_item_path(@product)
     follow_redirect!
     assert_select "tbody tr", count: 0
-    assert_select "#cart-subtotal", "0.00"
+    assert_select "#cart-subtotal", "0,00 €"
   end
 
   test "setting quantity to zero removes the line" do
@@ -61,7 +61,7 @@ class CartTest < ActionDispatch::IntegrationTest
     delete cart_path
     follow_redirect!
     assert_select "tbody tr", count: 0
-    assert_select "#cart-subtotal", "0.00"
+    assert_select "#cart-subtotal", "0,00 €"
   end
 
   test "inactive and missing products cannot be added" do
@@ -70,7 +70,7 @@ class CartTest < ActionDispatch::IntegrationTest
       post cart_items_path, params: { product_id: id }
       assert_redirected_to cart_path
       follow_redirect!
-      assert_select ".alert-danger", "Product is unavailable."
+      assert_select ".alert-danger", "Ce produit est indisponible. Vous pouvez le supprimer du panier."
       assert_select "tbody tr", count: 0
     end
   end
@@ -80,11 +80,11 @@ class CartTest < ActionDispatch::IntegrationTest
     other = Product.create!(name: "Other", slug: "other", price_cents: 333)
     post cart_items_path, params: { product_id: other.id, quantity: 3 }
     follow_redirect!
-    assert_select "#cart-subtotal", "34.99"
+    assert_select "#cart-subtotal", "34,99 €"
 
     @product.update!(price_cents: 1500)
     get cart_path
-    assert_select "#cart-subtotal", "39.99"
+    assert_select "#cart-subtotal", "39,99 €"
   end
 
   test "invalid quantities do not change the cart" do
@@ -103,41 +103,47 @@ class CartTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "inactive and deleted products are removed from an existing cart" do
+  test "inactive and deleted products stay explicit until the customer removes them" do
     add_product
     @product.update!(active: false)
     get cart_path
-    assert_select "tbody tr", count: 0
+    assert_select "tbody tr", count: 1
+    assert_select "[role=status]", text: /Produit indisponible/
     @product.update!(active: true)
     get cart_path
-    assert_select "tbody tr", count: 0
-    add_product
+    assert_select "input[name=quantity][value='1']"
     @product.destroy!
     get cart_path
-    assert_select "#cart-subtotal", "0.00"
+    assert_select "#cart-subtotal", "À vérifier"
+    assert_select "tbody tr", count: 1
+    delete cart_item_path(@product.id)
+    follow_redirect!
+    assert_select "tbody tr", count: 0
   end
 
   test "different visitors have separate carts" do
     add_product
     other_visitor = open_session
     other_visitor.get cart_path
-    other_visitor.assert_select "#cart-subtotal", "0.00"
+    other_visitor.assert_select "#cart-subtotal", "0,00 €"
     get cart_path
-    assert_select "#cart-subtotal", "12.50"
+    assert_select "#cart-subtotal", "12,50 €"
   end
 
-  test "temporarily unavailable products cannot be added updated or retained in a cart" do
+  test "temporarily unavailable products cannot be added or updated but remain removable" do
     add_product
     @product.update!(temporarily_unavailable: true)
     post cart_items_path, params: { product_id: @product.id, quantity: 2 }
     assert_redirected_to cart_path
     follow_redirect!
-    assert_select ".alert-danger", "Product is unavailable."
-    assert_select "tbody tr", count: 0
+    assert_select ".alert-danger", "Ce produit est indisponible. Vous pouvez le supprimer du panier."
+    assert_select "tbody tr", count: 1
+    assert_select "[role=status]", text: /Produit indisponible/
     patch cart_item_path(@product), params: { quantity: 2 }
     follow_redirect!
-    assert_select ".alert-danger", "Product is unavailable."
-    assert_select "tbody tr", count: 0
+    assert_select ".alert-danger", "Ce produit est indisponible. Vous pouvez le supprimer du panier."
+    assert_select "tbody tr", count: 1
+    assert_equal({ @product.id.to_s => 1 }, session[:cart])
     assert @product.reload.active?
   end
 

@@ -126,8 +126,8 @@ class CommercialCheckout
   end
 
   def cart
-    # SessionCart's display normalizes unavailable products away. Preserve the raw
-    # encrypted session basket here so a disappearance invalidates the whole quote.
+    # Preserve the raw encrypted session basket here: every requested reference
+    # must pass validation, including a product removed from the catalogue.
     value = @session[:cart]
     unless value.is_a?(Hash) && value.any? && value.all? { |id, qty| id.is_a?(String) && id.match?(/\A[1-9]\d*\z/) && qty.is_a?(Integer) && qty.between?(1, CommercialMoney::MAX_CENTS) }
       raise Invalid, "Panier vide ou invalide."

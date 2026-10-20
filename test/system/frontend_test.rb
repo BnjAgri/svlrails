@@ -29,7 +29,7 @@ class FrontendTest < ApplicationSystemTestCase
     within "#public-navigation" do
       click_link "Panier"
     end
-    assert_selector "h1", text: "Shopping cart"
+    assert_selector "h1", text: "Votre panier"
     assert_selector "#public-navigation", visible: :hidden
     find("footer").scroll_to(:bottom)
     assert_selector "footer img"

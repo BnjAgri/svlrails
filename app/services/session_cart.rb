@@ -1,29 +1,33 @@
 class SessionCart
-  Item = Struct.new(:product, :quantity) do
+  Item = Struct.new(:product, :quantity, :product_id) do
+    def available?
+      product&.purchasable? || false
+    end
+
     def line_total_cents
-      product.price_cents * quantity
+      product.price_cents * quantity if product
     end
   end
 
   def initialize(session)
     @session = session
     @quantities = (session[:cart] || {}).dup
-    @products = Product.purchasable.where(id: @quantities.keys).index_by { |product| product.id.to_s }
-    @quantities.select! { |id, quantity| @products.key?(id) && quantity.is_a?(Integer) && quantity.positive? }
+    @products = Product.where(id: @quantities.keys).index_by { |product| product.id.to_s }
+    @quantities.select! { |id, quantity| id.is_a?(String) && id.match?(/\A[1-9]\d*\z/) && quantity.is_a?(Integer) && quantity.between?(1, 2_147_483_647) }
     session[:cart] = @quantities
   end
 
   def items
-    @quantities.map { |id, quantity| Item.new(@products.fetch(id), quantity) }
+    @quantities.map { |id, quantity| Item.new(@products[id], quantity, id) }
   end
 
   def subtotal_cents
-    items.sum(&:line_total_cents)
+    items.sum(&:line_total_cents) if items.all?(&:product)
   end
 
   def add(product_id, quantity = 1)
     quantity = parse_quantity(quantity)
-    raise ArgumentError, "Quantity must be at least 1." unless quantity.positive?
+    raise ArgumentError, "La quantité doit être au moins égale à 1." unless quantity.positive?
 
     product = Product.purchasable.find_by!(id: product_id)
     # A lost checkout response can leave the browser holding a consumed cart.
@@ -34,41 +38,49 @@ class SessionCart
     end
     @session[:checkout_cart_token] = SecureRandom.hex(32) if @quantities.empty?
     total_quantity = @quantities.fetch(product.id.to_s, 0) + quantity
-    raise ArgumentError, "Quantity is too large." if total_quantity > 2_147_483_647
+    raise ArgumentError, "La quantité demandée est trop élevée." if total_quantity > 2_147_483_647
 
     id = product.id.to_s
     @products[id] = product
     @quantities[id] = total_quantity
+    invalidate_confirmation
   end
 
   def update(product_id, quantity)
     quantity = parse_quantity(quantity)
-    raise ArgumentError, "Quantity cannot be negative." if quantity.negative?
+    raise ArgumentError, "La quantité ne peut pas être négative." if quantity.negative?
     return remove(product_id) if quantity.zero?
 
     id = product_id.to_s
-    raise ActiveRecord::RecordNotFound unless @quantities.key?(id)
+    raise ActiveRecord::RecordNotFound unless @quantities.key?(id) && @products[id]&.purchasable?
 
     @quantities[id] = quantity
+    invalidate_confirmation
   end
 
   def remove(product_id)
     @quantities.delete(product_id.to_s)
+    invalidate_confirmation
   end
 
   def clear
     @quantities.clear
+    invalidate_confirmation
   end
 
   private
+
+  def invalidate_confirmation
+    @session.delete(:commercial_checkout_confirmation)
+  end
 
   def parse_quantity(value)
     quantity = begin
       Integer(value.to_s, 10)
     rescue ArgumentError
-      raise ArgumentError, "Quantity must be a whole number."
+      raise ArgumentError, "La quantité doit être un nombre entier."
     end
-    raise ArgumentError, "Quantity is too large." if quantity > 2_147_483_647
+    raise ArgumentError, "La quantité demandée est trop élevée." if quantity > 2_147_483_647
 
     quantity
   end

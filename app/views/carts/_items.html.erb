@@ -1,0 +1,30 @@
+<div class="svl-cart-items">
+  <table class="table align-middle">
+    <caption class="visually-hidden">Produits de votre panier, prix TTC et quantités</caption>
+    <thead><tr><th scope="col">Produit</th><th scope="col">Quantité</th><th scope="col">Prix unitaire TTC</th><th scope="col">Sous-total TTC</th><% if editable %><th scope="col">Actions</th><% end %></tr></thead>
+    <tbody>
+      <% cart.items.each do |item| %>
+        <% name = item.product&.name || "Référence retirée du catalogue" %>
+        <tr id="cart-product-<%= item.product_id %>">
+          <td>
+            <span class="fw-bold"><%= name %></span>
+            <% if item.product&.packaging_type.present? %><span class="d-block small"><%= item.product.packaging_type %><% if item.product.net_weight_grams %> — <%= item.product.net_weight_grams %> g<% end %></span><% end %>
+            <% unless item.available? %><span class="d-block text-danger fw-bold" role="status">Produit indisponible. Retirez cette référence avant de commander.</span><% end %>
+          </td>
+          <td data-label="Quantité">
+            <% if editable && item.available? %>
+              <%= form_with url: cart_item_path(item.product_id), method: :patch, class: "svl-cart-quantity d-flex gap-2" do |form| %>
+                <%= form.label :quantity, "Quantité pour #{name}", for: "quantity-#{item.product_id}", class: "visually-hidden" %>
+                <%= form.number_field :quantity, value: item.quantity, min: 0, max: 2_147_483_647, step: 1, required: true, id: "quantity-#{item.product_id}", class: "form-control" %>
+                <%= form.submit "Modifier", class: "btn btn-outline-primary" %>
+              <% end %>
+            <% else %><%= item.quantity %><% end %>
+          </td>
+          <td class="unit-price" data-label="Prix unitaire TTC"><%= item.product ? shop_price(item.product.price_cents) : "À vérifier" %></td>
+          <td class="line-total" data-label="Sous-total TTC"><%= item.line_total_cents ? shop_price(item.line_total_cents) : "À vérifier" %></td>
+          <% if editable %><td><%= button_to "Supprimer", cart_item_path(item.product_id), method: :delete, class: "btn btn-outline-danger", aria: { label: "Supprimer #{name}" } %></td><% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

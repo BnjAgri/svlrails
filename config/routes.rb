@@ -18,6 +18,12 @@ Rails.application.routes.draw do
 
   resource :checkout, only: [ :new, :create ]
 
+  resource :commercial_checkout, path: "commande", only: :show, controller: "commercial_checkouts" do
+    post :search
+    post :quote
+    post :confirm
+  end
+
   resources :orders, only: :show do
     get :cancel_payment, on: :member
     resource :payment, only: :create, controller: "order_payments"

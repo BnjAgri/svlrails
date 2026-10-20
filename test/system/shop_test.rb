@@ -46,13 +46,13 @@ class ShopTest < ApplicationSystemTestCase
     fill_in "Quantité", with: 1
     click_button "Ajouter au panier"
     assert_selector "#cart-product-#{@pot.id} input[value='1']"
-    click_link "Continue shopping"
+    click_link "Continuer mes achats"
     within "#duo-de-la-ferme" do
       assert_text "79,00 €"
       click_button "Ajouter le Duo au panier"
     end
     assert_selector "#cart-product-#{@pot.id} input[value='3']"
-    assert_selector "#cart-subtotal", text: "118.50"
+    assert_selector "#cart-subtotal", text: "118,50 €"
   end
 
   test "inactive catalogue stays empty and administrator preview never offers purchase" do
@@ -74,7 +74,8 @@ class ShopTest < ApplicationSystemTestCase
   test "product becoming unavailable after adding cannot create a command from the checkout form" do
     visit shop_product_url(slug: @product.slug)
     click_button "Ajouter au panier"
-    click_link "Proceed to checkout"
+    # Legacy contract remains covered independently of the closed commercial CTA.
+    visit new_checkout_url
     @product.update!(temporarily_unavailable: true)
     fill_in "Email", with: "guest@example.test"
     fill_in "First name", with: "Guest"
@@ -87,6 +88,6 @@ class ShopTest < ApplicationSystemTestCase
       assert_selector ".alert-danger", text: "Un produit est indisponible. Veuillez modifier votre panier avant de valider la commande."
     end
     click_link "Review cart"
-    assert_text "Your cart is empty."
+    assert_text "Produit indisponible"
   end
 end

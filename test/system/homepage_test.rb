@@ -67,9 +67,9 @@ class HomepageTest < ApplicationSystemTestCase
       assert_text "17.40"
       click_button "Ajouter au panier"
     end
-    assert_selector "h1", text: "Shopping cart"
+    assert_selector "h1", text: "Votre panier"
     assert_selector "#cart-product-#{product.id}", text: product.name
-    assert_selector "#cart-subtotal", text: "17.40"
+    assert_selector "#cart-subtotal", text: "17,40 €"
 
     product.update!(price_cents: 1850)
     visit root_url

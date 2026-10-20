@@ -1,0 +1,57 @@
+{
+  "synthetic_data": true,
+  "commercial_checkout_closed": true,
+  "captures": [
+    {
+      "height": 701,
+      "page_height": 3990,
+      "scroll_y": 832,
+      "width": 390,
+      "file": "01-coordonnees.png",
+      "focus": "#checkout-details",
+      "before_scroll_y": 359
+    },
+    {
+      "height": 701,
+      "page_height": 4198,
+      "scroll_y": 1740,
+      "width": 390,
+      "file": "02-choix-point-relais.png",
+      "focus": "#guest_mode",
+      "before_scroll_y": 0
+    },
+    {
+      "height": 701,
+      "page_height": 4393,
+      "scroll_y": 2206,
+      "width": 390,
+      "file": "03-code-promotionnel-applique.png",
+      "focus": "#checkout-promotion-heading",
+      "before_scroll_y": 0
+    },
+    {
+      "height": 701,
+      "page_height": 4393,
+      "scroll_y": 2494,
+      "width": 390,
+      "file": "04-recapitulatif.png",
+      "focus": "#checkout-summary",
+      "before_scroll_y": 2206
+    },
+    {
+      "height": 701,
+      "page_height": 4515,
+      "scroll_y": 3074,
+      "width": 390,
+      "file": "05-devis-confirme.png",
+      "focus": "#checkout-summary .alert-success",
+      "before_scroll_y": 0
+    },
+    {
+      "file": "06-page-complete-confirmee.png",
+      "width": 390,
+      "height": 4515,
+      "full_page": true
+    }
+  ]
+}

@@ -13,7 +13,7 @@ class CheckoutTest < ActionDispatch::IntegrationTest
   test "guest checkout stores snapshots and current server prices and clears cart after success" do
     add_product
     get cart_path
-    assert_select "a[href=?]", new_checkout_path
+    assert_select "button[disabled]", "Commander"
     get new_checkout_path
     assert_response :success
     @product.update!(price_cents: 1500)

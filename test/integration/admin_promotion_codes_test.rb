@@ -101,7 +101,7 @@ class AdminPromotionCodesTest < ActionDispatch::IntegrationTest
     assert_equal original, [ product.reload.attributes, orders(:guest).reload.attributes, item.reload.attributes ]
     post cart_items_path, params: { product_id: product.id, quantity: 1, promotion_code: "FERME10", discount_cents: 1750 }
     get cart_path
-    assert_select "#cart-subtotal", "17.50"
+    assert_select "#cart-subtotal", "17,50 €"
     post checkout_path, params: { checkout: { email: "client@example.com", first_name: "Client", last_name: "Test",
       address: "1 Example Street", postcode: "75001", city: "Paris", promotion_code: "FERME10", discount_cents: 1750 } }
     order = Order.order(:id).last

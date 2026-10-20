@@ -5,6 +5,6 @@ class CartsController < ApplicationController
 
   def destroy
     SessionCart.new(session).clear
-    redirect_to cart_path, notice: "Cart cleared.", status: :see_other
+    redirect_to cart_path, notice: "Panier vidé.", status: :see_other
   end
 end

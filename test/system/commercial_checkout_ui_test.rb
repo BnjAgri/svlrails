@@ -1,0 +1,216 @@
+require "application_system_test_case"
+require_relative "../support/commercial_checkout_ui"
+
+class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
+  self.use_transactional_tests = false
+
+  setup do
+    @initial_attempts = CheckoutAttempt.pluck(:id)
+    @product = Product.create!(name: "Pot fictif 250 g", slug: "pot-system-ui", sku: "TEST-SYSTEM-UI", price_cents: 3000,
+      packaging_type: "Pot", net_weight_grams: 250, active: true)
+    @fixture = CommercialCheckoutUi::Fixture.new(@product)
+  end
+
+  teardown do
+    CommercialCheckoutUi.fixture = nil
+    CheckoutAttempt.where.not(id: @initial_attempts).delete_all
+    PromotionCode.where(code: "SYSTEMUI").destroy_all
+    @product.destroy!
+    page.current_window.resize_to(1400, 1000)
+  end
+
+  test "responsive guest quote supports keyboard selection promotions and confirmation without payment" do
+    PromotionCode.create!(code: "SYSTEMUI", fixed_amount_cents: 1, active: true)
+    initial_orders = Order.count
+    initial_reservations = PromotionReservation.count
+    add_cart
+    assert_button "Commander", disabled: true
+    CommercialCheckoutUi.render_with(@fixture) do
+      [ 320, 390, 768, 1440 ].each do |width|
+        page.current_window.resize_to(width, 1100)
+        visit commercial_checkout_url
+        assert_selector "h1", count: 1
+        assert_no_selector "input[name='guest[mode]'][value=home]"
+        overflow = page.evaluate_script("Array.from(document.querySelectorAll('main *')).filter(el => el.getBoundingClientRect().right > window.innerWidth).map(el => [el.tagName, el.className, el.getBoundingClientRect().right])")
+        assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Checkout overflow at #{width}px: #{overflow.inspect}"
+        page.save_screenshot("/tmp/svl21ob3-checkout-#{width}.png") if [ 390, 1440 ].include?(width)
+      end
+      fill_guest
+      click_button "Rechercher les Points Relais et Lockers"
+      find("button", text: "Choisir Relais fictif de test").send_keys(:enter)
+      assert_selector "#checkout-total", text: "60,00 €"
+      fill_in "Code promotionnel", with: "SYSTEMUI"
+      assert_text "Vos informations ont changé"
+      assert_button "Confirmer ce devis", disabled: true
+      click_button "Appliquer"
+      assert_selector "#checkout-total", text: "63,89 €"
+      click_button "Confirmer ce devis"
+      assert_text "Devis confirmé pour votre commande"
+      assert_button "Paiement Stripe bientôt disponible", disabled: true
+      capture_complete_checkout("checkout-1440.png")
+      page.current_window.resize_to(390, 1100)
+      assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Summary overflow"
+      page.execute_script("document.getElementById('checkout-summary').scrollIntoView({behavior: 'instant', block: 'start'})")
+      page.save_screenshot("/tmp/svl21ob3-summary-390.png")
+      capture_complete_checkout("checkout-390.png")
+      fill_in "Adresse de recherche des relais", with: "3 rue Fictive"
+      assert_text "recherchez à nouveau un relais"
+      assert_no_selector "#checkout-total"
+      assert_button "Actualiser le devis", disabled: true
+      assert_button "Confirmer ce devis", disabled: true
+      click_button "Rechercher les Points Relais et Lockers"
+      click_button "Choisir Relais fictif de test"
+      assert_selector "#checkout-total", text: "63,89 €"
+    end
+    assert_equal initial_orders, Order.count
+    assert_equal initial_reservations, PromotionReservation.count
+  end
+
+  test "cart retains unavailable references and provides an accessible removal at mobile width" do
+    add_cart
+    @product.update!(temporarily_unavailable: true)
+    page.current_window.resize_to(320, 900)
+    visit cart_url
+    assert_text "Produit indisponible"
+    assert_text "Pot fictif 250 g"
+    assert_text "Pot — 250 g"
+    assert_no_selector "input[name=quantity]"
+    assert_button "Commander", disabled: true
+    assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Cart overflow"
+    page.save_screenshot("/tmp/svl21ob3-cart-unavailable-320.png")
+    find("button[aria-label='Supprimer Pot fictif 250 g']").send_keys(:enter)
+    assert_text "Votre panier est vide"
+  end
+
+  test "without JavaScript server revalidates changed addresses and keeps entered fields" do
+    add_cart
+    initial_orders = Order.count
+    CommercialCheckoutUi.render_with(@fixture) do
+      visit commercial_checkout_url
+      # Disconnect only the enhancement: forms keep their normal HTTP behavior.
+      page.execute_script("const el = document.querySelector('[data-controller=guest-checkout]'); el.removeAttribute('data-controller')")
+      fill_guest
+      click_button "Rechercher les Points Relais et Lockers"
+      click_button "Choisir Relais fictif de test"
+      assert_selector "#checkout-total"
+      page.execute_script("document.querySelector('[data-controller=guest-checkout]').removeAttribute('data-controller')")
+      fill_in "Adresse de recherche des relais", with: "3 rue Fictive"
+      click_button "Confirmer ce devis"
+      assert_selector ".alert-danger", text: "choix a expiré"
+      assert_field "Adresse de recherche des relais", with: "3 rue Fictive"
+      assert_no_selector "#checkout-total"
+    end
+    assert_equal initial_orders, Order.count
+  end
+
+  test "keyboard navigation follows results and errors after reloads at 320px" do
+    navigate_checkout(width: 320)
+  end
+
+  test "keyboard navigation follows results and errors after reloads at 390px" do
+    navigate_checkout(width: 390)
+  end
+
+  test "native focus follows the complete checkout with JavaScript disabled at 390px" do
+    navigate_checkout(width: 390, stimulus: false)
+  ensure
+    page.driver.browser.execute_cdp("Emulation.setScriptExecutionDisabled", value: false)
+  end
+
+  test "native focus follows the complete checkout with JavaScript disabled at 320px" do
+    navigate_checkout(width: 320, stimulus: false)
+  ensure
+    page.driver.browser.execute_cdp("Emulation.setScriptExecutionDisabled", value: false)
+  end
+
+  private
+
+  def navigate_checkout(width:, stimulus: true)
+    PromotionCode.create!(code: "SYSTEMUI", fixed_amount_cents: 1, active: true)
+    page.current_window.resize_to(width, 1000)
+    add_cart
+    page.driver.browser.execute_cdp("Emulation.setScriptExecutionDisabled", value: true) unless stimulus
+    Delivery::HttpJson.stub(:new, ->(*) { flunk "Real delivery HTTP forbidden" }) do
+      Stripe::StripeClient.stub(:new, ->(*) { flunk "Real Stripe client forbidden" }) do
+        CommercialCheckoutUi.render_with(@fixture) do
+          visit commercial_checkout_url
+          assert_no_selector "[autofocus]"
+          fill_guest
+          find("button", text: "Rechercher les Points Relais et Lockers").send_keys(:enter)
+          assert_checkout_focus("checkout-results-heading")
+          find("#checkout-results-heading").send_keys(:tab)
+          assert_selector "button[name=selection_token]:focus"
+          page.driver.browser.switch_to.active_element.send_keys(:enter)
+          assert_checkout_focus("checkout-summary-heading")
+          assert_selector "#checkout-total", text: "60,00 €"
+          fill_in "Code promotionnel", with: "SYSTEMUI"
+          find("button", text: "Appliquer", exact_text: true).send_keys(:enter)
+          assert_checkout_focus("checkout-promotion-result")
+          assert_text "SYSTEMUI appliqué"
+          assert_selector "#checkout-total", text: "63,89 €"
+          assert_equal find("#guest_promotion_code").native.rect.height, find("button[value=apply]").native.rect.height
+          assert_operator find("button[value=apply]").native.rect.height, :>=, 44
+          find("button", text: "Actualiser le devis").send_keys(:enter)
+          assert_checkout_focus("checkout-summary-heading")
+          find("#checkout-summary-heading").send_keys(:tab)
+          assert_selector ".svl-checkout-confirm:focus"
+          page.driver.browser.switch_to.active_element.send_keys(:enter)
+          assert_checkout_focus("checkout-confirmation")
+          assert_button "Paiement Stripe bientôt disponible", disabled: true
+          fill_in "Adresse de recherche des relais", with: "3 rue Fictive"
+          # A submission without Stimulus must still reject the old selection.
+          if stimulus
+            assert_button "Actualiser le devis", disabled: true
+            find("button", text: "Rechercher les Points Relais et Lockers").send_keys(:enter)
+            assert_checkout_focus("checkout-results-heading")
+          else
+            find("button", text: "Actualiser le devis").send_keys(:enter)
+            assert_checkout_focus("checkout-errors")
+            assert_text "choisissez un autre Point Relais"
+            assert_no_selector "#checkout-total"
+          end
+          fill_in "Prénom", with: " "
+          find("button", text: "Rechercher les Points Relais et Lockers").send_keys(:enter)
+          assert_checkout_focus("checkout-errors")
+          find("#checkout-errors").send_keys(:tab)
+          assert_selector "#checkout-errors a:focus"
+          page.driver.browser.switch_to.active_element.send_keys(:enter)
+          assert_selector "#guest_first_name:focus"
+        end
+      end
+    end
+  end
+
+  def assert_checkout_focus(id)
+    assert_selector "##{id}:focus"
+    assert_selector "[autofocus]", count: 1
+    assert page.evaluate_script("(() => { const r = document.getElementById('#{id}').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight })()"), "Focus outside viewport: #{id}"
+    assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "Horizontal overflow"
+  end
+
+  def capture_complete_checkout(filename)
+    directory = Rails.root.join("docs/screenshots/ticket-21ob3-bis")
+    FileUtils.mkdir_p(directory)
+    size = page.evaluate_script("({width: innerWidth, height: document.documentElement.scrollHeight})")
+    result = page.driver.browser.execute_cdp("Page.captureScreenshot", captureBeyondViewport: true, fromSurface: true,
+      clip: { x: 0, y: 0, width: size.fetch("width"), height: size.fetch("height"), scale: 1 })
+    File.binwrite(directory.join(filename), Base64.decode64(result.fetch("data")))
+  end
+
+  def add_cart
+    visit shop_product_url(slug: @product.slug)
+    fill_in "Quantité", with: 2
+    click_button "Ajouter au panier"
+    assert_current_path cart_path
+    assert_selector "h1", text: "Votre panier"
+  end
+
+  def fill_guest
+    fill_in "E-mail", with: "invite@example.test"
+    fill_in "Prénom", with: "Alice"
+    fill_in "guest_last_name", with: "Exemple"
+    fill_in "Adresse de recherche des relais", with: "1 rue Fictive"
+    fill_in "Code postal", with: "84000"
+    fill_in "Commune", with: "Ville de test"
+  end
+end

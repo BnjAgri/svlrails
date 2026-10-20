@@ -127,7 +127,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_redirected_to cart_path
     follow_redirect!
     assert_select "#cart-product-#{@pot.id} input[name=quantity][value='3']"
-    assert_select "#cart-subtotal", "120.03"
+    assert_select "#cart-subtotal", "120,03 €"
     assert_equal count, Product.count
   end
 

@@ -1,39 +1,21 @@
-<h1>Shopping cart</h1>
-<%= link_to "Continue shopping", shop_path, class: "btn btn-outline-secondary mb-3" %>
-
-<% if @cart.items.empty? %>
-  <p>Your cart is empty.</p>
-<% else %>
-  <div class="table-responsive">
-    <table class="table align-middle">
-      <thead>
-        <tr><th>Product</th><th>Quantity</th><th>Unit price</th><th>Line total</th><th>Actions</th></tr>
-      </thead>
-      <tbody>
-        <% @cart.items.each do |item| %>
-          <tr id="cart-product-<%= item.product.id %>">
-            <td><%= item.product.name %></td>
-            <td>
-              <%= form_with url: cart_item_path(item.product.id), method: :patch, class: "d-flex gap-2" do |form| %>
-                <%= form.label :quantity, "Quantity for #{item.product.name}", for: "quantity-#{item.product.id}", class: "visually-hidden" %>
-                <%= form.number_field :quantity, value: item.quantity, min: 0, step: 1, required: true, id: "quantity-#{item.product.id}", class: "form-control" %>
-                <%= form.submit "Update", class: "btn btn-outline-primary" %>
-              <% end %>
-            </td>
-            <td class="unit-price"><%= cart_price(item.product.price_cents) %></td>
-            <td class="line-total"><%= cart_price(item.line_total_cents) %></td>
-            <td><%= button_to "Remove", cart_item_path(item.product.id), method: :delete, class: "btn btn-outline-danger" %></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
-  <%= link_to "Proceed to checkout", new_checkout_path, class: "btn btn-primary mb-3" %>
-  <p class="text-muted">Set quantity to 0 to remove an item.</p>
-  <%= button_to "Clear cart", cart_path, method: :delete, class: "btn btn-outline-danger" %>
-<% end %>
-<p class="fw-bold mt-3">Subtotal: <span id="cart-subtotal"><%= cart_price(@cart.subtotal_cents) %></span></p>
-
-<% if session[:checkout_order_id] %>
-  <%= link_to "View latest order / resume payment", order_path(session[:checkout_order_id]), class: "btn btn-outline-primary" %>
-<% end %>
+<% content_for :title, "Votre panier | Spiruline Ventoux Luberon" %>
+<div class="svl-checkout mx-auto">
+  <h1 class="svl-editorial-heading">Votre panier</h1>
+  <%= link_to "Continuer mes achats", shop_path, class: "d-inline-block mb-4" %>
+  <% if @cart.items.empty? %>
+    <p>Votre panier est vide.</p>
+  <% else %>
+    <%= render "carts/items", cart: @cart, editable: true %>
+    <p class="small">Pour retirer un produit, choisissez « Supprimer » ou indiquez une quantité de zéro.</p>
+  <% end %>
+  <p class="fw-bold mt-3">Sous-total indicatif TTC : <span id="cart-subtotal"><%= @cart.subtotal_cents ? shop_price(@cart.subtotal_cents) : "À vérifier" %></span></p>
+  <p class="small">Les prix et la disponibilité seront vérifiés avant confirmation. Les éventuels frais de livraison seront précisés dans le devis.</p>
+  <% if @cart.items.any? %>
+    <button type="button" class="btn svl-shop-button" disabled aria-describedby="checkout-closed">Commander</button>
+    <p id="checkout-closed" class="mt-2" role="status">La commande en ligne se prépare. Le checkout commercial est actuellement fermé.</p>
+    <%= button_to "Vider le panier", cart_path, method: :delete, class: "btn btn-outline-danger mt-2" %>
+  <% end %>
+  <% if session[:checkout_order_id] %>
+    <%= link_to "Voir ma dernière commande / reprendre son paiement", order_path(session[:checkout_order_id]), class: "btn btn-outline-primary mt-3" %>
+  <% end %>
+</div>

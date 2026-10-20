@@ -1,0 +1,68 @@
+require_relative "delivery_fakes"
+require_relative "stripe_checkout_preparation_helpers"
+
+# Loaded explicitly by UI tests only. There is no ENV switch or application hook.
+module CommercialCheckoutUi
+  class Fixture
+    include StripeCheckoutPreparationHelpers
+    attr_reader :preparation, :relay, :resolver, :parcels, :fiscal
+
+    def initialize(product, quantity: 2)
+      @relay = DeliveryFakes::Provider.new
+      @resolver = DeliveryFakes::Resolver.new
+      @preparation = DeliveryFakes.preparation(relay: @relay, resolver: @resolver)
+      config = Delivery::SendcloudConfiguration.new(shipping_option_code: "mondial_relay:synthetic",
+        contract_mode: "sendcloud", weight_grams: "999", length_cm: "30", width_cm: "20", height_cm: "10",
+        sender_street: "1 rue Fictive", sender_postcode: "84000", sender_city: "Ville de test",
+        parcel_validation_reference: "SYNTHETIC-UI-NOT-OPERATIONAL")
+      @relay.overrides["contract_reference"] = config.profile_reference
+      profile = Delivery::CartParcelProfiles::Profile.new(contents: { product.sku => quantity }, configuration: config,
+        reference: "SYNTHETIC-UI", validation_state: "validated")
+      @parcels = Delivery::CartParcelProfiles.new(profiles: [ profile ])
+      rule = { rate_bps: 550, reference: "synthetic-only", validation_state: "pending_validation" }
+      @fiscal = { version: "test-ui", reference: "synthetic-only", validation_state: "pending_validation",
+        products: { product.sku => rule }, shipping: rule.merge(classification: "synthetic-only") }
+    end
+
+    def checkout(session, email)
+      CommercialCheckout.for_test(session: session, email: email, settings: stripe_settings,
+        fiscal: fiscal, parcels: parcels, delivery_factory: ->(_profile) { preparation })
+    end
+  end
+
+  class << self
+    attr_accessor :fixture
+
+    def render_with(fixture)
+      raise "Rails test only" unless Rails.env.test?
+      self.fixture = fixture
+      yield
+    ensure
+      self.fixture = nil
+    end
+  end
+
+  module Renderer
+    private
+
+    def authorize_commercial_checkout!
+      return super unless CommercialCheckoutUi.fixture
+      CommercialCheckoutAccess.test_only!
+    end
+
+    def delivery_preparation
+      return super unless CommercialCheckoutUi.fixture
+      CommercialCheckoutAccess.test_only!
+      CommercialCheckoutUi.fixture.preparation
+    end
+
+    def checkout_service
+      return super unless CommercialCheckoutUi.fixture
+      CommercialCheckoutAccess.test_only!
+      CommercialCheckoutUi.fixture.checkout(session, @form.email)
+    end
+  end
+end
+
+raise "Rails test only" unless Rails.env.test?
+CommercialCheckoutsController.prepend(CommercialCheckoutUi::Renderer)
