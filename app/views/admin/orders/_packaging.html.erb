@@ -1,5 +1,5 @@
-<% packaging = order_packaging(items) %>
-<% preparation = Delivery::SendcloudParcelPreparation.new.call(selection: packaging) %>
+<% packaging = @packaging || order_packaging(items) %>
+<% preparation = @parcel_preparation || Delivery::SendcloudParcelPreparation.new.call(selection: packaging) %>
 <% profile = packaging["profile"] %>
 <section class="border p-3 mb-3" aria-labelledby="parcel-preparation-title">
   <h2 id="parcel-preparation-title">Préparation du colis</h2>
@@ -12,7 +12,11 @@
     <% end %>
     <% if packaging["parcel_weight_grams"] %>
       <dt>Poids d’expédition proposé</dt>
-      <dd><%= preparation.fetch("suggested_weight_grams") %> g (<%= preparation.fetch("weight_basis") == "rounded_estimate" ? "estimation prudente" : "référence constatée ou estimation supérieure" %>)</dd>
+      <dd><%= preparation.fetch("suggested_weight_grams") %> g (<%= packaging["observed_reference_weight_grams"] ? "référence constatée ou estimation supérieure" : "estimation prudente" %>)</dd>
+      <% if @parcel_prepared %>
+        <dt>Poids retenu pour la préparation</dt>
+        <dd><%= preparation.fetch("weight_grams") %> g</dd>
+      <% end %>
       <dt>Poids d’expédition estimé</dt>
       <dd><%= packaging.fetch("parcel_weight_grams") %> g (produits conditionnés + tare)</dd>
     <% else %>
@@ -27,7 +31,22 @@
   <% if packaging.fetch("manual_preparation_required") %>
     <p class="alert alert-warning"><%= packaging_manual_message(packaging) %></p>
   <% end %>
-  <p>Le poids proposé est utilisé par défaut pour la préparation. Il pourra être corrigé en grammes lors de la future création d’étiquette.</p>
+  <%= render "parcel_delivery_details", order: @order %>
+  <% if @parcel_preparation_error %>
+    <p class="alert alert-danger" role="alert"><%= @parcel_preparation_error %></p>
+  <% elsif @parcel_prepared %>
+    <p class="alert alert-success" role="status">Préparation actualisée pour cette page. Aucune étiquette créée.</p>
+  <% end %>
+  <% if preparation["suggested_weight_grams"] %>
+    <%= form_with url: prepare_parcel_admin_order_path(@order), method: :post, local: true, data: { turbo: false }, class: "row g-3 align-items-end mb-3" do %>
+      <div class="col-12 col-sm-6">
+        <%= label_tag :weight_grams, "Poids d’expédition (g)", class: "form-label" %>
+        <%= number_field_tag :weight_grams, @weight_grams_input || preparation.fetch("weight_grams"), min: packaging.fetch("parcel_weight_grams"), max: 9_999_999, step: 1, required: true, class: "form-control", aria: { describedby: "parcel-weight-help" } %>
+      </div>
+      <div class="col-12 col-sm-auto"><%= submit_tag "Actualiser la préparation", class: "btn btn-primary" %></div>
+      <p id="parcel-weight-help" class="form-text">Poids proposé par défaut, modifiable directement en grammes. Aucune pesée obligatoire. Cette correction n’est pas enregistrée sur la commande.</p>
+    <% end %>
+  <% end %>
   <p>Estimation fondée sur les poids actuels du catalogue. Le poids de l’essai de référence n’est pas une pesée de cette commande.</p>
-  <p class="text-muted mb-0">Information de préparation uniquement. L’admissibilité de l’emballage au transporteur, le service et la disponibilité du relais restent à vérifier.</p>
+  <p class="text-muted mb-0">Création d’étiquette non activée. L’admissibilité de l’emballage au transporteur, le service et la disponibilité du relais restent à vérifier avant tout achat.</p>
 </section>

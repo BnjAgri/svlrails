@@ -17,6 +17,19 @@ module Delivery
       @profiles = CommercialQuote.deep_freeze(CommercialQuote.canonical(profiles.deep_dup))
     end
 
+    # Server adapter: never accepts browser product or weight attributes.
+    def for_order_items(items)
+      lines = items.map do |item|
+        product = item.product
+        sku = item.product_sku.presence || product&.sku
+        same_reference = product && sku == product.sku
+        { "sku" => sku, "quantity" => item.quantity,
+          "net_weight_grams" => same_reference ? product.net_weight_grams : nil,
+          "shipping_weight_grams" => same_reference ? product.shipping_weight_grams : nil }
+      end
+      call(lines: lines)
+    end
+
     # lines: string-keyed hashes with sku, quantity, net_weight_grams and
     # shipping_weight_grams, read from reliable Product data by the server.
     # shipping_weight_grams includes the retail container, excluding this mailer.

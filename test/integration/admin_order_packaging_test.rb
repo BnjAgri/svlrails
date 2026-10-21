@@ -23,11 +23,12 @@ class AdminOrderPackagingTest < ActionDispatch::IntegrationTest
       assert_select "dd", text: "610 g (produits conditionnés + tare)"
       assert_select "dd", text: "620 g (référence constatée ou estimation supérieure)"
       assert_select "dd", text: "620 g — Deux pots de 250 g (composition identique)"
-      assert_select ".alert-warning", count: 0
+      assert_select ".alert-warning", text: /Capacité à vérifier/, count: 0
       assert_select "p", text: /n’est pas une pesée de cette commande/
-      assert_select "p", text: /poids proposé est utilisé par défaut.*corrigé en grammes/
+      assert_select "p", text: /Poids proposé par défaut, modifiable directement en grammes/
       assert_select "p", text: /Peser le colis fermé/, count: 0
-      assert_select "form, button, input, select", count: 0
+      assert_select "form[action=?]", prepare_parcel_admin_order_path(@order), count: 1
+      assert_select "input[name=weight_grams][value='620']"
     end
   end
 
@@ -41,7 +42,7 @@ class AdminOrderPackagingTest < ActionDispatch::IntegrationTest
       assert_select "dd", text: "350 × 260 × 100 mm"
       assert_select "dd", text: "700 g (produits conditionnés + tare)"
       assert_select "dd", text: "700 g — Six sachets souples, références non précisées"
-      assert_select ".alert-warning", count: 0
+      assert_select ".alert-warning", text: /Capacité à vérifier/, count: 0
     end
   end
 
@@ -54,7 +55,7 @@ class AdminOrderPackagingTest < ActionDispatch::IntegrationTest
       assert_select "dd", text: "1045 g (produits conditionnés + tare)"
       assert_select "dd", text: "1350 g (référence constatée ou estimation supérieure)"
       assert_select "dd", text: "1350 g — Trois pots de 250 g (composition identique)"
-      assert_select ".alert-warning", count: 0
+      assert_select ".alert-warning", text: /Capacité à vérifier/, count: 0
     end
   end
 
@@ -66,7 +67,7 @@ class AdminOrderPackagingTest < ActionDispatch::IntegrationTest
       assert_select "dd", text: "Carton M"
       assert_select "dd", text: "555 g (produits conditionnés + tare)"
       assert_select "dd", text: "600 g (estimation prudente)"
-      assert_select ".alert-warning", text: /Vérification manuelle nécessaire.*composition n’est pas validée/
+      assert_select ".alert-warning", text: /Capacité à vérifier.*poids peut être préparé sans validation individuelle/
       assert_select "dd", text: /composition identique/, count: 0
     end
   end
@@ -79,7 +80,7 @@ class AdminOrderPackagingTest < ActionDispatch::IntegrationTest
       show_preparation
       within_preparation do
         assert_select "dd", text: name
-        assert_select ".alert-warning", text: /Vérification manuelle nécessaire/
+        assert_select ".alert-warning", text: /Capacité à vérifier/
       end
     end
   end

@@ -7,8 +7,21 @@ module Admin
     end
 
     def show
-      @order = Order.find(params[:id])
-      @items = @order.order_items.includes(:product).order(:id)
+      load_order
+    end
+
+    # Local calculation only: no shipment API, persistence or status transition.
+    def prepare_parcel
+      response.headers["Cache-Control"] = "no-store"
+      load_order
+      @packaging = Delivery::PackagingSelector.load.for_order_items(@items)
+      @weight_grams_input = params[:weight_grams] if params[:weight_grams].is_a?(String)
+      @parcel_preparation = Delivery::SendcloudParcelPreparation.new.call(selection: @packaging, weight_grams: params[:weight_grams])
+      @parcel_prepared = true
+      render :show
+    rescue Delivery::Preparation::Error => error
+      @parcel_preparation_error = error.message
+      render :show, status: :unprocessable_entity
     end
 
     def mark_sent
@@ -24,6 +37,11 @@ module Admin
     end
 
     private
+
+    def load_order
+      @order = Order.find(params[:id])
+      @items = @order.order_items.includes(:product).order(:id)
+    end
 
     def transition_order(action, notice)
       @order = Order.find(params[:id])

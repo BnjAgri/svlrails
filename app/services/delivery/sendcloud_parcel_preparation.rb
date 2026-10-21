@@ -4,7 +4,7 @@ module Delivery
     # Operational caution, not a carrier tariff: round estimates UP to 50 g.
     ESTIMATE_STEP_GRAMS = 50
 
-    # weight_grams is reserved for the future authenticated admin label action.
+    # weight_grams comes from the authenticated admin preparation action.
     # Omission uses the proposed weight; no individual weighing proof is required.
     def call(selection:, weight_grams: nil, weight_bands: [], bands_reference: nil)
       estimate = selection.fetch("parcel_weight_grams")

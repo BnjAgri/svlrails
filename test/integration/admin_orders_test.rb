@@ -127,9 +127,13 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
 
   test "admin order routes allow only reads and explicit transitions" do
     routes = Rails.application.routes.routes.select { |route| route.defaults[:controller] == "admin/orders" }
-    assert_equal %w[cancel index mark_done mark_sent show], routes.map { |route| route.defaults[:action] }.sort
+    assert_equal %w[cancel index mark_done mark_sent prepare_parcel show], routes.map { |route| route.defaults[:action] }.sort
     routes.each do |route|
-      expected_verb = %w[index show].include?(route.defaults[:action]) ? "GET" : "PATCH"
+      expected_verb = if route.defaults[:action] == "prepare_parcel"
+        "POST"
+      else
+        %w[index show].include?(route.defaults[:action]) ? "GET" : "PATCH"
+      end
       assert_equal expected_verb, route.verb
     end
     [ :post, :patch, :put, :delete ].each do |method|
