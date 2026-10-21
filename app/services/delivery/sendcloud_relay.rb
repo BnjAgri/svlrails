@@ -5,6 +5,8 @@ module Delivery
   class SendcloudRelay
     CARRIER = "mondial_relay"
     MAX_CHOICES = 5
+    CONTRACT_PAGE_SIZE = 100
+    MAX_CONTRACT_PAGES = 3
 
     class UnverifiedHome
       def verify(**)
@@ -40,9 +42,10 @@ module Delivery
       invalid! unless points.is_a?(Array) && points.size <= MAX_CHOICES && points.all? { |point| point.is_a?(Hash) }
       references = points.map { |point| reference!(point.fetch("id")) }
       invalid! unless references.uniq.size == references.size
+      contracts = {} # Shared only for this search, never between confirmations.
       points.filter_map do |point|
         begin
-          normalize(point, address)
+          normalize(point, address, contracts: contracts)
         rescue Preparation::Error => error
           raise unless %i[service_unavailable not_found destination_not_allowed].include?(error.code)
           nil
@@ -117,13 +120,64 @@ module Delivery
         return false unless contract["contract_status"] == "present"
 
         # Shipping Options v3 only describes an ID/carrier, not the contract type.
-        # Read that exact contract; never infer broker status from a non-null ID.
+        # The individual broker endpoint can return 404. Use the authenticated
+        # complete list, matching the exact option ID without any fallback.
         id = contract.fetch("contract_id")
-        details = contracts[id] ||= data!(@shipping.get("contracts/#{id}"))
-        details["id"].is_a?(Integer) && details["id"] == option.dig("contract", "id") && details["type"] == "broker" &&
+        raise contracts[:error] if contracts[:error]
+        listing = contracts[:listing] ||= contract_list!
+        matches = listing.select { |entry| entry["id"] == option.dig("contract", "id") }
+        return false unless matches.one?
+        details = contracts[id] = matches.sole
+        details["type"] == "broker" &&
           details.dig("carrier", "code") == CARRIER && details["country_code"] == "FR" &&
           %w[active validating].include?(details["state"])
       end
+    rescue Preparation::Error => error
+      contracts[:error] = error # A failed list is not retried for each relay.
+      raise
+    end
+
+    def contract_list!
+      entries, cursors = [], []
+      cursor = nil
+      MAX_CONTRACT_PAGES.times do
+        link = nil
+        params = { page_size: CONTRACT_PAGE_SIZE }
+        params[:cursor] = cursor if cursor
+        response = @shipping.get("contracts", params) { |header| link = header }
+        invalid! unless response.is_a?(Hash) && response["data"].is_a?(Array) && response["data"].size <= CONTRACT_PAGE_SIZE &&
+          response["data"].all? { |entry| entry.is_a?(Hash) && entry["id"].is_a?(Integer) && entry["id"].positive? }
+        entries.concat(response["data"])
+        invalid! unless entries.pluck("id").uniq.size == entries.size
+        cursor = next_contract_cursor!(link)
+        return entries unless cursor
+        invalid! if response["data"].empty? || cursors.include?(cursor)
+        cursors << cursor
+      end
+      invalid! # No proof from a truncated list, even if the ID was already found.
+    end
+
+    def next_contract_cursor!(link)
+      return nil if link.nil?
+      invalid! unless link.is_a?(String) && link.bytesize <= 4096 && !link.match?(/[[:cntrl:]]/)
+      links = link.split(",", -1).map do |part|
+        match = /\A\s*<([^<>]+)>\s*;\s*rel="(next|prev)"\s*\z/.match(part)
+        invalid! unless match
+        uri = URI.parse(match[1])
+        invalid! unless uri.scheme == "https" && uri.host == "panel.sendcloud.sc" && uri.port == 443 &&
+          uri.userinfo.nil? && uri.fragment.nil? && %w[/api/v3/contracts /api/v3/contracts/].include?(uri.path)
+        pairs = URI.decode_www_form(uri.query.to_s)
+        query = pairs.to_h
+        cursor = query["cursor"]
+        invalid! unless query.size == pairs.size && (query.keys - %w[cursor page_size]).empty? &&
+          (!query.key?("page_size") || query["page_size"] == CONTRACT_PAGE_SIZE.to_s) &&
+          cursor.present? && cursor.bytesize <= 1024 && !cursor.match?(/[[:cntrl:]]/)
+        [ match[2], cursor ]
+      end
+      invalid! unless links.any? && links.size <= 2 && links.map(&:first).uniq.size == links.size
+      links.to_h["next"] # Rebuild the fixed endpoint; never follow an arbitrary URL.
+    rescue URI::InvalidURIError, ArgumentError
+      invalid!
     end
 
     def validate_configuration!
@@ -133,7 +187,7 @@ module Delivery
       end
     end
 
-    def normalize(point, address)
+    def normalize(point, address, contracts: {})
       id = reference!(point.fetch("id"))
       carrier = point.fetch("carrier")
       destination = point.fetch("address")
@@ -157,7 +211,7 @@ module Delivery
       available = data!(@points.post("service-points/#{id}/check-availability"))["is_available"]
       invalid! unless [ true, false ].include?(available)
       unavailable! unless available
-      contract = validate_option!(id, canonical)
+      contract = validate_option!(id, canonical, contracts: contracts)
       { "country_code" => "FR", "department_code" => canonical.fetch("department_code"), "reference" => id,
         "name" => point["name"], "street" => canonical.fetch("street"), "postcode" => canonical.fetch("postcode"), "city" => canonical.fetch("city"),
         "kind" => kind, "service_code" => @configuration.shipping_option_code,
@@ -173,7 +227,7 @@ module Delivery
       raise Preparation::Error.new("Cette destination n’est pas encore desservie par notre boutique.", code: :destination_not_allowed)
     end
 
-    def validate_option!(point_id, address)
+    def validate_option!(point_id, address, contracts:)
       response = @shipping.post("shipping-options", {
         "from_address" => @configuration.sender_address,
         "to_address" => { "country_code" => "FR", "postal_code" => address.fetch("postcode"), "city" => address.fetch("city"), "address_line_1" => address.fetch("street") },
@@ -182,7 +236,6 @@ module Delivery
         "shipping_option_code" => @configuration.shipping_option_code, "calculate_quotes" => false
       }.tap { |body| body["contract_id"] = @configuration.contract_id.to_i if @configuration.contract_mode == "direct" })
       invalid! unless response.is_a?(Hash) && response["data"].is_a?(Array) && response["data"].size <= 100 && response["data"].all? { |option| option.is_a?(Hash) }
-      contracts = {} # Request-local reads only; no registry or synchronization.
       matching = response["data"].select { |option| option["code"] == @configuration.shipping_option_code &&
         option.dig("carrier", "code") == CARRIER && matching_contract?(option, contracts: contracts) }
       unavailable! unless matching.one? && matching.sole.dig("requirements", "is_service_point_required") == true

@@ -22,8 +22,9 @@ module Delivery
       "#<Delivery::HttpJson service=#{@service}>"
     end
 
-    def get(path, params = {})
-      request_json(:get, path, params)
+    # Optional block exposes only the Link header, for bounded list pagination.
+    def get(path, params = {}, &block)
+      request_json(:get, path, params, &block)
     end
 
     def post(path, body = {})
@@ -41,7 +42,7 @@ module Delivery
         method == :get ? path.match?(/\Aservice-points(?:\/[A-Za-z0-9][A-Za-z0-9_.-]{0,79})?\z/) :
           path.match?(/\Aservice-points\/[A-Za-z0-9][A-Za-z0-9_.-]{0,79}\/check-availability\z/)
       when :shipping
-        method == :get ? path.match?(/\Acontracts\/[1-9]\d{0,18}\z/) : path == "shipping-options"
+        method == :get ? path == "contracts" : path == "shipping-options"
       when :addresses then method == :get && path == "search"
       end
       fail!(:invalid_request, "La requête de livraison est invalide.") unless allowed
@@ -68,6 +69,7 @@ module Delivery
           validate_status!(response.code.to_i)
           fail!(:invalid_response, "Le service a renvoyé une réponse inexploitable.") unless response["content-type"].to_s.split(";").first == "application/json"
           fail!(:response_too_large, "La réponse du service de livraison est trop volumineuse.") if response["content-length"].to_i > MAX_BYTES
+          yield response["link"] if block_given?
           response.read_body do |chunk|
             body << chunk
             fail!(:response_too_large, "La réponse du service de livraison est trop volumineuse.") if body.bytesize > MAX_BYTES

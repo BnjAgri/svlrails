@@ -67,6 +67,7 @@ module SendcloudHttpFakes
       "contract" => { "id" => 123 }, "requirements" => { "is_service_point_required" => true },
       "weight" => { "min" => { "value" => "0.001", "unit" => "kg" }, "max" => { "value" => "1.001", "unit" => "kg" } } }
     @contract = { "id" => 123, "carrier" => { "code" => "mondial_relay" }, "country_code" => "FR", "type" => "direct", "state" => "active" }
+    @contracts = nil
     @handlers[[ "GET", "data.geopf.fr", "/geocodage/search" ]] = lambda do |request|
       query = URI.decode_www_form(request.uri.query).to_h.fetch("q")
       street = query.start_with?("2 ") ? "2 rue Fictive" : "1 rue Fictive"
@@ -76,7 +77,7 @@ module SendcloudHttpFakes
     @handlers[[ "GET", "panel.sendcloud.sc", "/api/v3/service-points/000042" ]] = ->(*) { Response.new("data" => @point) }
     @handlers[[ "POST", "panel.sendcloud.sc", "/api/v3/service-points/000042/check-availability" ]] = ->(*) { Response.new("data" => { "is_available" => true }) }
     @handlers[[ "POST", "panel.sendcloud.sc", "/api/v3/shipping-options" ]] = ->(*) { Response.new("data" => [ @option ]) }
-    @handlers[[ "GET", "panel.sendcloud.sc", "/api/v3/contracts/123" ]] = ->(*) { Response.new("data" => @contract) }
+    @handlers[[ "GET", "panel.sendcloud.sc", "/api/v3/contracts" ]] = ->(*) { Response.new("data" => @contracts || [ @contract ]) }
     @preparation = Delivery::Preparation.new(address_resolver: @provider, relay_provider: @provider,
       home_provider: Delivery::SendcloudRelay::UnverifiedHome.new)
   end

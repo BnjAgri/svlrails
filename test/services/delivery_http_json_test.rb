@@ -52,23 +52,33 @@ class DeliveryHttpJsonTest < ActiveSupport::TestCase
     Order.transaction do
       assert_delivery_error(:sql_transaction) { @points.get("service-points") }
       assert_delivery_error(:sql_transaction) { @points.post("service-points/000042/check-availability") }
-      assert_delivery_error(:sql_transaction) { @shipping.get("contracts/123") }
+      assert_delivery_error(:sql_transaction) { @shipping.get("contracts") }
     end
     assert_empty @requests
   end
 
   test "contract lookup permits only the exact read endpoint and keeps transport safeguards" do
-    %w[contracts contracts/0 contracts/-1 contracts/123/ contracts/123?x=1 contracts/../123 contracts/123/validate].each do |path|
+    %w[contracts/ contracts/123 contracts/0 contracts/-1 contracts/123/ contracts/123?x=1 contracts/../123 contracts/123/validate].each do |path|
       assert_delivery_error(:invalid_request) { @shipping.get(path) }
     end
     %w[contracts contracts/123].each do |path|
       assert_delivery_error(:invalid_request) { @shipping.post(path) }
     end
     assert_empty @requests
-    assert_equal @contract, @shipping.get("contracts/123").fetch("data")
+    assert_equal [ @contract ], @shipping.get("contracts").fetch("data")
     assert_equal @configuration.authorization, @requests.sole["Authorization"]
     assert_equal OpenSSL::SSL::VERIFY_PEER, @connections.sole.verify_mode
     assert_equal [ 3, 5, 3, 0 ], @connections.map { |http| [ http.open_timeout, http.read_timeout, http.write_timeout, http.max_retries ] }.sole
+  end
+
+  test "list GET exposes Link without changing JSON return values or exposing other headers" do
+    link = '<https://panel.sendcloud.sc/api/v3/contracts/?cursor=cD0xMjM%3D>; rel="next"'
+    @handlers[[ "GET", "panel.sendcloud.sc", "/api/v3/contracts" ]] = ->(*) { Response.new("data" => [ @contract ], headers: { "link" => link, "set-cookie" => @secret_key }) }
+    seen = []
+    response = @shipping.get("contracts", page_size: 100) { |header| seen << header }
+    assert_equal({ "data" => [ @contract ] }, response)
+    assert_equal [ link ], seen
+    assert_not_includes seen.to_json, @secret_key
   end
 
   test "environment credentials take precedence and are redacted on inspection" do
