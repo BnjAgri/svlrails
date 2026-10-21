@@ -29,6 +29,8 @@ module Delivery
     end
 
     def contract_configured?
+      # contract_id pins a personal contract only. In Sendcloud mode a non-null
+      # option contract is identified through the authenticated Contracts API.
       (contract_mode == "direct" && contract_id.match?(/\A[1-9]\d{0,6}\z/)) ||
         (contract_mode == "sendcloud" && contract_id.empty?)
     end

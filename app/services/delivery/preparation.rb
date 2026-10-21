@@ -166,6 +166,9 @@ module Delivery
         raise Error.new("Le service ne correspond pas à l’adresse de domicile vérifiée.", code: :service_unavailable)
       end
       choice["phone_required"] = raw["phone_required"]
+      # Preserve server-read broker identity/state in the signed choice. A changed
+      # broker (or a transition to/from a null contract) requires a new selection.
+      choice["sendcloud_contract"] = raw["sendcloud_contract"].deep_dup if raw["sendcloud_contract"].is_a?(Hash)
       validate_geography!(choice)
       choice
     end

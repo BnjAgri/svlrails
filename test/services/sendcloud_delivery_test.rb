@@ -209,7 +209,7 @@ class SendcloudDeliveryTest < ActiveSupport::TestCase
     end
   end
 
-  test "Sendcloud rates require an explicit null contract and permission for non direct contracts" do
+  test "Sendcloud rates refuse unidentified or personal contracts and require permission for non direct contracts" do
     configure_http_fakes(contract_mode: "sendcloud", contract_id: nil)
     base = @option.merge("contract" => nil, "functionalities" => { "direct_contract_only" => false })
     [ base.except("contract"), base.merge("contract" => { "id" => 123 }), base.merge("contract" => @secret_key),

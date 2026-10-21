@@ -40,7 +40,8 @@ module Delivery
       when :points
         method == :get ? path.match?(/\Aservice-points(?:\/[A-Za-z0-9][A-Za-z0-9_.-]{0,79})?\z/) :
           path.match?(/\Aservice-points\/[A-Za-z0-9][A-Za-z0-9_.-]{0,79}\/check-availability\z/)
-      when :shipping then method == :post && path == "shipping-options"
+      when :shipping
+        method == :get ? path.match?(/\Acontracts\/[1-9]\d{0,18}\z/) : path == "shipping-options"
       when :addresses then method == :get && path == "search"
       end
       fail!(:invalid_request, "La requête de livraison est invalide.") unless allowed

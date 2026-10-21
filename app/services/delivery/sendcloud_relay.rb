@@ -107,15 +107,22 @@ module Delivery
       { "contract_status" => status, "contract_id" => status == "present" ? contract["id"].to_s : nil }
     end
 
-    def matching_contract?(option)
+    def matching_contract?(option, contracts:)
       contract = contract_details(option)
       if @configuration.contract_mode == "direct"
         contract["contract_status"] == "present" && contract["contract_id"] == @configuration.contract_id
       else
-        # No implicit fallback from a pinned direct contract. The server must
-        # explicitly select Sendcloud rates and the method must permit them.
-        contract["contract_status"] == "null" && option["functionalities"].is_a?(Hash) &&
-          option["functionalities"]["direct_contract_only"] == false
+        return false unless option["functionalities"].is_a?(Hash) && option["functionalities"]["direct_contract_only"] == false
+        return true if contract["contract_status"] == "null"
+        return false unless contract["contract_status"] == "present"
+
+        # Shipping Options v3 only describes an ID/carrier, not the contract type.
+        # Read that exact contract; never infer broker status from a non-null ID.
+        id = contract.fetch("contract_id")
+        details = contracts[id] ||= data!(@shipping.get("contracts/#{id}"))
+        details["id"].is_a?(Integer) && details["id"] == option.dig("contract", "id") && details["type"] == "broker" &&
+          details.dig("carrier", "code") == CARRIER && details["country_code"] == "FR" &&
+          %w[active validating].include?(details["state"])
       end
     end
 
@@ -150,13 +157,16 @@ module Delivery
       available = data!(@points.post("service-points/#{id}/check-availability"))["is_available"]
       invalid! unless [ true, false ].include?(available)
       unavailable! unless available
-      validate_option!(id, canonical)
+      contract = validate_option!(id, canonical)
       { "country_code" => "FR", "department_code" => canonical.fetch("department_code"), "reference" => id,
         "name" => point["name"], "street" => canonical.fetch("street"), "postcode" => canonical.fetch("postcode"), "city" => canonical.fetch("city"),
         "kind" => kind, "service_code" => @configuration.shipping_option_code,
         "contract_reference" => @configuration.profile_reference,
         "source" => "sendcloud-service-points-v3", "destination_reference" => address.fetch("reference"),
-        "verified" => true, "simulated" => false, "available" => true, "contract_validated" => true, "phone_required" => true }
+        "verified" => true, "simulated" => false, "available" => true, "contract_validated" => true, "phone_required" => true }.tap do |choice|
+          # Qualification for this preview is not permission to purchase a label.
+          choice["sendcloud_contract"] = contract if contract
+        end
     rescue KeyError, TypeError, ArgumentError
       invalid!
     rescue CommercialPolicy::DestinationNotAllowed
@@ -172,8 +182,9 @@ module Delivery
         "shipping_option_code" => @configuration.shipping_option_code, "calculate_quotes" => false
       }.tap { |body| body["contract_id"] = @configuration.contract_id.to_i if @configuration.contract_mode == "direct" })
       invalid! unless response.is_a?(Hash) && response["data"].is_a?(Array) && response["data"].size <= 100 && response["data"].all? { |option| option.is_a?(Hash) }
+      contracts = {} # Request-local reads only; no registry or synchronization.
       matching = response["data"].select { |option| option["code"] == @configuration.shipping_option_code &&
-        option.dig("carrier", "code") == CARRIER && matching_contract?(option) }
+        option.dig("carrier", "code") == CARRIER && matching_contract?(option, contracts: contracts) }
       unavailable! unless matching.one? && matching.sole.dig("requirements", "is_service_point_required") == true
       weight = BigDecimal(@configuration.weight_grams)
       bounds = %w[min max].map do |bound|
@@ -182,6 +193,8 @@ module Delivery
         BigDecimal(value["value"]) * (value["unit"] == "kg" ? 1000 : 1)
       end
       unavailable! unless bounds.first <= weight && weight < bounds.last
+      details = contracts[contract_details(matching.sole)["contract_id"]]
+      details&.slice("id", "type", "state", "country_code")&.merge("carrier_code" => CARRIER)
     end
 
     def data!(response)
