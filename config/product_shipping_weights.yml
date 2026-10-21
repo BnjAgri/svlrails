@@ -1,0 +1,14 @@
+# Owner-confirmed conditioned unit weights, 21P-B, 2026-10-21.
+# Excludes the additional mailer/carton. Nets are checks, never updates.
+SVL-PAIL-S100:
+  net_weight_grams: 100
+  shipping_weight_grams: 110
+SVL-COMP-100:
+  net_weight_grams: 100
+  shipping_weight_grams: 110
+SVL-SPIRATHLON-110:
+  net_weight_grams: 110
+  shipping_weight_grams: 120
+SVL-PAIL-P250:
+  net_weight_grams: 250
+  shipping_weight_grams: 300

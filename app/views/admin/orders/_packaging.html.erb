@@ -1,0 +1,33 @@
+<% packaging = order_packaging(items) %>
+<% preparation = Delivery::SendcloudParcelPreparation.new.call(selection: packaging) %>
+<% profile = packaging["profile"] %>
+<section class="border p-3 mb-3" aria-labelledby="parcel-preparation-title">
+  <h2 id="parcel-preparation-title">Préparation du colis</h2>
+  <dl>
+    <dt>Conditionnement conseillé</dt>
+    <dd><%= profile&.fetch("name", nil) || "À déterminer manuellement" %></dd>
+    <% if profile && profile["exterior_dimensions_mm"] %>
+      <dt>Dimensions extérieures mesurées</dt>
+      <dd><%= profile.fetch("exterior_dimensions_mm").join(" × ") %> mm</dd>
+    <% end %>
+    <% if packaging["parcel_weight_grams"] %>
+      <dt>Poids d’expédition proposé</dt>
+      <dd><%= preparation.fetch("suggested_weight_grams") %> g (<%= preparation.fetch("weight_basis") == "rounded_estimate" ? "estimation prudente" : "référence constatée ou estimation supérieure" %>)</dd>
+      <dt>Poids d’expédition estimé</dt>
+      <dd><%= packaging.fetch("parcel_weight_grams") %> g (produits conditionnés + tare)</dd>
+    <% else %>
+      <dt>Poids d’expédition</dt>
+      <dd>Indisponible : poids des produits à compléter ou vérifier.</dd>
+    <% end %>
+    <% if profile && profile["reference_trial"] %>
+      <dt>Poids constaté sur l’essai de référence</dt>
+      <dd><%= profile.dig("reference_trial", "observed_weight_grams") %> g — <%= profile.dig("reference_trial", "description") %><%= " (composition identique)" if packaging["observed_reference_weight_grams"] %></dd>
+    <% end %>
+  </dl>
+  <% if packaging.fetch("manual_preparation_required") %>
+    <p class="alert alert-warning"><%= packaging_manual_message(packaging) %></p>
+  <% end %>
+  <p>Le poids proposé est utilisé par défaut pour la préparation. Il pourra être corrigé en grammes lors de la future création d’étiquette.</p>
+  <p>Estimation fondée sur les poids actuels du catalogue. Le poids de l’essai de référence n’est pas une pesée de cette commande.</p>
+  <p class="text-muted mb-0">Information de préparation uniquement. L’admissibilité de l’emballage au transporteur, le service et la disponibilité du relais restent à vérifier.</p>
+</section>

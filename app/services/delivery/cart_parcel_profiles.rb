@@ -24,6 +24,12 @@ module Delivery
       @profiles = profiles.dup.freeze
     end
 
+    # Preparation only: does not populate the operational registry or certify a
+    # carrier service. Callers supply product weights reread on the server.
+    def packaging_for_lines(lines, selector: PackagingSelector.load)
+      selector.call(lines: lines)
+    end
+
     def for_lines!(lines)
       contents = lines.to_h { |line| [ line.fetch("sku"), line.fetch("quantity") ] }
       matches = @profiles.select { |profile| profile.instance_of?(Profile) && profile.snapshot.fetch("contents") == contents }

@@ -37,6 +37,8 @@
   </table>
 </div>
 
+<%= render "packaging", items: @items %>
+
 <h2>Totals</h2>
 <dl>
   <dt>Subtotal</dt><dd><%= cart_price(@order.subtotal_cents) %> EUR</dd>
