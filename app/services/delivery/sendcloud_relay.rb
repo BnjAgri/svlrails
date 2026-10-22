@@ -55,7 +55,7 @@ module Delivery
       invalid!
     end
 
-    def verify(address:, country_code:, reference:)
+    def verify(address:, country_code:, reference:, printable: false)
       validate_configuration!
       unavailable! unless country_code == "FR" && address["country_code"] == "FR"
       reference = reference!(reference)
@@ -66,7 +66,7 @@ module Delivery
         carrier_service_point_id: [ carrier_reference ], limit: MAX_CHOICES)).fetch("results")
       invalid! unless scope.is_a?(Array) && scope.size <= MAX_CHOICES && scope.all? { |entry| entry.is_a?(Hash) }
       unavailable! unless scope.any? { |entry| reference!(entry.fetch("id")) == reference && entry.dig("carrier", "code") == CARRIER }
-      normalize(point, address)
+      normalize(point, address, printable: printable)
     rescue KeyError, TypeError
       invalid!
     end
@@ -187,7 +187,7 @@ module Delivery
       end
     end
 
-    def normalize(point, address, contracts: {})
+    def normalize(point, address, contracts: {}, printable: false)
       id = reference!(point.fetch("id"))
       carrier = point.fetch("carrier")
       destination = point.fetch("address")
@@ -211,7 +211,7 @@ module Delivery
       available = data!(@points.post("service-points/#{id}/check-availability"))["is_available"]
       invalid! unless [ true, false ].include?(available)
       unavailable! unless available
-      contract = validate_option!(id, canonical, contracts: contracts)
+      contract = validate_option!(id, canonical, contracts: contracts, printable: printable, kind: kind)
       { "country_code" => "FR", "department_code" => canonical.fetch("department_code"), "reference" => id,
         "name" => point["name"], "street" => canonical.fetch("street"), "postcode" => canonical.fetch("postcode"), "city" => canonical.fetch("city"),
         "kind" => kind, "service_code" => @configuration.shipping_option_code,
@@ -227,7 +227,7 @@ module Delivery
       raise Preparation::Error.new("Cette destination n’est pas encore desservie par notre boutique.", code: :destination_not_allowed)
     end
 
-    def validate_option!(point_id, address, contracts:)
+    def validate_option!(point_id, address, contracts:, printable: false, kind: nil)
       response = @shipping.post("shipping-options", {
         "from_address" => @configuration.sender_address,
         "to_address" => { "country_code" => "FR", "postal_code" => address.fetch("postcode"), "city" => address.fetch("city"), "address_line_1" => address.fetch("street") },
@@ -239,6 +239,7 @@ module Delivery
       matching = response["data"].select { |option| option["code"] == @configuration.shipping_option_code &&
         option.dig("carrier", "code") == CARRIER && matching_contract?(option, contracts: contracts) }
       unavailable! unless matching.one? && matching.sole.dig("requirements", "is_service_point_required") == true
+      validate_printable!(matching.sole, kind) if printable
       weight = BigDecimal(@configuration.weight_grams)
       bounds = %w[min max].map do |bound|
         value = matching.sole.fetch("weight").fetch(bound)
@@ -248,6 +249,28 @@ module Delivery
       unavailable! unless bounds.first <= weight && weight < bounds.last
       details = contracts[contract_details(matching.sole)["contract_id"]]
       details&.slice("id", "type", "state", "country_code")&.merge("carrier_code" => CARRIER)
+    end
+
+    # Extra purchase checks; preview compatibility alone never permits an announcement.
+    def validate_printable!(option, kind)
+      functions = option.fetch("functionalities")
+      unavailable! unless functions["labelless"] == false &&
+        functions["last_mile"] == (kind == "locker" ? "locker" : "service_point")
+      fields = option.fetch("requirements").fetch("fields")
+      unavailable! unless fields.is_a?(Array) && (fields - %w[to_email to_telephone]).empty?
+      dimensions = option.fetch("max_dimensions")
+      invalid! unless dimensions["unit"] == "cm"
+      limits = %w[length width height].map do |axis|
+        value = dimensions.fetch(axis)
+        invalid! unless value.is_a?(String) && value.match?(/\A\d+(?:\.\d+)?\z/)
+        BigDecimal(value)
+      end
+      actual = %w[length width height].map { |axis| BigDecimal(@configuration.parcel.fetch("dimensions").fetch(axis)) }.sort.reverse
+      # Zero limits are incomplete, never proof of unlimited capacity.
+      unless limits.all?(&:positive?)
+        raise Preparation::Error.new("Les limites dimensionnelles du service sont incomplètes. Vérifiez leur compatibilité avec l’emballage avant création.", code: :manual_dimensions)
+      end
+      unavailable! unless actual.zip(limits.sort.reverse).all? { |value, max| value <= max }
     end
 
     def data!(response)

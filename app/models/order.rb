@@ -5,6 +5,7 @@ class Order < ApplicationRecord
   has_many :order_items, dependent: :destroy
   has_many :products, through: :order_items
   has_many :stripe_payment_incidents, dependent: :restrict_with_exception
+  has_one :sendcloud_shipment, dependent: :restrict_with_exception
   has_one :checkout_attempt, dependent: :restrict_with_exception
   has_one :promotion_reservation, dependent: :restrict_with_exception
   has_many :stripe_checkout_attempts, dependent: :restrict_with_exception

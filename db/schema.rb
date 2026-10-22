@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_19_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_22_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -196,6 +196,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_19_150000) do
     t.check_constraint "jsonb_typeof(promotion_snapshot) = 'object'::text AND promotion_snapshot <> '{}'::jsonb", name: "promotion_reservations_snapshot_object"
     t.check_constraint "released_at IS NULL AND release_proof IS NULL OR released_at IS NOT NULL AND release_proof IS NOT NULL AND jsonb_typeof(release_proof) = 'object'::text AND release_proof <> '{}'::jsonb", name: "promotion_reservations_release_proof"
     t.check_constraint "status::text = 'held'::text AND confirmed_at IS NULL AND released_at IS NULL AND reviewed_at IS NULL AND reason IS NULL OR status::text = 'confirmed'::text AND confirmed_at IS NOT NULL AND released_at IS NULL OR status::text = 'released'::text AND confirmed_at IS NULL AND released_at IS NOT NULL AND reason IS NOT NULL AND btrim(reason) <> ''::text OR status::text = 'review'::text AND confirmed_at IS NULL AND reviewed_at IS NOT NULL AND reason IS NOT NULL AND btrim(reason) <> ''::text", name: "promotion_reservations_state"
+  end
+
+  create_table "sendcloud_shipments", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "external_reference", null: false
+    t.bigint "order_id", null: false
+    t.bigint "parcel_id"
+    t.jsonb "request_payload", null: false
+    t.string "shipment_id"
+    t.string "status", default: "uncertain", null: false
+    t.datetime "updated_at", null: false
+    t.index ["external_reference"], name: "index_sendcloud_shipments_on_external_reference", unique: true
+    t.index ["order_id"], name: "index_sendcloud_shipments_on_order_id", unique: true
+    t.index ["shipment_id"], name: "index_sendcloud_shipments_on_shipment_id", unique: true
+    t.check_constraint "status::text = 'uncertain'::text AND shipment_id IS NULL AND parcel_id IS NULL OR status::text = 'ready'::text AND shipment_id IS NOT NULL AND parcel_id IS NOT NULL AND parcel_id > 0", name: "sendcloud_shipments_result"
   end
 
   create_table "solid_queue_blocked_executions", force: :cascade do |t|
@@ -432,6 +447,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_19_150000) do
   add_foreign_key "promotion_reservations", "orders"
   add_foreign_key "promotion_reservations", "promotion_code_redemptions"
   add_foreign_key "promotion_reservations", "promotion_codes"
+  add_foreign_key "sendcloud_shipments", "orders"
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_failed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
