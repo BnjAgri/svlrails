@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_22_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_22_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -73,6 +73,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_22_100000) do
     t.string "pricing_policy_version"
     t.jsonb "promotion_snapshot"
     t.string "quote_digest", limit: 64
+    t.bigint "sendcloud_integration_id"
+    t.bigint "sendcloud_order_id"
     t.datetime "sent_at"
     t.string "shipping_address"
     t.integer "shipping_cents", default: 0, null: false
@@ -90,10 +92,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_22_100000) do
     t.integer "total_cents", default: 0, null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id"
+    t.index ["sendcloud_order_id"], name: "index_orders_on_sendcloud_order_id", unique: true
     t.index ["status"], name: "index_orders_on_status"
     t.index ["stripe_checkout_session_id"], name: "index_orders_on_stripe_checkout_session_id"
     t.index ["stripe_payment_intent_id"], name: "index_orders_on_stripe_payment_intent_id"
     t.index ["user_id"], name: "index_orders_on_user_id"
+    t.check_constraint "(sendcloud_integration_id IS NULL OR sendcloud_integration_id > 0) AND (sendcloud_order_id IS NULL OR sendcloud_order_id > 0 AND sendcloud_integration_id IS NOT NULL)", name: "orders_sendcloud_reference"
     t.check_constraint "commercial_version IS NULL OR btrim(commercial_version::text) <> ''::text AND pricing_policy_version IS NOT NULL AND btrim(pricing_policy_version::text) <> ''::text AND currency IS NOT NULL AND currency::text = 'EUR'::text AND quote_digest IS NOT NULL AND quote_digest::text ~ '^[a-f0-9]{64}$'::text AND fiscal_snapshot IS NOT NULL AND jsonb_typeof(fiscal_snapshot) = 'object'::text AND delivery_snapshot IS NOT NULL AND jsonb_typeof(delivery_snapshot) = 'object'::text AND tax_breakdown IS NOT NULL AND jsonb_typeof(tax_breakdown) = 'array'::text AND (promotion_snapshot IS NULL OR jsonb_typeof(promotion_snapshot) = 'object'::text) AND subtotal_cents >= 0 AND discount_cents >= 0 AND shipping_cents >= 0 AND discount_cents <= subtotal_cents AND total_cents::bigint = (subtotal_cents::bigint - discount_cents + shipping_cents)", name: "orders_commercial_snapshot"
   end
 

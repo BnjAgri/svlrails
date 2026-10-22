@@ -24,6 +24,27 @@ module Admin
       render :show, status: :unprocessable_entity
     end
 
+    def transmit_to_sendcloud
+      private_sendcloud_response
+      load_order
+      sendcloud_service.import!(order: @order, administrator: current_user, weight_grams: params[:weight_grams])
+      redirect_to admin_order_path(@order), status: :see_other, notice: "Commande transmise à Sendcloud. Préparez et imprimez l’étiquette dans Sendcloud."
+    rescue Delivery::Preparation::Error => error
+      @sendcloud_error = error.message
+      @weight_grams_input = params[:weight_grams] if params[:weight_grams].is_a?(String)
+      render :show, status: :unprocessable_entity
+    end
+
+    def refresh_sendcloud_status
+      private_sendcloud_response
+      load_order
+      @sendcloud_status = sendcloud_service.status(order: @order, administrator: current_user)
+      render :show
+    rescue Delivery::Preparation::Error
+      @sendcloud_status = { label: "Suivi indisponible", checked_at: Time.current }
+      render :show
+    end
+
     def create_label
       authorize_label_test!
       load_order
@@ -63,6 +84,16 @@ module Admin
     end
 
     private
+
+    def private_sendcloud_response
+      response.headers["Cache-Control"] = "no-store"
+      response.headers["X-Robots-Tag"] = "noindex, nofollow"
+      response.headers["Referrer-Policy"] = "no-referrer"
+    end
+
+    def sendcloud_service
+      Delivery::SendcloudOrders.build
+    end
 
     def authorize_label_test!
       response.headers["Cache-Control"] = "no-store"

@@ -16,7 +16,8 @@ class AdminSendcloudLabelsTest < ActionDispatch::IntegrationTest
   test "ordinary admin UI and routes remain closed even in Rails test" do
     no_label_network do
       get admin_order_path(@order)
-      assert_select "button[disabled]", text: "Création d’étiquette non activée"
+      assert_select "input[name=confirm_label]", count: 0
+      assert_select "button", text: "Créer l’étiquette simulée", count: 0
       post create_label_admin_order_path(@order), params: { confirm_label: "1", weight_grams: "650" }
       assert_response :forbidden
       get label_admin_order_path(@order, paper_size: "A4")

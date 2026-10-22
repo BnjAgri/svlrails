@@ -49,8 +49,9 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
         assert_equal value, elements.first.next_element.text.strip
       end
     end
-    assert_select "form", count: 0
-    assert_select "input, textarea, select", count: 0
+    assert_select "form[action=?]", transmit_to_sendcloud_admin_order_path(@order), count: 1
+    assert_select "form:not([action='#{transmit_to_sendcloud_admin_order_path(@order)}'])", count: 0
+    assert_select "input:not([type=hidden]), textarea, select", count: 0
   end
 
   test "non-admin cannot access either order page" do
@@ -127,9 +128,9 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
 
   test "admin order routes allow only reads and explicit transitions" do
     routes = Rails.application.routes.routes.select { |route| route.defaults[:controller] == "admin/orders" }
-    assert_equal %w[cancel create_label index label mark_done mark_sent prepare_parcel show], routes.map { |route| route.defaults[:action] }.sort
+    assert_equal %w[cancel create_label index label mark_done mark_sent prepare_parcel refresh_sendcloud_status show transmit_to_sendcloud], routes.map { |route| route.defaults[:action] }.sort
     routes.each do |route|
-      expected_verb = if %w[prepare_parcel create_label].include?(route.defaults[:action])
+      expected_verb = if %w[prepare_parcel create_label transmit_to_sendcloud refresh_sendcloud_status].include?(route.defaults[:action])
         "POST"
       else
         %w[index show label].include?(route.defaults[:action]) ? "GET" : "PATCH"
