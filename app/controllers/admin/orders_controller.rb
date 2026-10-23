@@ -24,30 +24,25 @@ module Admin
       render :show, status: :unprocessable_entity
     end
 
-    def create_label
-      authorize_label_test!
+    def transmit_to_sendcloud
+      private_sendcloud_response
       load_order
-      label_service.create!(order: @order, administrator: current_user,
-        confirmation: params[:confirm_label], weight_grams: params[:weight_grams])
-      redirect_to admin_order_path(@order), status: :see_other, notice: "Étiquette simulée disponible. Aucun achat réel."
-    rescue Delivery::SendcloudLabel::Closed
-      head :forbidden
+      sendcloud_service.import!(order: @order, administrator: current_user, weight_grams: params[:weight_grams])
+      redirect_to admin_order_path(@order), status: :see_other, notice: "Commande transmise à Sendcloud. Préparez et imprimez l’étiquette dans Sendcloud."
     rescue Delivery::Preparation::Error => error
-      @parcel_preparation_error = error.message
+      @sendcloud_error = error.message
       @weight_grams_input = params[:weight_grams] if params[:weight_grams].is_a?(String)
       render :show, status: :unprocessable_entity
     end
 
-    def label
-      authorize_label_test!
+    def refresh_sendcloud_status
+      private_sendcloud_response
       load_order
-      pdf = label_service.download!(order: @order, administrator: current_user, paper_size: params[:paper_size])
-      send_data pdf, type: "application/pdf", disposition: "attachment", filename: "etiquette-#{@order.id}-#{params[:paper_size]}.pdf"
-    rescue Delivery::SendcloudLabel::Closed
-      head :forbidden
-    rescue Delivery::Preparation::Error => error
-      @parcel_preparation_error = error.message
-      render :show, status: :unprocessable_entity
+      @sendcloud_status = sendcloud_service.status(order: @order, administrator: current_user)
+      render :show
+    rescue Delivery::Preparation::Error
+      @sendcloud_status = { label: "Suivi indisponible", checked_at: Time.current }
+      render :show
     end
 
     def mark_sent
@@ -64,20 +59,14 @@ module Admin
 
     private
 
-    def authorize_label_test!
+    def private_sendcloud_response
       response.headers["Cache-Control"] = "no-store"
       response.headers["X-Robots-Tag"] = "noindex, nofollow"
       response.headers["Referrer-Policy"] = "no-referrer"
-      raise Delivery::SendcloudLabel::Closed unless Rails.env.test? && label_test_enabled?
     end
 
-    def label_test_enabled?
-      false
-    end
-    helper_method :label_test_enabled?
-
-    def label_service
-      raise Delivery::SendcloudLabel::Closed
+    def sendcloud_service
+      Delivery::SendcloudOrders.build
     end
 
     def load_order

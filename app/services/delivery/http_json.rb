@@ -4,12 +4,13 @@ require "openssl"
 require "timeout"
 
 module Delivery
-  # Fixed HTTPS origins and consultation endpoints only. Never creates shipments.
+  # Fixed HTTPS origins. Only Orders import may write; never creates labels or shipments.
   class HttpJson
     ORIGINS = {
       points: "https://panel.sendcloud.sc/api/v3/",
       shipping: "https://panel.sendcloud.sc/api/v3/",
-      addresses: "https://data.geopf.fr/geocodage/"
+      addresses: "https://data.geopf.fr/geocodage/",
+      orders: "https://panel.sendcloud.sc/api/v3/"
     }.freeze
     MAX_BYTES = 2 * 1024 * 1024
 
@@ -43,6 +44,8 @@ module Delivery
           path.match?(/\Aservice-points\/[A-Za-z0-9][A-Za-z0-9_.-]{0,79}\/check-availability\z/)
       when :shipping
         method == :get ? path == "contracts" : path == "shipping-options"
+      when :orders
+        method == :get ? (%w[integrations orders shipments].include?(path) || path.match?(/\Aorders\/[1-9]\d{0,18}\z/)) : path == "orders"
       when :addresses then method == :get && path == "search"
       end
       fail!(:invalid_request, "La requête de livraison est invalide.") unless allowed
@@ -66,7 +69,7 @@ module Delivery
       body = +""
       Timeout.timeout(10) do
         http.request(request) do |response|
-          validate_status!(response.code.to_i)
+          validate_status!(response.code.to_i, method: method)
           fail!(:invalid_response, "Le service a renvoyé une réponse inexploitable.") unless response["content-type"].to_s.split(";").first == "application/json"
           fail!(:response_too_large, "La réponse du service de livraison est trop volumineuse.") if response["content-length"].to_i > MAX_BYTES
           yield response["link"] if block_given?
@@ -83,8 +86,8 @@ module Delivery
       fail!(:network_error, "Le service de livraison ne répond pas. Veuillez réessayer plus tard.")
     end
 
-    def validate_status!(status)
-      return if status == 200
+    def validate_status!(status, method:)
+      return if status == 200 || (@service == :orders && method == :post && status == 201)
       code, message = case status
       when 401 then [ :authentication_failed, "Les identifiants du service de livraison ne sont pas acceptés. Contactez l’administrateur." ]
       when 403 then [ :access_denied, "Cette fonctionnalité de livraison n’est pas accessible à cette intégration." ]
@@ -93,6 +96,7 @@ module Delivery
       when 500..599 then [ :upstream_error, "Le service de livraison est temporairement indisponible." ]
       else [ :invalid_response, "La demande de livraison n’a pas pu être vérifiée auprès du service." ]
       end
+      message = "La ressource Sendcloud est introuvable." if @service == :orders && status == 404
       fail!(code, message)
     end
 

@@ -37,39 +37,23 @@
   <% elsif @parcel_prepared %>
     <p class="alert alert-success" role="status">Préparation actualisée pour cette page. Aucune étiquette créée.</p>
   <% end %>
-  <% shipment = @order.sendcloud_shipment %>
-  <% label_test = Rails.env.test? && label_test_enabled? %>
-  <% if shipment&.ready? %>
-    <p>Poids déclaré : <%= shipment.request_payload.dig("body", "parcels", 0, "weight", "value") %> g.</p>
-    <p role="status">Étiquette déjà créée. Le téléchargement ne crée aucun nouvel achat.</p>
-    <% if label_test %>
-      <%= link_to "Télécharger le PDF A4", label_admin_order_path(@order, paper_size: "A4"), class: "btn btn-outline-primary mb-2" %>
-      <%= link_to "Télécharger le PDF A6 (thermique)", label_admin_order_path(@order, paper_size: "A6"), class: "btn btn-outline-primary mb-2" %>
-    <% end %>
-    <p>Imprimer le PDF A4 sur papier A4, ou le PDF A6 avec ajustement au support thermique 100 × 150 mm. Vérifier la lisibilité du code-barres.</p>
-  <% elsif shipment %>
-    <p role="alert">Résultat Sendcloud incertain. Rechercher l’expédition existante depuis cette commande ; aucun nouvel achat autorisé.</p>
-    <% if label_test %>
-      <%= button_to "Rechercher l’expédition existante", create_label_admin_order_path(@order), params: { confirm_label: "1" }, class: "btn btn-outline-primary", form: { data: { turbo: false } } %>
-    <% end %>
-  <% end %>
   <% if preparation["suggested_weight_grams"] %>
-    <%= form_with url: prepare_parcel_admin_order_path(@order), method: :post, local: true, data: { turbo: false }, class: "row g-3 align-items-end mb-3" do %>
+    <%# The two submit actions share a session CSRF token rather than a token bound to prepare_parcel. %>
+    <%= form_with url: prepare_parcel_admin_order_path(@order), method: :post, authenticity_token: form_authenticity_token, local: true, data: { turbo: false }, class: "row g-3 align-items-end mb-3" do %>
       <div class="col-12 col-sm-6">
         <%= label_tag :weight_grams, "Poids d’expédition (g)", class: "form-label" %>
         <%= number_field_tag :weight_grams, @weight_grams_input || preparation.fetch("weight_grams"), min: packaging.fetch("parcel_weight_grams"), max: 9_999_999, step: 1, required: true, class: "form-control", aria: { describedby: "parcel-weight-help" } %>
       </div>
       <div class="col-12 col-sm-auto"><%= submit_tag "Actualiser la préparation", class: "btn btn-primary" %></div>
-      <% unless shipment %>
-        <div class="col-12">
-          <%= check_box_tag :confirm_label, "1", false, disabled: !label_test %>
-          <%= label_tag :confirm_label, "Je confirme la création de l’étiquette, potentiellement facturable lors d’une activation future." %>
-          <%= button_tag(label_test ? "Créer l’étiquette simulée" : "Création d’étiquette non activée", type: "submit", formaction: create_label_admin_order_path(@order), disabled: !label_test, class: "btn btn-outline-primary mt-2") %>
-        </div>
+      <% unless @order.sendcloud_order_id %>
+        <div class="col-12"><%= button_tag "Transmettre à Sendcloud", type: "submit", formaction: transmit_to_sendcloud_admin_order_path(@order), disabled: !Delivery::SendcloudOrders.importable?(@order), class: "btn btn-primary" %></div>
       <% end %>
       <p id="parcel-weight-help" class="form-text">Poids proposé par défaut, modifiable directement en grammes. Aucune pesée obligatoire. Cette correction n’est pas enregistrée sur la commande.</p>
     <% end %>
   <% end %>
+  <% if !preparation["suggested_weight_grams"] && !@order.sendcloud_order_id %>
+    <%= button_to "Transmettre à Sendcloud", transmit_to_sendcloud_admin_order_path(@order), disabled: !Delivery::SendcloudOrders.importable?(@order), class: "btn btn-primary mb-3", form: { data: { turbo: false } } %>
+  <% end %>
   <p>Estimation fondée sur les poids actuels du catalogue. Le poids de l’essai de référence n’est pas une pesée de cette commande.</p>
-  <p class="text-muted mb-0">Création d’étiquette non activée. L’admissibilité de l’emballage au transporteur, le service et la disponibilité du relais restent à vérifier avant tout achat.</p>
+  <p class="text-muted mb-0">Création d’étiquette non activée dans Rails. Préparez et imprimez l’étiquette dans Sendcloud ; vérifiez le relais sélectionné avant l’achat.</p>
 </section>

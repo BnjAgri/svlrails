@@ -1,0 +1,23 @@
+<section class="border p-3 mb-3" aria-labelledby="sendcloud-title">
+  <h2 id="sendcloud-title">Sendcloud</h2>
+  <% if @sendcloud_error %>
+    <p class="alert alert-danger" role="alert"><%= @sendcloud_error %></p>
+  <% end %>
+  <% if order.sendcloud_order_id %>
+    <p>Commande Sendcloud : <%= order.sendcloud_order_id %>.</p>
+    <% if @sendcloud_status %>
+      <p role="status"><strong><%= @sendcloud_status.fetch(:label) %></strong></p>
+      <% if @sendcloud_status[:note] %><p><%= @sendcloud_status[:note] %></p><% end %>
+      <p class="form-text">Consulté le <%= l(@sendcloud_status.fetch(:checked_at), format: :short) %>. Cet état ne modifie pas le statut de la commande Rails.</p>
+    <% else %>
+      <p>Importée. Le suivi logistique n’a pas été actualisé sur cette page.</p>
+    <% end %>
+    <%= button_to "Actualiser le suivi", refresh_sendcloud_status_admin_order_path(order), class: "btn btn-outline-primary mb-3", form: { data: { turbo: false } } %>
+  <% elsif order.sendcloud_integration_id %>
+    <p>Transmission à confirmer. Reprenez « Transmettre à Sendcloud » : la même référence sera recherchée avant tout nouvel import.</p>
+  <% else %>
+    <p>Commande non transmise à Sendcloud.</p>
+  <% end %>
+  <p>La création d’une étiquette ne confirme ni le dépôt du colis ni sa livraison. Le suivi est consulté uniquement à votre demande.</p>
+  <%= link_to "Commandes entrantes Sendcloud", Delivery::SendcloudOrders::INCOMING_URL, rel: "noopener noreferrer", class: "btn btn-outline-secondary" %>
+</section>
