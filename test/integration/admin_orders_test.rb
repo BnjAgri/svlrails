@@ -128,12 +128,12 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
 
   test "admin order routes allow only reads and explicit transitions" do
     routes = Rails.application.routes.routes.select { |route| route.defaults[:controller] == "admin/orders" }
-    assert_equal %w[cancel create_label index label mark_done mark_sent prepare_parcel refresh_sendcloud_status show transmit_to_sendcloud], routes.map { |route| route.defaults[:action] }.sort
+    assert_equal %w[cancel index mark_done mark_sent prepare_parcel refresh_sendcloud_status show transmit_to_sendcloud], routes.map { |route| route.defaults[:action] }.sort
     routes.each do |route|
-      expected_verb = if %w[prepare_parcel create_label transmit_to_sendcloud refresh_sendcloud_status].include?(route.defaults[:action])
+      expected_verb = if %w[prepare_parcel transmit_to_sendcloud refresh_sendcloud_status].include?(route.defaults[:action])
         "POST"
       else
-        %w[index show label].include?(route.defaults[:action]) ? "GET" : "PATCH"
+        %w[index show].include?(route.defaults[:action]) ? "GET" : "PATCH"
       end
       assert_equal expected_verb, route.verb
     end
@@ -146,6 +146,11 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     end
     assert_raises(ActionController::RoutingError) do
       Rails.application.routes.recognize_path("#{admin_order_path(@order)}/edit", method: :get)
+    end
+    { create_label: :post, label: :get }.each do |action, method|
+      assert_raises(ActionController::RoutingError) do
+        Rails.application.routes.recognize_path("#{admin_order_path(@order)}/#{action}", method: method)
+      end
     end
   end
 

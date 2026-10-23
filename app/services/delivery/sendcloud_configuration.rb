@@ -35,15 +35,6 @@ module Delivery
         (contract_mode == "sendcloud" && contract_id.empty?)
     end
 
-    # Reuse account settings with the actual administrator parcel, never browser options.
-    def with_parcel(parcel:, shipping_option_code:)
-      dimensions = parcel.fetch("dimensions")
-      self.class.new(public_key: @public_key, secret_key: @secret_key,
-        **PARCEL_FIELDS.to_h { |field| [ field.to_sym, public_send(field) ] },
-        shipping_option_code: shipping_option_code, weight_grams: parcel.fetch("weight").fetch("value"),
-        length_cm: dimensions.fetch("length"), width_cm: dimensions.fetch("width"), height_cm: dimensions.fetch("height"))
-    end
-
     def parcel
       { "weight" => { "value" => weight_grams, "unit" => "g" },
         "dimensions" => { "length" => length_cm, "width" => width_cm, "height" => height_cm, "unit" => "cm" } }

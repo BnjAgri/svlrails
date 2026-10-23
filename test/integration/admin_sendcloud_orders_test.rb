@@ -19,6 +19,7 @@ class AdminSendcloudOrdersTest < ActionDispatch::IntegrationTest
         assert_empty @orders_requests
         assert_select "button[formaction=?]", transmit_to_sendcloud_admin_order_path(@order), text: "Transmettre à Sendcloud"
         assert_select "input[name=confirm_label]", count: 0
+        assert_select "[formaction$='/create_label'], a[href*='/label']", count: 0
         post transmit_to_sendcloud_admin_order_path(@order), params: { weight_grams: "650", sendcloud_order_id: 999, status: "done", price_cents: 1 }
         assert_redirected_to admin_order_path(@order)
         follow_redirect!

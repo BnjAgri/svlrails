@@ -50,8 +50,6 @@ Rails.application.routes.draw do
       post :prepare_parcel, on: :member
       post :transmit_to_sendcloud, on: :member
       post :refresh_sendcloud_status, on: :member
-      post :create_label, on: :member
-      get :label, on: :member
       patch :mark_sent, on: :member
       patch :mark_done, on: :member
       patch :cancel, on: :member
