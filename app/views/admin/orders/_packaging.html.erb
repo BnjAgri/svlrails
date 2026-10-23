@@ -38,7 +38,8 @@
     <p class="alert alert-success" role="status">Préparation actualisée pour cette page. Aucune étiquette créée.</p>
   <% end %>
   <% if preparation["suggested_weight_grams"] %>
-    <%= form_with url: prepare_parcel_admin_order_path(@order), method: :post, local: true, data: { turbo: false }, class: "row g-3 align-items-end mb-3" do %>
+    <%# The two submit actions share a session CSRF token rather than a token bound to prepare_parcel. %>
+    <%= form_with url: prepare_parcel_admin_order_path(@order), method: :post, authenticity_token: form_authenticity_token, local: true, data: { turbo: false }, class: "row g-3 align-items-end mb-3" do %>
       <div class="col-12 col-sm-6">
         <%= label_tag :weight_grams, "Poids d’expédition (g)", class: "form-label" %>
         <%= number_field_tag :weight_grams, @weight_grams_input || preparation.fetch("weight_grams"), min: packaging.fetch("parcel_weight_grams"), max: 9_999_999, step: 1, required: true, class: "form-control", aria: { describedby: "parcel-weight-help" } %>

@@ -123,4 +123,25 @@ class AdminSendcloudOrdersTest < ActionDispatch::IntegrationTest
     end
     assert_empty @orders_requests
   end
+
+  test "shared parcel form submits to Orders with CSRF protection enabled" do
+    previous = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    with_orders_ui do
+      no_orders_network do
+        get admin_order_path(@order)
+        selector = "form[action='#{prepare_parcel_admin_order_path(@order)}'] input[name=authenticity_token]"
+        token = css_select(selector).sole["value"]
+        post prepare_parcel_admin_order_path(@order), params: { authenticity_token: token, weight_grams: "650" }
+        assert_response :success
+        token = css_select(selector).sole["value"]
+        post transmit_to_sendcloud_admin_order_path(@order), params: { authenticity_token: token, weight_grams: "650" }
+        assert_redirected_to admin_order_path(@order)
+        assert_equal 424242, @order.reload.sendcloud_order_id
+        assert_equal 650, @remote.dig("shipping_details", "measurement", "weight", "value")
+      end
+    end
+  ensure
+    ActionController::Base.allow_forgery_protection = previous
+  end
 end
