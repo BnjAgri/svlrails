@@ -215,6 +215,12 @@ provider uncertainty and preservation of frozen commercial amounts.
 See [ticket 22B](docs/TICKET_22B_NETTOYAGE_CHECKOUT.md) for the removal inventory,
 retained historical settlement mechanisms and conditions before live checkout.
 
+The [owner's definitive decisions for 22E1](docs/DECISIONS_PROPRIETAIRE_22E1.md)
+supersede conflicting recommendations in the historical 22A/22C reports:
+E/5 and G/7 are accepted for operation, home delivery is required at launch,
+and Corsica uses the standard checkout with common TTC prices and territorial
+VAT. The delivery and fiscal connections remain to be implemented in 22E1.
+
 ## Stripe Checkout
 
 The target checkout uses `PrepareStripeCheckoutSession` for frozen requests and
