@@ -5,6 +5,15 @@ class CheckoutAttemptTest < ActiveSupport::TestCase
     attr_accessor :id
   end
 
+  test "an empty cart without an attempt raises the shared error without creating a row" do
+    browser = SessionSnapshot.new
+    browser.id = Rack::Session::SessionId.new(SecureRandom.hex(16))
+    assert_no_difference "CheckoutAttempt.count" do
+      error = assert_raises(CheckoutAttempt::Invalid) { CheckoutAttempt.for_session(browser) }
+      assert_equal "Your cart is empty.", error.message
+    end
+  end
+
   test "legacy cart snapshots resolve to the same attempt before either response is saved" do
     first = SessionSnapshot.new
     first[:cart] = { "1" => 2 }

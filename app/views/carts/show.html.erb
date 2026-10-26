@@ -16,6 +16,6 @@
     <%= button_to "Vider le panier", cart_path, method: :delete, class: "btn btn-outline-danger mt-2" %>
   <% end %>
   <% if session[:checkout_order_id] %>
-    <%= link_to "Voir ma dernière commande / reprendre son paiement", order_path(session[:checkout_order_id]), class: "btn btn-outline-primary mt-3" %>
+    <%= link_to "Voir ma dernière commande", order_path(session[:checkout_order_id]), class: "btn btn-outline-primary mt-3" %>
   <% end %>
 </div>

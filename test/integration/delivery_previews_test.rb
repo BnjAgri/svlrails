@@ -30,7 +30,7 @@ class DeliveryPreviewsTest < ActionDispatch::IntegrationTest
     assert_select "meta[name=robots][content='noindex, nofollow']"
     assert_select "body.svl-public"
     assert_select "input[type=radio]", count: 2
-    assert_select "form[action=?]", checkout_path, count: 0
+    assert_select "form[action=?]", "/checkout", count: 0
     assert_select "script[src*='mondialrelay']", count: 0
     assert_includes response.body, "3,90"
     assert_includes response.body, "8,90"

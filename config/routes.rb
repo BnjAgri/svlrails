@@ -16,8 +16,6 @@ Rails.application.routes.draw do
 
   post "webhooks/stripe", to: "stripe_webhooks#create", as: :stripe_webhook
 
-  resource :checkout, only: [ :new, :create ]
-
   resource :commercial_checkout, path: "commande", only: [ :show, :create ], controller: "commercial_checkouts" do
     post :search
     post :quote
@@ -30,7 +28,6 @@ Rails.application.routes.draw do
 
   resources :orders, only: :show do
     get :cancel_payment, on: :member
-    resource :payment, only: :create, controller: "order_payments"
   end
 
   namespace :admin do

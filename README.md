@@ -184,82 +184,43 @@ database models or new tables.
 for example `{ "42" => 2 }`. Prices and product details are read from the database
 on each request. Repeated additions increment the existing quantity. Additions
 require a positive integer; updating to zero removes the item. Negative,
-fractional or malformed quantities are rejected. Deleted or inactive products
-are removed when the cart is loaded.
+fractional or malformed quantities are rejected. Deleted, inactive or temporarily
+unavailable products remain visible and removable in the cart.
 
 The Bootstrap-compatible cart page shows product names, editable quantities,
 current unit prices, line totals and the subtotal. Amounts are formatted from
 cents with two decimal places. PricingRule discounts, shipping calculations and
-payment processing are not applied. The cart links to checkout to create an order.
+payment processing are not applied. The Commander button remains disabled while
+the commercial checkout is closed.
 
-## Guest checkout
+## Commercial checkout and existing orders
 
-- `GET /checkout/new` displays the public contact and shipping form.
-- `POST /checkout` creates a pending order and its items.
+The historical `GET /checkout/new`, `POST /checkout` and
+`POST /orders/:order_id/payment` routes were removed in ticket 22B. Their forms,
+controllers and dedicated creation services no longer exist. Existing orders and
+financial markers are retained; there is no historical payment retry button.
 
-From the cart, select **Proceed to checkout** and enter email, first name, last
-name, address, postcode and city. Signed-in users receive editable defaults from
-their profile; their order is associated with `current_user`. Guest orders have
-no user reference. Submitted details are stored as order snapshots without
-changing the user's profile.
+`CommercialCheckout` is the sole purchase orchestrator. Its `/commande` routes
+remain closed to the public, including creation, payment preparation and payment.
+Changing Stripe keys alone does not enable live checkout. The existing sandbox
+bench is an explicit console/runner operation, not a public purchase endpoint.
 
-`CheckoutOrder` validates the raw session cart and uses one database transaction
-to lock and read current products, calculate totals, save the order and create its
-items. Empty carts, missing or inactive products and invalid quantities are
-rejected. Browser-supplied prices, totals, status and user IDs are ignored.
-Order items retain the database unit prices applied during checkout. Shipping
-and discount are zero, so total equals subtotal for now.
+`CheckoutAttempt` remains shared by the target checkout: a unique token and
+browser ownership digest coordinate order creation, snapshots, promotion
+reservations and transactional notifications. Replays return the owned frozen
+result; a token alone cannot grant another browser access. Keep completed attempts
+and their protected order associations. Tests cover concurrency, rollback,
+provider uncertainty and preservation of frozen commercial amounts.
 
-The session cart is cleared only after the transaction succeeds. The visitor is
-then redirected to its order page, where a Pay with Stripe button starts payment. On failure, no partial order or items persist; the form
-shows errors and retains the submitted details and cart. Following the review
-cart link applies the cart's usual removal of unavailable products.
-
-Order creation queues customer/admin notifications but does not mark orders paid or apply pricing rules. Tests cover guests, editable signed-in defaults, snapshots, server prices,
-cart retention, invalid carts and rollback after an item fails to save.
-
-### Idempotent order creation (21D)
-
-A server-generated cart generation is kept in the encrypted session. Its
-`CheckoutAttempt` has a unique token and a browser-session digest, and can reference
-only one order. PostgreSQL locks the attempt while creating the order, its items,
-the result association and the two Solid Queue mail jobs in one transaction.
-Concurrent submissions wait for this result instead of creating another order.
-The product locks and current-price calculation still apply to the first success.
-
-The form carries a hidden `attempt_token` for replaying an older completed form.
-Arbitrary new form keys or `Idempotency-Key` headers cannot fork the current cart's
-server identity. A token found in another browser session returns 404. Replaying a
-completed attempt also requires the same account/guest identity as the saved order;
-the token alone never grants guest order access. A normal authentication ID renewal
-preserves browser ownership, and a guest may sign in before the initial submission.
-No raw session ID is stored in PostgreSQL. Pre-deployment carts use a deterministic
-per-session fallback so concurrent requests with an old cookie remain deduplicated.
-
-After success, a retry returns the saved order, even with an empty cart or the
-pre-success cookie from a lost response. It does not change prices, addresses,
-status, items or notifications. A failed validation or transaction leaves the
-attempt unconsumed and the cart retryable; a waiting valid request may then succeed.
-Replaying an old completed form preserves any newer shopping cart.
-
-Adding a product to an empty cart starts a new commercial attempt, allowing an
-identical later purchase. An explicit add from a stale already-consumed cart also
-starts fresh without carrying over the old purchased quantities. Cookie-session
-cart edits remain subject to normal concurrent-cookie response ordering; this
-change deduplicates validation, not arbitrary simultaneous cart editing.
-
-Apply migration `20261014190000` before the code. Old orders do not need a new
-association. Keep completed attempts: deleting them would discard replay protection;
-their orders are protected against deletion by the association and foreign key.
-A lost/reset browser session cannot redeem a token alone. Existing signed-in order
-access remains available through the original ownership checks. Ordinary PostgreSQL
-lock waiting applies while the first transaction finishes; an HTTP timeout can be
-retried with the same session/form. There are no Stripe calls in order creation.
+See [ticket 22B](docs/TICKET_22B_NETTOYAGE_CHECKOUT.md) for the removal inventory,
+retained historical settlement mechanisms and conditions before live checkout.
 
 ## Stripe Checkout
 
-The official `stripe` Ruby gem creates hosted Checkout Sessions for existing
-pending orders. The `minitest-mock` test dependency stubs all Stripe calls in tests.
+The target checkout uses `PrepareStripeCheckoutSession` for frozen requests and
+payment generations. Emission remains restricted to tests or an explicitly
+authorized sandbox capability. The `minitest-mock` dependency stubs Stripe calls
+in tests; public live checkout is not connected.
 
 Configure environment variables (a local `.env` is supported in development/test):
 
@@ -274,35 +235,22 @@ Alternatively, use Rails credentials under `stripe.secret_key`,
 `stripe.publishable_key` and `stripe.webhook_secret`. Environment variables take
 precedence. No secrets are committed; `.env*` files are ignored. Restart Rails
 after changing configuration. The publishable key is configured for future use;
-the server-side hosted redirect only needs the secret key. The webhook endpoint
-requires its own signing secret. Missing configuration produces a retry message without changing
-payment state.
+the webhook endpoint requires its own signing secret. Missing webhook configuration
+fails closed. These settings do not open the public checkout.
 
-- `GET /orders/:id`: order summary and confirmation page.
-- `POST /orders/:order_id/payment`: create or resume Stripe Checkout, then redirect.
-- `GET /orders/:id/cancel_payment`: return to cart with a cancellation message and
-  a link to resume the saved order.
+- `GET /orders/:id`: existing order summary, without a payment initiation button.
+- `GET /orders/:id/cancel_payment`: retained return URL for previously issued
+  Stripe sessions; redirects to the cart with a link to consult the saved order.
 
 Guest access is tied to the latest order ID stored in the Rails session. Signed-in
-customers can access their own orders. Knowing an order ID alone does not grant
-access. Guest access requires retaining the browser session.
+customers can access their own orders; administrators use the protected back
+office. Knowing an order ID alone does not grant access. Guest access requires
+retaining the browser session.
 
-`CreateStripeCheckoutSession` builds EUR line items from persisted OrderItem
-quantities and unit prices, ignoring browser prices and later Product price changes.
-It attaches `order_id` metadata to the session and payment intent, stores the
-Checkout Session ID, reuses open sessions and uses idempotency keys for retries.
-Expired sessions may be replaced only after confirming they are unpaid and have
-no unresolved PaymentIntent; completed sessions cannot start another payment.
-Non-pending orders and inconsistent totals are rejected. Shipping and discounts
-must remain zero until Stripe support for these adjustments is implemented.
-
-Stripe success returns to the order page. This page does not claim payment was
-confirmed, change status or paid_at, or clear the cart. The existing cart-clearing
-step still happens only after successful order creation. A new cart built afterward
-is preserved across success and cancel redirects. Payment confirmation remains
-pending until a verified webhook confirms that the session is paid.
-
-API reference: [Stripe Checkout Session creation](https://docs.stripe.com/api/checkout/sessions/create?lang=ruby).
+Neither browser return confirms payment or cancellation, changes financial state,
+or clears a newer cart. Historical signed payment events continue to be processed
+against their saved session ID and amounts. Unknown historical creation outcomes
+require manual reconciliation; the removed creation service cannot be replayed.
 
 ## Stripe payment webhooks
 
@@ -368,8 +316,8 @@ and retry rather than silently dropping an email.
 
 | Mailer method | Trigger | Recipient |
 | --- | --- | --- |
-| `order_created(order)` | Successful `CheckoutOrder#call` | Customer |
-| `new_order(order)` | Successful `CheckoutOrder#call` | Admin |
+| `order_created(order)` | `CommercialCheckout#create!` through shared notifications | Customer |
+| `new_order(order)` | `CommercialCheckout#create!` through shared notifications | Admin |
 | `order_paid(order)` | Verified Stripe payment via `OrderWorkflow#mark_paid!` | Customer |
 | `admin_order_paid(order)` | Same verified payment | Admin |
 | `order_sent(order)` | `OrderWorkflow#mark_sent!` (paid → sent) | Customer |
@@ -393,13 +341,15 @@ order or send a cancellation email.
 
 Transitions lock the order row, validate the source status and enqueue only when
 a transition occurs. Repeating the same operation does not update timestamps or
-queue more mail. Reusing `CheckoutOrder` for an already persisted order is rejected.
+queue more mail. The commercial checkout retains its own replay and notification
+protections. Historical admin transitions remain restricted to historical orders;
+they have not been adapted to the commercial contract in ticket 22B.
 
 ### Safe administrative cancellation and payment review (21C)
 
-`OrderWorkflow#cancel!` and Checkout creation share a PostgreSQL session advisory
-lock per order. A competing operation fails explicitly and can be retried. Stripe
-requests run outside the short SQL transactions used to save state. Webhooks use
+`OrderWorkflow#cancel!` and the target Stripe services retain the PostgreSQL
+session advisory lock per order. A competing operation fails explicitly and can
+be retried. Stripe requests run outside the short SQL transactions used to save state. Webhooks use
 the existing row lock: a payment arriving during expiry wins the final state
 check and prevents cancellation. Use a direct/session-persistent PostgreSQL
 connection; a transaction-pooling proxy is incompatible with these session locks.
@@ -413,12 +363,12 @@ otherwise ambiguous payment blocks cancellation. API/configuration failures leav
 the order pending and queue no cancellation email. Repeating a completed local
 cancellation has no further effects.
 
-Checkout creation first persists an uncertainty marker and timestamp, then saves
-the returned session ID and clears them. A timeout leaves the marker in place:
-cancellation is blocked until the existing creation request has been recovered.
-Payment retry uses the same idempotency key and parameters. Automatic recovery is
-refused after 23 hours, before Stripe's minimum 24-hour key retention window can
-elapse. Do not clear the marker or create another session blindly after that point.
+Historical uncertainty markers and timestamps are preserved. A creation whose
+outcome is unknown blocks cancellation until its remote state is reconciled.
+Historical creation/retry services were removed in 22B; there is no automatic
+recovery endpoint. Do not clear a marker or create another session blindly.
+The target checkout separately retains frozen generations, identical retry keys
+and parameters, and the 23-hour uncertainty limit before manual review.
 
 Signed paid events for a cancelled order still require the stored session ID,
 expected amount and EUR currency. Each distinct event is durably recorded with its
@@ -438,9 +388,9 @@ after reconciliation; retain the incident rows. No reconciliation endpoint or ne
 admin permission is introduced. Review flags and queued mail delivery still require
 the existing worker/SMTP monitoring.
 
-For a creation with unknown outcome, recover the same request within the safe
-window. Beyond it, use Stripe metadata (`order_id`) and logs to locate the original
-session and verify its state before a controlled repair of the saved session ID or
+For a historical creation with unknown outcome, use Stripe metadata (`order_id`)
+and logs to locate the original session and verify its state before a controlled
+repair of the saved session ID or
 uncertainty marker. Do not retry a fresh payment or confirm cancellation until the
 remote state is established. This does not retroactively discover unrecorded
 sessions or payments from before this change; reconcile historical exceptions in Stripe.

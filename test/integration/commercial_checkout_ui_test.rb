@@ -41,7 +41,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     assert_select ".unit-price", "30,00 €"
     assert_select "#cart-subtotal", "60,00 €"
     assert_select "button[disabled]", "Commander"
-    assert_select "a[href=?]", new_checkout_path, count: 0
+    assert_select "a[href=?]", "/checkout/new", count: 0
     assert_select "input[type=submit][value=Modifier]"
   end
 

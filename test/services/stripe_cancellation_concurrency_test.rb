@@ -23,10 +23,10 @@ class StripeCancellationConcurrencyTest < ActiveSupport::TestCase
     end
   end
 
-  test "cancellation network calls have no SQL transaction and prevent concurrent session creation" do
+  test "cancellation network calls have no SQL transaction and hold the shared Stripe lock" do
     blocked_cancellation do |worker|
-      assert_raises(CreateStripeCheckoutSession::Unavailable) do
-        CreateStripeCheckoutSession.new(order: Order.find(@order.id), success_url: "https://example.test/ok", cancel_url: "https://example.test/cancel").call
+      assert_raises(StripeOrderLock::Busy) do
+        StripeOrderLock.synchronize(Order.find(@order.id)) { flunk "The cancellation must retain its lock" }
       end
       finish(worker)
       assert_equal true, worker.value
@@ -68,42 +68,6 @@ class StripeCancellationConcurrencyTest < ActiveSupport::TestCase
     assert_equal 1, @order.stripe_payment_incidents.count
     assert @order.reload.cancelled?
     assert_enqueued_emails 1
-  end
-
-  test "session creation uses no SQL transaction and blocks cancellation until its ID is saved" do
-    @order.update!(stripe_checkout_session_id: nil)
-    product = Product.create!(name: "Concurrent item", slug: "concurrent-#{@order.id}", price_cents: 2400)
-    @order.order_items.create!(product: product, quantity: 1, unit_price_cents: 2400)
-    entered = Queue.new
-    release = Queue.new
-    sessions = Object.new
-    sessions.define_singleton_method(:create) do |*|
-      entered << Order.connection_pool.with_connection(&:transaction_open?)
-      release.pop
-      Stripe::StripeObject.construct_from(id: "cs_created", status: "open")
-    end
-    with_stripe_sessions(sessions) do
-      worker = Thread.new do
-        Order.connection_pool.with_connection do
-          CreateStripeCheckoutSession.new(order: Order.find(@order.id), success_url: "https://example.test/ok", cancel_url: "https://example.test/cancel").call
-        end
-      end
-      begin
-        assert_equal false, Timeout.timeout(5) { entered.pop }
-        assert @order.reload.stripe_checkout_creation_pending?
-        assert_raises(OrderWorkflow::InvalidTransition) { OrderWorkflow.new(Order.find(@order.id)).cancel! }
-      ensure
-        release << true
-        worker.join(5)
-      end
-      assert_equal "cs_created", worker.value.id
-    end
-    assert @order.reload.pending?
-    assert_not @order.stripe_checkout_creation_pending?
-    assert_no_enqueued_emails
-  ensure
-    @order.order_items.destroy_all
-    product&.destroy!
   end
 
   private

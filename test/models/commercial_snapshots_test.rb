@@ -1,8 +1,6 @@
 require "test_helper"
 
 class CommercialSnapshotsTest < ActiveSupport::TestCase
-  include ActiveJob::TestHelper
-
   ORDER_FIELDS = %w[commercial_version currency pricing_policy_version quote_digest fiscal_snapshot promotion_snapshot delivery_snapshot tax_breakdown].freeze
   ITEM_FIELDS = %w[product_sku discount_cents tax_rate_bps total_excl_tax_cents tax_cents].freeze
 
@@ -31,25 +29,6 @@ class CommercialSnapshotsTest < ActiveSupport::TestCase
     assert_nil item.reload.tax_cents
     assert order.update(status: :paid)
     assert_nil order.reload.commercial_version
-  end
-
-  test "existing checkout creates the same amounts jobs and designation without commercial snapshots" do
-    order = orders(:guest).dup
-    attempt = CheckoutAttempt.create!(token: "legacy-commercial-compatibility", session_digest: "snapshot-owner")
-    CalculateCommercialCheckout.stub(:new, ->(*) { flunk "Legacy checkout must not invoke the new calculator" }) do
-      assert_enqueued_jobs 2 do
-        CheckoutOrder.new(order: order, cart: { @product.id.to_s => 2 }, attempt: attempt, session_digest: "snapshot-owner").call
-      end
-    end
-    assert_equal [ 3500, 0, 0, 3500 ], order.reload.attributes.values_at("subtotal_cents", "discount_cents", "shipping_cents", "total_cents")
-    assert ORDER_FIELDS.all? { |field| order[field].nil? }
-    item = order.order_items.sole
-    assert ITEM_FIELDS.all? { |field| item[field].nil? }
-    assert_equal "Historical product", item.product_name
-    @product.update!(price_cents: 9999, active: false)
-    replay = CheckoutOrder.new(order: orders(:guest).dup, cart: {}, attempt: attempt, session_digest: "snapshot-owner").call
-    assert_equal order.id, replay.id
-    assert_equal 3500, replay.total_cents
   end
 
   test "snapshot attributes can be persisted explicitly in test and remain independent of catalogue" do

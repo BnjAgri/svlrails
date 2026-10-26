@@ -14,7 +14,7 @@ class ApplicationController < ActionController::Base
 
   # Explicitly select the storefront; admin and Devise keep the original layout.
   def frontend_layout
-    %w[home articles products carts checkouts orders].include?(controller_path) ? "public" : "application"
+    %w[home articles products carts orders].include?(controller_path) ? "public" : "application"
   end
 
   def configure_permitted_parameters

@@ -12,7 +12,4 @@
   </tbody>
 </table>
 <p class="fw-bold">Total: <%= cart_price(@order.total_cents) %> EUR</p>
-<% if @order.pending? %>
-  <%= button_to "Pay with Stripe", order_payment_path(@order), class: "btn btn-primary", form: { data: { turbo: false } } %>
-<% end %>
 <%= link_to "Back to cart", cart_path, class: "btn btn-outline-secondary" %>

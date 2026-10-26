@@ -71,23 +71,20 @@ class ShopTest < ApplicationSystemTestCase
     assert_not @product.reload.active?
   end
 
-  test "product becoming unavailable after adding cannot create a command from the checkout form" do
+  test "product becoming unavailable stays removable from the closed cart" do
     visit shop_product_url(slug: @product.slug)
     click_button "Ajouter au panier"
-    # Legacy contract remains covered independently of the closed commercial CTA.
-    visit new_checkout_url
     @product.update!(temporarily_unavailable: true)
-    fill_in "Email", with: "guest@example.test"
-    fill_in "First name", with: "Guest"
-    fill_in "Last name", with: "Visitor"
-    fill_in "Address", with: "1 Example Street"
-    fill_in "Postcode", with: "75001"
-    fill_in "City", with: "Paris"
     assert_no_difference "Order.count" do
-      click_button "Create order"
-      assert_selector ".alert-danger", text: "Un produit est indisponible. Veuillez modifier votre panier avant de valider la commande."
+      visit cart_url
+      assert_text "Produit indisponible"
+      assert_selector "button[disabled]", text: "Commander"
+      assert_no_selector "a[href^='/checkout'], form[action^='/checkout']"
+      within "#cart-product-#{@product.id}" do
+        assert_no_selector "input[name=quantity]"
+        click_button "Supprimer"
+      end
+      assert_text "Votre panier est vide."
     end
-    click_link "Review cart"
-    assert_text "Produit indisponible"
   end
 end

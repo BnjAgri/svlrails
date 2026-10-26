@@ -22,7 +22,7 @@ class CheckoutAttempt < ApplicationRecord
     end
 
     if session[:cart].blank? && session[:checkout_cart_token].blank?
-      raise CheckoutOrder::InvalidCart, "Your cart is empty."
+      raise Invalid, "Your cart is empty."
     end
     # Deterministic fallback for carts already present before this deployment:
     # concurrent requests with the same old cookie still resolve the same row.

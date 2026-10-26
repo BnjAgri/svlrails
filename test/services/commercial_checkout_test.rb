@@ -428,9 +428,6 @@ class CommercialCheckoutTest < ActiveSupport::TestCase
     assert_raises(OrderWorkflow::InvalidTransition) { OrderWorkflow.new(@order).cancel! }
     assert_raises(ExpireOrderCheckout::Unavailable) { ExpireOrderCheckout.new(@order).call }
     Stripe::StripeClient.stub(:new, ->(*) { flunk "Real Stripe factory must never run" }) do
-      assert_raises(CreateStripeCheckoutSession::Unavailable) do
-        CreateStripeCheckoutSession.new(order: @order, success_url: "https://example.test", cancel_url: "https://example.test").call
-      end
       checkout.pay!
     end
     assert_raises(ProcessStripeWebhook::InvalidEvent) { ProcessStripeWebhook.new(paid_event).call }
