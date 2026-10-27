@@ -80,6 +80,7 @@ test:
 #
 production:
   <<: *default
-  database: svlrails_production
-  username: svlrails
-  password: <%= ENV["SVLRAILS_DATABASE_PASSWORD"] %>
+  # Two job threads + polling + heartbeat, even when Puma has only three threads.
+  max_connections: <%= ENV.fetch("DB_POOL") { [ENV.fetch("RAILS_MAX_THREADS", 3).to_i, 4].max } %>
+  # The production boot check rejects a missing URL; never fall back to a local DB.
+  url: <%= ENV["DATABASE_URL"] %>

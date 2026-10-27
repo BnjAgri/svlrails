@@ -74,6 +74,7 @@ class ShopTest < ApplicationSystemTestCase
   test "product becoming unavailable stays removable from the closed cart" do
     visit shop_product_url(slug: @product.slug)
     click_button "Ajouter au panier"
+    assert_selector "#cart-product-#{@product.id} input[value='1']"
     @product.update!(temporarily_unavailable: true)
     assert_no_difference "Order.count" do
       visit cart_url

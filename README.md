@@ -313,25 +313,41 @@ signatures, mismatched orders and ignored events.
 
 ## Transactional order emails
 
-Action Mailer is enabled with `OrderMailer` and `deliver_later`. Customer recipients
-come from `order.customer_email`; admin messages use `ADMIN_EMAIL` (or Rails
-credentials `email.admin`). Set `MAILER_FROM` (or credentials `email.from`) to your
-verified sender address. No personal addresses are hardcoded. Missing recipient or
-sender configuration raises a delivery error; jobs remain available for inspection
-and retry rather than silently dropping an email.
+Action Mailer uses `OrderMailer`, `OrderMailDeliveryJob` and Solid Queue on the
+primary PostgreSQL database. Production defaults to the owner's existing Gmail
+account, `spirulineventoux@gmail.com`, for `SMTP_USERNAME`, `MAILER_FROM` and
+`ADMIN_EMAIL`. It uses `smtp.gmail.com:587`, mandatory STARTTLS, certificate
+verification and plain authentication over TLS. Different production identities
+or SMTP settings are rejected. Provide the application password later through
+the secured `SMTP_PASSWORD` environment variable; never put it in a command,
+source file or log. `SMTP_DOMAIN` defaults to `APP_HOST` for the SMTP greeting.
+Development retains file delivery and tests use doubles, with no Gmail connection.
+
+`OrderSmtpDelivery` inherits Mail's existing SMTP transport and replaces raw
+server errors before Action Mailer logs or Solid Queue stores them. Failed jobs
+remain available for inspection and manual retry; there is no automatic business
+retry. Diagnose before retrying, since a timeout can occur after SMTP acceptance.
+See [22D2](docs/TICKET_22D2_EMAILS.md) for configuration and first live test conditions.
 
 | Mailer method | Trigger | Recipient |
 | --- | --- | --- |
 | `order_created(order)` | `CommercialCheckout#create!` through shared notifications | Customer |
 | `new_order(order)` | `CommercialCheckout#create!` through shared notifications | Admin |
-| `order_paid(order)` | Verified Stripe payment via `OrderWorkflow#mark_paid!` | Customer |
+| `order_paid(order)` | Verified Stripe payment via `CommercialCheckoutPayment` or historical `OrderWorkflow#mark_paid!` | Customer |
 | `admin_order_paid(order)` | Same verified payment | Admin |
 | `order_sent(order)` | `OrderWorkflow#mark_sent!` (paid → sent) | Customer |
 | `order_done(order)` | `OrderWorkflow#mark_done!` (sent → done) | Customer |
-| `order_cancelled(order)` | `OrderWorkflow#cancel!` (pending → cancelled) | Customer |
+| `order_cancelled(order)` | Verified cancellation via `CommercialCheckoutCancellation` or historical `OrderWorkflow#cancel!` | Customer |
+| `payment_review_required(incident)` | Payment incident requiring reconciliation; deduplicated by the existing payment services | Admin only |
 
-Plain-text emails include the event message, order ID, persisted item prices and
-quantities, total in EUR, customer, shipping address and current status at delivery.
+French plain-text emails include the order reference, recorded product names,
+SKUs, quantities and prices, discounts, shipping charges, totals and existing
+delivery selection/contact snapshots. Paid confirmations require `paid_at`, an
+appropriate financial state and no unresolved incident. No current catalogue
+price is used. Contractual documents and their applicable version still require
+owner-approved content before commercial opening; none is invented or attached.
+The existing sent/done notifications remain limited to historical transitions;
+no additional shipping email is introduced alongside Sendcloud.
 No generic model callback sends email. Use the explicit workflow methods from
 trusted server-side/admin code; direct model status updates intentionally do not
 send notifications. The admin order detail page displays only valid transition

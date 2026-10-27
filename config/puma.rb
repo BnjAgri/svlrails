@@ -34,6 +34,10 @@ port ENV.fetch("PORT", 3000)
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
 
+# One always-on dyno runs web and the existing durable mail queue together.
+# Set false only when bin/jobs is run separately (see docs/TICKET_22D1_HEROKU.md).
+plugin :solid_queue if ENV.fetch("SOLID_QUEUE_IN_PUMA", ENV["RAILS_ENV"] == "production" ? "true" : "false") == "true"
+
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]

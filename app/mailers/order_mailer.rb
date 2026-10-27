@@ -1,33 +1,42 @@
 class OrderMailer < ApplicationMailer
+  helper OrderMailerHelper
   self.delivery_job = OrderMailDeliveryJob
   self.deliver_later_queue_name = :mailers
 
   def order_created(order)
-    customer_message(order, "Order created", "Your order has been created and is awaiting payment.")
+    customer_message(order, "Commande enregistrée — paiement à confirmer",
+      "Votre commande a été enregistrée en attente de paiement. Ce message ne confirme pas un encaissement. Si vous avez déjà réglé, attendez la confirmation de paiement avant toute nouvelle tentative.")
   end
 
   def order_paid(order)
-    customer_message(order, "Payment confirmed", "Payment confirmed. Thank you for your order.")
+    verified_payment!(order)
+    @payment_confirmation = true
+    # Attach owner-approved contractual documents here once their applicable
+    # version is established. No legal text/version is currently recorded.
+    customer_message(order, "Paiement confirmé", "Votre paiement a été confirmé. Merci pour votre commande.")
   end
 
   def order_sent(order)
-    customer_message(order, "Order shipped", "Your order has been shipped.")
+    customer_message(order, "Commande expédiée", "Votre commande a été expédiée.")
   end
 
   def order_done(order)
-    customer_message(order, "Order completed", "Your order is completed. Thank you.")
+    customer_message(order, "Commande terminée", "Votre commande est terminée. Merci pour votre confiance.")
   end
 
   def order_cancelled(order)
-    customer_message(order, "Order cancelled", "Your order has been cancelled.")
+    customer_message(order, "Commande annulée", "Votre commande a été annulée. Ce message ne vaut pas confirmation de remboursement. Contactez-nous pour toute question.")
   end
 
   def new_order(order)
-    admin_message(order, "New pending order", "A new pending order was created.")
+    admin_message(order, "Nouvelle commande — paiement à confirmer",
+      "Une commande a été enregistrée en attente de paiement. Ne la préparez pas avant confirmation du paiement et vérification des éventuels incidents.")
   end
 
   def admin_order_paid(order)
-    admin_message(order, "Payment received", "Payment received for this order.")
+    verified_payment!(order)
+    @payment_confirmation = true
+    admin_message(order, "Paiement confirmé", "Le paiement de cette commande a été confirmé. Vous pouvez organiser sa préparation après les contrôles habituels.")
   end
 
   def payment_review_required(incident)
@@ -35,11 +44,18 @@ class OrderMailer < ApplicationMailer
     @order = incident.order
     reject_sandbox!(@order)
     recipient = Rails.application.config.x.order_email.admin_email.presence ||
-      raise(ArgumentError, "Configure ADMIN_EMAIL or email.admin credentials")
-    mail(to: recipient, subject: "Payment requires review — Order ##{@order.id}")
+      raise(ArgumentError, "Configurez ADMIN_EMAIL ou les credentials email.admin")
+    mail(to: recipient, subject: "Paiement à vérifier — Commande n°#{@order.id}")
   end
 
   private
+
+  def verified_payment!(order)
+    reject_sandbox!(order)
+    unless order.paid_at && (order.paid? || order.sent? || order.done?) && !order.payment_review_required?
+      raise ArgumentError, "Le paiement de cette commande n’est pas confirmé ou nécessite une vérification."
+    end
+  end
 
   def reject_sandbox!(order)
     raise ArgumentError, "Les notifications sandbox sont exclusivement simulées." if order.stripe_sandbox_run
@@ -51,7 +67,7 @@ class OrderMailer < ApplicationMailer
 
   def admin_message(order, subject, message)
     recipient = Rails.application.config.x.order_email.admin_email.presence ||
-      raise(ArgumentError, "Configure ADMIN_EMAIL or email.admin credentials")
+      raise(ArgumentError, "Configurez ADMIN_EMAIL ou les credentials email.admin")
     order_message(order, recipient, subject, message)
   end
 
@@ -60,6 +76,9 @@ class OrderMailer < ApplicationMailer
     @order = order
     @items = order.order_items.includes(:product).order(:id)
     @message = message
-    mail(to: recipient, subject: "#{subject} — Order ##{order.id}", template_name: "notification")
+    @delivery = order.delivery_snapshot || {}
+    @selection = @delivery["selection"] || {}
+    @service = @selection["service"] || {}
+    mail(to: recipient, subject: "#{subject} — Commande n°#{order.id}", template_name: "notification")
   end
 end

@@ -383,5 +383,8 @@ DEPENDENCIES
   tzinfo-data
   web-console
 
+RUBY VERSION
+   ruby 3.3.13p207
+
 BUNDLED WITH
    2.7.2
