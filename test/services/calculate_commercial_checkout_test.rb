@@ -15,7 +15,7 @@ class CalculateCommercialCheckoutTest < ActiveSupport::TestCase
     assert_equal [ 1659, 91 ], result.data.fetch("lines").first.values_at("total_excl_tax_cents", "tax_cents")
     assert_nil result.data.fetch("promotion")
     assert_equal "21K-v1", result.data.fetch("algorithm_version")
-    assert_equal "21J-v1", result.data.dig("policy", "version")
+    assert_equal "22E1-v1-draft", result.data.dig("policy", "version")
     assert_invariants result
   end
 
@@ -98,7 +98,7 @@ class CalculateCommercialCheckoutTest < ActiveSupport::TestCase
 
   test "unavailable destinations modes and absent policies fail explicitly" do
     [ @delivery.merge(country_code: "BE"), @delivery.merge(department_code: "971"),
-      @delivery.merge(department_code: "2A"), @delivery.merge(department_code: "2B"), @delivery.except(:department_code) ].each do |delivery|
+      @delivery.except(:department_code) ].each do |delivery|
       assert_error(:destination_not_allowed) { calculate(delivery: delivery) }
     end
     assert_error(:unavailable_delivery_mode) { calculate(delivery: @delivery.merge(mode: "express")) }

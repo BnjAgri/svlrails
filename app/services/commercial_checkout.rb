@@ -15,7 +15,7 @@ class CommercialCheckout
     new(sandbox: sandbox, **options)
   end
 
-  def initialize(session:, email:, fiscal:, settings:, parcels: Delivery::CartParcelProfiles.new,
+  def initialize(session:, email:, settings:, fiscal: nil, parcels: Delivery::CartParcelProfiles.new,
     delivery_factory: nil, client: nil, sandbox: nil, attempt_token: nil)
     @sandbox = sandbox
     CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox)
@@ -25,7 +25,8 @@ class CommercialCheckout
     end
     @session, @email = session, email.to_s.strip.downcase
     @fiscal, @settings, @parcels = fiscal, settings, parcels
-    @delivery_factory, @client = delivery_factory, client
+    @delivery_factory = delivery_factory || ->(profile) { Delivery::Preparation.build(configuration: profile.configuration) }
+    @client = client
     @attempt_token = attempt_token
     @owner = CheckoutAttempt.session_digest(session)
   end
@@ -141,7 +142,8 @@ class CommercialCheckout
       raise Invalid, "Un produit est indisponible. Modifiez votre panier."
     end
     products.map { |product| { "product_id" => product.id, "sku" => product.sku, "name" => product.name,
-      "unit_price_cents" => product.price_cents, "quantity" => quantities.fetch(product.id.to_s) } }
+      "unit_price_cents" => product.price_cents, "quantity" => quantities.fetch(product.id.to_s),
+      "net_weight_grams" => product.net_weight_grams, "shipping_weight_grams" => product.shipping_weight_grams } }
   end
 
   def locked_lines
@@ -179,10 +181,16 @@ class CommercialCheckout
       raise Invalid, "Les preuves de livraison ont expiré ou le colis a changé."
     end
     service = selection.fetch("service")
+    policy = evidence.fetch(:policy)
+    fiscal = if lines.all? { |line| policy.configuration.dig("fiscal", "products").key?(line.fetch("sku")) }
+      policy.fiscal_for(country_code: service.fetch("country_code"), department_code: service.fetch("department_code"))
+    else
+      @fiscal # Explicit test/sandbox products retain their injected fiscal contract.
+    end
     quote = CalculateCommercialCheckout.new(lines: lines, policy: evidence.fetch(:policy),
       delivery: { mode: selection.fetch("mode"), country_code: service.fetch("country_code"),
         department_code: service.fetch("department_code"), relay_reference: selection.fetch("mode") == "relay" ? service.fetch("reference") : nil },
-      fiscal: @fiscal, payment_minimum_cents: @settings.snapshot.fetch("minimum_cents"), customer_email: @email,
+      fiscal: fiscal, payment_minimum_cents: @settings.snapshot.fetch("minimum_cents"), customer_email: @email,
       at: Time.current, promotion: promotion_input(promotion)).call
     CommercialQuote.new(quote.data.deep_merge("customer_email" => @email, "delivery" => {
       "selection" => selection.except("checked_at"), "parcel" => evidence.fetch(:profile).snapshot }))

@@ -35,6 +35,7 @@ module CommercialCheckoutHelpers
   end
 
   def setup_commercial_checkout
+    freeze_time
     @old_adapter = OrderMailDeliveryJob.queue_adapter
     OrderMailDeliveryJob.queue_adapter = :solid_queue
     @initial_jobs = SolidQueue::Job.pluck(:id)

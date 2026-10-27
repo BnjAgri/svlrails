@@ -78,7 +78,7 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
       assert_select "#checkout-recipient-heading", "Destinataire"
       assert_select "#checkout-relay-heading", "Point Relais choisi"
       assert_equal "private, no-store", response.headers["Cache-Control"]
-      assert_equal "no-referrer", response.headers["Referrer-Policy"]
+      assert_equal "same-origin", response.headers["Referrer-Policy"]
       assert_equal "noindex, nofollow", response.headers["X-Robots-Tag"]
     end
   end
@@ -142,21 +142,21 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
       accept_quote(promotion: true)
       @fixture.relay.overrides["available"] = false
       assert_creation_refused
-      assert_select "#checkout-errors", text: /choisissez un autre relais/
+      assert_select "#checkout-errors", text: /choisissez une autre livraison/
       assert_select "input[name=selection_token]", count: 0
     end
   end
 
-  test "Home and Corsica remain blocked at command creation" do
+  test "changing mode or resolved destination invalidates the previously accepted selection" do
     connected_checkout do
       accept_quote
       @guest[:mode] = "home"
       assert_creation_refused
-      assert_select "#checkout-errors", text: /domicile est en préparation/
+      assert_select "#checkout-errors", text: /choix a expiré|adresse a changé|devis a expiré/
       @guest[:mode] = "relay"
       @fixture.resolver.overrides["department_code"] = "2A"
       assert_creation_refused
-      assert_select "#checkout-errors", text: /pas encore desservie/
+      assert_select "#checkout-errors", text: /choix a expiré|adresse a changé|devis a expiré/
     end
   end
 

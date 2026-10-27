@@ -1,8 +1,8 @@
 module CommercialCheckoutsHelper
   # Presentation only: preserve service exceptions, internal codes and logs.
   DELIVERY_MESSAGES = {
-    stale_selection: "Ce choix a expiré ou votre adresse a changé. Recherchez et choisissez un autre Point Relais.",
-    service_unavailable: "Ce Point Relais n’est pas disponible. Recherchez et choisissez un autre relais.",
+    stale_selection: "Ce choix a expiré ou votre adresse a changé. Vérifiez et confirmez à nouveau votre livraison.",
+    service_unavailable: "Cette livraison n’est pas disponible. Vérifiez l’adresse ou choisissez une autre livraison.",
     invalid_address: "Vérifiez votre adresse : numéro, rue, code postal et commune.",
     invalid_recipient: "Ce service exige un numéro de téléphone. Complétez vos coordonnées.",
     destination_not_allowed: "Cette destination n’est pas encore desservie par notre boutique.",
@@ -53,7 +53,7 @@ module CommercialCheckoutsHelper
       when "Un produit est indisponible. Modifiez votre panier.", "Panier vide ou invalide."
         "Vérifiez votre panier et retirez les produits indisponibles."
       when "Les preuves de livraison ont expiré ou le colis a changé.", "Le service ne correspond pas au profil colis validé."
-        "La livraison a changé. Recherchez et choisissez un autre Point Relais."
+        "La livraison a changé. Vérifiez et choisissez à nouveau votre livraison."
       when "Ce devis a expiré ou a changé. Actualisez le devis avant de le confirmer.",
           "Le devis a expiré. Confirmez un nouveau devis.", "Le devis a changé. Confirmez un nouveau devis.",
           "Le devis accepté ne correspond pas à cette tentative."

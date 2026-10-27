@@ -5,6 +5,7 @@ module CommercialCheckoutFlow
   include StripeCheckoutPreparationHelpers
 
   def setup_checkout_flow
+    freeze_time
     @initial_attempts = CheckoutAttempt.pluck(:id)
     @initial_jobs = SolidQueue::Job.pluck(:id)
     @old_adapter = OrderMailDeliveryJob.queue_adapter

@@ -167,9 +167,14 @@ class SendcloudOrdersTest < ActiveSupport::TestCase
   test "home keeps recorded mode without relay and missing historical mode is not inferred" do
     snapshot = @order.delivery_snapshot.deep_dup
     snapshot["selection"]["mode"] = "home"
+    snapshot["selection"]["service"]["kind"] = "home"
+    Order.where(id: @order.id).update_all(delivery_snapshot: snapshot)
+    assert_delivery_error(:incomplete_order) { import_sendcloud_order }
+    assert_empty @orders_requests
+    snapshot["selection"]["service"]["service_code"] = Delivery::SendcloudConfiguration::HOME_OPTION
     Order.where(id: @order.id).update_all(delivery_snapshot: snapshot)
     import_sendcloud_order
-    assert_equal "Domicile", @remote.dig("shipping_details", "delivery_indicator")
+    assert_equal "Mondial Relay Domicile", @remote.dig("shipping_details", "delivery_indicator")
     assert_nil @remote["service_point_details"]
     @order.update!(sendcloud_order_id: nil)
     snapshot["selection"].delete("mode")

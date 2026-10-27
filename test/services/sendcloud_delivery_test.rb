@@ -121,14 +121,14 @@ class SendcloudDeliveryTest < ActiveSupport::TestCase
     assert_empty @requests
   end
 
-  test "factory connects configured providers while retaining the unverified home provider" do
+  test "factory connects both modes but refuses a missing home option" do
     Delivery::SendcloudConfiguration.stub(:load, @configuration) do
       Delivery::SendcloudRelay.stub(:new, @provider) do
         service = Delivery::Preparation.build(configuration: @configuration)
         token = service.search(@request, owner: @owner).fetch("choices").sole.fetch("selection_token")
         assert_equal "000042", service.select(@request, token: token, owner: @owner).dig("service", "reference")
         @request.mode = "home"
-        assert_delivery_error(:home_unverified) { service.search(@request, owner: @owner) }
+        assert_delivery_error(:service_unavailable) { service.search(@request, owner: @owner) }
       end
     end
   end

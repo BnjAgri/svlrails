@@ -13,7 +13,7 @@
     <dl class="svl-checkout-totals">
       <div><dt>Sous-total produits TTC</dt><dd><%= shop_price(@order.subtotal_cents) %></dd></div>
       <div class="svl-checkout-discount"><dt>Remise<% if @order.promotion_snapshot %> (<%= @order.promotion_snapshot["code"] %>)<% end %></dt><dd>− <%= shop_price(@order.discount_cents) %></dd></div>
-      <div class="svl-checkout-shipping"><dt>Livraison Point Relais / Locker</dt><dd><%= @order.shipping_cents.zero? ? "Offerte" : shop_price(@order.shipping_cents) %></dd></div>
+      <div class="svl-checkout-shipping"><dt><%= @order.delivery_snapshot["mode"] == "home" ? "Livraison à domicile" : "Livraison Point Relais / Locker" %></dt><dd><%= @order.shipping_cents.zero? ? "Offerte" : shop_price(@order.shipping_cents) %></dd></div>
       <div class="svl-checkout-total"><dt>Total TTC</dt><dd id="checkout-total"><%= shop_price(@order.total_cents) %></dd></div>
     </dl>
     <div class="svl-checkout-destinations">
@@ -22,8 +22,8 @@
         <p><%= @order.shipping_first_name %> <%= @order.shipping_last_name %><br><%= @order.customer_email %></p>
       </section>
       <section aria-labelledby="checkout-relay-heading">
-        <h3 id="checkout-relay-heading" class="h6">Point Relais choisi</h3>
         <% relay = @order.delivery_snapshot.dig("selection", "service") || {} %>
+        <h3 id="checkout-relay-heading" class="h6"><%= { "home" => "Adresse de livraison à domicile", "locker" => "Locker choisi", "relay" => "Point Relais choisi" }.fetch(relay["kind"], "Livraison choisie") %></h3>
         <p><strong><%= relay["name"] %></strong><br><%= relay["street"] %><br><%= relay["postcode"] %> <%= relay["city"] %></p>
       </section>
     </div>

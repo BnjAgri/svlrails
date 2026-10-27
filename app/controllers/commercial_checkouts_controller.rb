@@ -125,7 +125,9 @@ class CommercialCheckoutsController < ApplicationController
   def private_response
     response.headers["Cache-Control"] = "private, no-store"
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
-    response.headers["Referrer-Policy"] = "no-referrer"
+    # Native POST forms need their same-origin Origin for Rails CSRF validation.
+    # Cross-origin navigations still receive no Referer, including the order URL.
+    response.headers["Referrer-Policy"] = "same-origin"
   end
 
   def authorize_commercial_checkout!

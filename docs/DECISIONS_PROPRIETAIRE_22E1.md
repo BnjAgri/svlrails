@@ -18,6 +18,7 @@ de gestion manuelle : **la Corse appartient au parcours standard de commande**.
 | Corse | Même parcours client, mêmes modes de livraison, mêmes prix TTC et tarifs de port que le continent ; aucun supplément, aucune commande manuelle. |
 | Fiscalité Corse | Appliquer 2,10 % aux denrées alimentaires éligibles livrées en Corse, en conservant les prix TTC. Adapter au minimum l’alimentation du calcul fiscal existant. |
 | Paiement et logistique | Même checkout Stripe et même intégration Sendcloud pour continent et Corse, avec disponibilité effective du service sélectionné. |
+| Transporteur — précision du 27 octobre 2026 | Mondial Relay exclusivement pour Point Relais, Locker et domicile. Aucun autre transporteur sans accord explicite ; si aucune offre Home compatible n’est accessible, arrêter ce raccordement et documenter le blocage. |
 | Architecture | Aucun sous-système Corse, grille commerciale spécifique, workflow supplémentaire ou réécriture du moteur logistique. |
 
 L’acceptation d’exploitation des enveloppes est une décision acquise ; elle ne

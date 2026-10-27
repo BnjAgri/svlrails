@@ -219,7 +219,11 @@ The [owner's definitive decisions for 22E1](docs/DECISIONS_PROPRIETAIRE_22E1.md)
 supersede conflicting recommendations in the historical 22A/22C reports:
 E/5 and G/7 are accepted for operation, home delivery is required at launch,
 and Corsica uses the standard checkout with common TTC prices and territorial
-VAT. The delivery and fiscal connections remain to be implemented in 22E1.
+VAT. [Ticket 22E1](docs/TICKET_22E1_LIVRAISONS.md) connects ordinary baskets,
+Mondial Relay Point Relais/Locker and Home, and server-resolved territorial VAT
+within the closed checkout. Mondial Relay is the sole carrier. Home appears in
+the account's authenticated GET catalogue; real address/parcel qualification
+still needs a separately authorized rehearsal. Public checkout remains closed.
 
 ## Stripe Checkout
 

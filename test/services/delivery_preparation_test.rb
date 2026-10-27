@@ -14,7 +14,7 @@ class DeliveryPreparationTest < ActiveSupport::TestCase
   test "default wiring never fabricates addresses or carrier availability" do
     error = assert_raises(Delivery::Preparation::Error) { Delivery::Preparation.build.search(@request, owner: @owner) }
     assert_equal :not_configured, error.code
-    assert_equal "21J-v1", CommercialPolicy.load.version
+    assert_equal "22E1-v1-draft", CommercialPolicy.load.version
     assert_equal false, @service.policy.checkout_enabled?
   end
 
@@ -90,15 +90,14 @@ class DeliveryPreparationTest < ActiveSupport::TestCase
     end
   end
 
-  test "verified geography refuses Corsica overseas and foreign destinations and relay addresses" do
-    [ { "department_code" => "2A" }, { "department_code" => "2B" },
-      { "department_code" => "971" }, { "country_code" => "BE" } ].each do |override|
+  test "verified geography accepts Corsica and refuses overseas and foreign destinations" do
+    [ { "department_code" => "971" }, { "country_code" => "BE" } ].each do |override|
       @resolver.overrides = override
       assert_error(:destination_not_allowed) { @service.search(@request, owner: @owner) }
     end
     @resolver.overrides = {}
     @relay.overrides = { "department_code" => "2A", "postcode" => "20000" }
-    assert_error(:destination_not_allowed) { @service.search(@request, owner: @owner) }
+    assert_equal 1, @service.search(@request, owner: @owner).fetch("choices").size
   end
 
   test "postal format alone never verifies an address and ambiguous or simulated proofs fail closed" do

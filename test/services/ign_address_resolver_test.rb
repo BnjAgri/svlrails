@@ -32,18 +32,21 @@ class IgnAddressResolverTest < ActiveSupport::TestCase
     end
   end
 
-  test "Corsica is refused from resolved administrative evidence before Sendcloud is called" do
-    @handlers[[ "GET", "data.geopf.fr", "/geocodage/search" ]] = ->(*) { Response.new(geocoded(department: "2A")) }
-    assert_delivery_error(:destination_not_allowed) { @preparation.search(@request, owner: @owner) }
-    assert @requests.all? { |request| request.uri.host == "data.geopf.fr" }
+  test "Corsica uses IGN administrative evidence and continues to the same carrier checks" do
+    @handlers[[ "GET", "data.geopf.fr", "/geocodage/search" ]] = lambda do |request|
+      point_address = URI.decode_www_form(request.uri.query).to_h.fetch("q").start_with?("2 ")
+      Response.new(geocoded(point_address ? "2 rue Fictive" : "1 rue Fictive", department: "2A"))
+    end
+    assert_equal 1, @preparation.search(@request, owner: @owner).fetch("choices").size
+    assert @requests.any? { |request| request.uri.host == "panel.sendcloud.sc" }
   end
 
-  test "a Corsican point cannot bypass geography through a continental search address" do
+  test "a Corsican point retains its resolved department despite a continental search address" do
     @handlers[[ "GET", "data.geopf.fr", "/geocodage/search" ]] = lambda do |request|
       point_address = URI.decode_www_form(request.uri.query).to_h.fetch("q").start_with?("2 ")
       Response.new(geocoded(point_address ? "2 rue Fictive" : "1 rue Fictive", department: point_address ? "2B" : "84"))
     end
-    assert_empty @preparation.search(@request, owner: @owner).fetch("choices")
-    assert_not @requests.any? { |request| request.method == "POST" }
+    choice = @preparation.search(@request, owner: @owner).fetch("choices").sole
+    assert_equal "2B", choice.fetch("department_code")
   end
 end

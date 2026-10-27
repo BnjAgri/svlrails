@@ -21,12 +21,12 @@
     <%= render "carts/items", cart: @cart, editable: false %>
     <%= link_to "Modifier mon panier", cart_path %>
   </section>
-  <%= form_with url: search_commercial_checkout_path, scope: :guest, data: { turbo: false, action: "input->guest-checkout#invalidate change->guest-checkout#invalidate" } do |form| %>
+  <%= form_with url: search_commercial_checkout_path, scope: :guest, authenticity_token: form_authenticity_token, data: { turbo: false, action: "input->guest-checkout#invalidate change->guest-checkout#invalidate" } do |form| %>
     <section id="checkout-details" class="svl-checkout-section" aria-labelledby="checkout-details-heading">
       <h2 id="checkout-details-heading" class="h4">2. Vos coordonnées et votre livraison</h2>
       <p class="small">* Champs obligatoires pour le suivi et la livraison de votre commande.</p>
       <div class="row g-3">
-        <% { email: ["E-mail", "email"], first_name: ["Prénom", "given-name"], last_name: ["Nom", "family-name"], street: ["Adresse de recherche des relais", "street-address"], postcode: ["Code postal", "postal-code"], city: ["Commune", "address-level2"] }.each do |field, (label, autocomplete)| %>
+        <% { email: ["E-mail", "email"], first_name: ["Prénom", "given-name"], last_name: ["Nom", "family-name"], street: ["Adresse de livraison ou de recherche des relais", "street-address"], postcode: ["Code postal", "postal-code"], city: ["Commune", "address-level2"] }.each do |field, (label, autocomplete)| %>
           <div class="<%= [:email, :street].include?(field) ? 'col-12' : 'col-sm-6' %>">
             <%= form.label field, "#{label} *", class: "form-label" %>
             <% options = { value: @form.public_send(field), required: true, autocomplete: autocomplete, maxlength: field == :email ? 254 : (field == :street ? 200 : 100), class: "form-control", aria: { invalid: @form.errors[field].any?, describedby: (@form.errors[field].any? ? "guest_#{field}_error" : nil) } } %>
@@ -36,45 +36,45 @@
         <% end %>
         <div class="col-sm-6">
           <%= form.label :country_code, "Pays *", class: "form-label" %>
-          <%= form.select :country_code, [["France continentale", "FR"]], { selected: @form.country_code }, class: "form-select" %>
+          <%= form.select :country_code, [["France métropolitaine, Corse comprise", "FR"]], { selected: @form.country_code }, class: "form-select" %>
         </div>
         <% if @phone_required || @form.phone.present? %>
           <div class="col-sm-6">
-            <%= form.label :phone, "Téléphone demandé par le transporteur *", class: "form-label" %>
+            <%= form.label :phone, "Téléphone portable demandé par Mondial Relay *", class: "form-label" %>
             <%= form.telephone_field :phone, value: @form.phone, required: true, autocomplete: "tel", maxlength: 30, class: "form-control" %>
           </div>
         <% end %>
       </div>
-      <p class="small mt-3">Cette adresse sert à rechercher les relais proches de chez vous. Le relais choisi figurera dans le récapitulatif. Corse et outre-mer non desservis.</p>
+      <p class="small mt-3">Cette adresse est utilisée pour le domicile ou la recherche de relais. Le point choisi figurera dans le récapitulatif. France métropolitaine, Corse comprise ; outre-mer et étranger non desservis.</p>
       <fieldset id="guest_mode" tabindex="-1" class="mt-4">
         <legend class="h5">Mode de livraison</legend>
         <% rules = @delivery_policy.configuration.fetch("delivery") %>
         <div class="row g-3">
           <div class="col-md-6">
             <label class="card h-100 p-3 svl-delivery-option" for="guest_mode_relay">
-              <span><%= form.radio_button :mode, "relay", checked: true %> <strong>Point Relais / Locker Mondial Relay</strong></span>
+              <span><%= form.radio_button :mode, "relay", checked: @form.mode == "relay" %> <strong>Point Relais / Locker Mondial Relay</strong></span>
               <span class="small mt-2"><%= shop_price(rules.dig("relay", "customer_price_cents")) %> sous <%= shop_price(rules.dig("relay", "free_from_products_after_discount_cents")) %> de produits après remise ; gratuit dès ce montant.</span>
             </label>
           </div>
           <div class="col-md-6">
-            <div class="card h-100 p-3 svl-checkout-unavailable">
-              <span><input type="radio" id="guest_mode_home" disabled aria-describedby="home-unavailable"> <label for="guest_mode_home"><strong>Livraison à domicile</strong></label></span>
+            <label class="card h-100 p-3 svl-delivery-option" for="guest_mode_home">
+              <span><%= form.radio_button :mode, "home", checked: @form.mode == "home" %> <strong>Livraison à domicile Mondial Relay</strong></span>
               <span class="small mt-2"><%= shop_price(rules.dig("home", "customer_price_cents")) %>, sans gratuité.</span>
-              <span id="home-unavailable" class="small mt-2">En préparation — service indisponible.</span>
-            </div>
+              <span class="small mt-2">Sous réserve de disponibilité pour votre adresse.</span>
+            </label>
           </div>
         </div>
       </fieldset>
-      <%= button_tag "Rechercher les Points Relais et Lockers", class: "btn svl-shop-button mt-3" %>
+      <%= button_tag "Vérifier les possibilités de livraison", class: "btn svl-shop-button mt-3" %>
       <div data-guest-checkout-target="listing" aria-live="polite" class="mt-3">
         <% if @listing %>
-          <%= tag.h3 "Choisissez votre Point Relais ou Locker", class: "h5", id: "checkout-results-heading", tabindex: -1, autofocus: @focus_target == "checkout-results-heading" %>
-          <% if @listing.fetch("choices").empty? %><p role="status">Aucun point disponible. Réessayez avec une autre adresse.</p><% end %>
+          <%= tag.h3(@form.mode == "home" ? "Confirmez la livraison à domicile" : "Choisissez votre Point Relais ou Locker", class: "h5", id: "checkout-results-heading", tabindex: -1, autofocus: @focus_target == "checkout-results-heading") %>
+          <% if @listing.fetch("choices").empty? %><p role="status">Aucune livraison disponible. Vérifiez votre adresse ou réessayez plus tard.</p><% end %>
           <div class="row g-3">
             <% @listing.fetch("choices").each do |choice| %>
               <div class="col-md-6"><article class="card h-100 p-3">
                 <h4 class="h6"><%= choice.fetch("name") %></h4>
-                <p class="small"><%= choice.fetch("kind") == "locker" ? "Locker" : "Point Relais" %><br><%= choice.fetch("street") %><br><%= choice.fetch("postcode") %> <%= choice.fetch("city") %></p>
+                <p class="small"><%= { "home" => "Domicile", "locker" => "Locker", "relay" => "Point Relais" }.fetch(choice.fetch("kind")) %><br><%= choice.fetch("street") %><br><%= choice.fetch("postcode") %> <%= choice.fetch("city") %></p>
                 <% if choice.fetch("phone_required") %><p class="small">Ce service exige un numéro de téléphone.</p><% end %>
                 <%= button_tag "Choisir #{choice.fetch('name')}", name: "selection_token", value: choice.fetch("selection_token"), formaction: quote_commercial_checkout_path, class: "btn svl-shop-button", data: { guest_checkout_target: "choose" } %>
               </article></div>
@@ -96,13 +96,13 @@
           <% if @quote.data["promotion"] %>Code <strong><%= @quote.data.dig("promotion", "code") %></strong> appliqué. Les montants sont actualisés ci-dessous.<% else %>Aucun code appliqué. Les montants sont actualisés ci-dessous.<% end %>
         <% end %>
       <% end %>
-      <p class="small mt-2">Choisissez d’abord un relais. Une remise peut rétablir des frais de livraison si les produits passent sous le seuil de gratuité.</p>
+      <p class="small mt-2">Choisissez d’abord votre livraison. Une remise peut rétablir des frais de livraison si les produits passent sous le seuil de gratuité.</p>
     </section>
     <section id="checkout-summary" class="svl-checkout-section" aria-labelledby="checkout-summary-heading">
       <%= tag.h2 "4. Vérifiez et confirmez votre devis", id: "checkout-summary-heading", class: "h4", tabindex: -1, autofocus: @focus_target == "checkout-summary-heading" %>
-      <p data-guest-checkout-target="notice" role="status" hidden>Vos informations ont changé. Actualisez le devis et confirmez à nouveau son total. Si l’adresse ou la livraison a changé, recherchez à nouveau un relais.</p>
+      <p data-guest-checkout-target="notice" role="status" hidden>Vos informations ont changé. Actualisez le devis et confirmez à nouveau son total. Si l’adresse ou la livraison a changé, vérifiez à nouveau votre livraison.</p>
       <div data-guest-checkout-target="summary" aria-live="polite">
-        <% if @quote %><%= render "summary", quote: @quote %><% else %><p>Votre récapitulatif apparaîtra après la vérification du relais et de vos coordonnées.</p><% end %>
+        <% if @quote %><%= render "summary", quote: @quote %><% else %><p>Votre récapitulatif apparaîtra après la vérification de la livraison et de vos coordonnées.</p><% end %>
         <% if @confirmed %><%= tag.p "Devis confirmé pour votre commande. Aucun paiement n’a été effectué.", id: "checkout-confirmation", class: "alert alert-success", role: "status", tabindex: -1, autofocus: @focus_target == "checkout-confirmation" %><% end %>
       </div>
       <% if @selection_token %><%= hidden_field_tag :selection_token, @selection_token, data: { guest_checkout_target: "token" } %><% end %>

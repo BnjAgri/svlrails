@@ -9,7 +9,7 @@ class MetropolitanDeliveryRevisionTest < ActiveSupport::TestCase
   test "revision is explicit and does not replace the default 21J policy" do
     assert_equal "21L-v1-draft", @policy.version
     assert_equal "21J-v1", @draft.fetch("supersedes")
-    assert_equal "21J-v1", CommercialPolicy.load.version
+    assert_equal "22E1-v1-draft", CommercialPolicy.load.version
     assert_equal "draft", @draft.fetch("publication_state")
     assert_equal false, @policy.checkout_enabled?
     assert_raises(CommercialPolicy::CheckoutDisabled) { @policy.assert_checkout_enabled! }

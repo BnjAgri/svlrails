@@ -6,9 +6,14 @@ class CommercialCheckoutConnectionSystemTest < ApplicationSystemTestCase
   include CommercialCheckoutFlow
   self.use_transactional_tests = false
 
-  setup { setup_checkout_flow }
+  setup do
+    @previous_csrf = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    setup_checkout_flow
+  end
 
   teardown do
+    ActionController::Base.allow_forgery_protection = @previous_csrf
     page.driver.browser.execute_cdp("Emulation.setScriptExecutionDisabled", value: false)
     cleanup_checkout_flow
     page.current_window.resize_to(1400, 1000)
@@ -36,10 +41,10 @@ class CommercialCheckoutConnectionSystemTest < ApplicationSystemTestCase
       fill_in "E-mail", with: @guest[:email]
       fill_in "Prénom", with: "Alice"
       fill_in "guest_last_name", with: "Exemple"
-      fill_in "Adresse de recherche des relais", with: "1 rue Fictive"
+      fill_in "Adresse de livraison ou de recherche des relais", with: "1 rue Fictive"
       fill_in "Code postal", with: "84000"
       fill_in "Commune", with: "Ville de test"
-      find("button", text: "Rechercher les Points Relais et Lockers").send_keys(:enter)
+      find("button", text: "Vérifier les possibilités de livraison").send_keys(:enter)
       assert_selector "#checkout-results-heading:focus"
       find("button", text: "Choisir Relais fictif de test").send_keys(:enter)
       assert_selector "#checkout-summary-heading:focus"

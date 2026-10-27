@@ -1,6 +1,6 @@
 require "yaml"
 
-# Read-only 21J simulations, with no database, promotion engine or checkout wiring.
+# Shared preparatory tariffs and territorial fiscal parameters; publication stays closed.
 class CommercialPolicy
   class InvalidConfiguration < StandardError; end
   class DestinationNotAllowed < StandardError; end
@@ -26,6 +26,21 @@ class CommercialPolicy
 
   def checkout_enabled?
     configuration.fetch("commercial_checkout_enabled")
+  end
+
+  # Called with the destination re-resolved by the delivery provider, never with
+  # a browser department or rate. Only the four configured food SKUs are covered.
+  def fiscal_for(country_code:, department_code:)
+    preview_shipping_cents(mode: "relay", products_after_discount_cents: 0,
+      country_code: country_code, department_code: department_code)
+    zone = zone_for(country_code: country_code, department_code: department_code)
+    fiscal = configuration.fetch("fiscal")
+    rate = fiscal.fetch("territorial_rates_basis_points").fetch(zone)
+    reference = "#{fiscal.fetch('territorial_reference')}:#{zone}"
+    rule = { "rate_bps" => rate, "reference" => reference, "validation_state" => "validated" }
+    { "version" => "22E1-territorial-v1", "reference" => reference, "validation_state" => "validated",
+      "products" => fiscal.fetch("products").to_h { |sku, _| [ sku, rule.dup ] },
+      "shipping" => rule.merge("classification" => "accessory_to_goods_sale") }
   end
 
   def assert_checkout_enabled!

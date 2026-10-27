@@ -47,14 +47,14 @@ class CommercialPolicyTest < ActiveSupport::TestCase
     assert_nil @policy.zone_for(country_code: "FR")
   end
 
-  test "Corsica stays excluded even when only its preview flag is enabled" do
+  test "Corsica follows the owner's approved standard tariffs" do
     [ "2A", "2B" ].each do |department|
       %w[relay home].each do |mode|
-        assert_raises(CommercialPolicy::DestinationNotAllowed) { preview(mode, 7900, department_code: department) }
+        assert_equal(mode == "home" ? 890 : 0, preview(mode, 7900, department_code: department))
       end
     end
     config = @policy.configuration.deep_dup
-    config["geography"]["zones"]["corsica"]["enabled_for_preview"] = true
+    config["geography"]["zones"]["corsica"]["conditions_validation_state"] = "pending_validation"
     policy = CommercialPolicy.new(config)
     assert_raises(CommercialPolicy::DestinationNotAllowed) do
       policy.preview_shipping_cents(mode: "relay", products_after_discount_cents: 7900, country_code: "FR", department_code: "2A")
@@ -70,7 +70,7 @@ class CommercialPolicyTest < ActiveSupport::TestCase
   end
 
   test "no provisional configuration can publish or enable the checkout" do
-    assert_equal "21J-v1", @policy.version
+    assert_equal "22E1-v1-draft", @policy.version
     assert_equal false, @policy.checkout_enabled?
     assert_raises(CommercialPolicy::CheckoutDisabled) { @policy.assert_checkout_enabled! }
     [ [ "publication_state", "published" ], [ "commercial_checkout_enabled", true ] ].each do |key, value|

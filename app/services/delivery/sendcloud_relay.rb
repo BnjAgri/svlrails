@@ -14,6 +14,16 @@ module Delivery
       end
     end
 
+    class Home
+      def initialize(provider)
+        @provider = provider
+      end
+
+      def verify(address:, country_code: "FR", reference: nil)
+        @provider.verify_home(address: address, country_code: country_code, reference: reference)
+      end
+    end
+
     def initialize(configuration: SendcloudConfiguration.load, resolver: IgnAddressResolver.new, points: nil, shipping: nil)
       @configuration, @resolver = configuration, resolver
       @points = points || HttpJson.new(service: :points, authorization: configuration.authorization)
@@ -31,7 +41,7 @@ module Delivery
 
     def search(address:)
       validate_configuration!
-      listing = @points.get("service-points", country_code: "FR", use_integration_carriers: true,
+      listing = @points.get("service-points", country_code: "FR", carrier_code: [ CARRIER ],
         address: "#{address.fetch('street')}, #{address.fetch('postcode')} #{address.fetch('city')}", radius: 10000, limit: MAX_CHOICES)
       data = data!(listing)
       geocoding = data.fetch("geocoding")
@@ -52,6 +62,24 @@ module Delivery
         end
       end
     rescue KeyError, TypeError
+      invalid!
+    end
+
+    def verify_home(address:, country_code: "FR", reference: nil)
+      validate_configuration!
+      code = @configuration.home_shipping_option_code
+      unavailable! unless country_code == "FR" && address["country_code"] == "FR" &&
+        code.start_with?("mondial_relay:home_domestic,") && (reference.nil? || reference == "mondial-relay-home")
+      contract = validate_option!(nil, address, contracts: {}, mode: "home")
+      address.slice("country_code", "department_code", "street", "postcode", "city").merge(
+        "reference" => "mondial-relay-home", "name" => "Mondial Relay à domicile", "kind" => "home",
+        "service_code" => code, "contract_reference" => @configuration.profile_reference,
+        "source" => "sendcloud-shipping-options-v3", "destination_reference" => address.fetch("reference"),
+        "verified" => true, "simulated" => false, "available" => true,
+        "contract_validated" => true, "phone_required" => true).tap do |choice|
+          choice["sendcloud_contract"] = contract if contract
+        end
+    rescue KeyError, TypeError, ArgumentError
       invalid!
     end
 
@@ -205,16 +233,18 @@ module Delivery
       canonical = @resolver.resolve(address: { "country_code" => "FR", "street" => [ house, destination["street"] ].reject(&:blank?).join(" "),
         "postcode" => destination["postal_code"], "city" => destination["city"] })
       unavailable! unless canonical["verified"] == true && canonical["simulated"] == false && canonical["country_code"] == "FR"
-      policy = CommercialPolicy.new(YAML.safe_load_file(Rails.root.join("config/commercial_policy_21l_draft.yml"), aliases: false))
+      policy = CommercialPolicy.load
       policy.preview_shipping_cents(mode: "relay", products_after_discount_cents: 0,
         country_code: canonical.fetch("country_code"), department_code: canonical.fetch("department_code"))
       available = data!(@points.post("service-points/#{id}/check-availability"))["is_available"]
       invalid! unless [ true, false ].include?(available)
       unavailable! unless available
-      contract = validate_option!(id, canonical, contracts: contracts)
+      code = kind == "locker" ? @configuration.locker_shipping_option_code : @configuration.shipping_option_code
+      contract = validate_option!(id, canonical, contracts: contracts, code: code)
       { "country_code" => "FR", "department_code" => canonical.fetch("department_code"), "reference" => id,
-        "name" => point["name"], "street" => canonical.fetch("street"), "postcode" => canonical.fetch("postcode"), "city" => canonical.fetch("city"),
-        "kind" => kind, "service_code" => @configuration.shipping_option_code,
+        "name" => point["name"], "street" => [ house, destination.fetch("street") ].reject(&:blank?).join(" "),
+        "postcode" => destination.fetch("postal_code"), "city" => destination.fetch("city"),
+        "kind" => kind, "service_code" => code,
         "contract_reference" => @configuration.profile_reference,
         "source" => "sendcloud-service-points-v3", "destination_reference" => address.fetch("reference"),
         "verified" => true, "simulated" => false, "available" => true, "contract_validated" => true, "phone_required" => true }.tap do |choice|
@@ -227,18 +257,31 @@ module Delivery
       raise Preparation::Error.new("Cette destination n’est pas encore desservie par notre boutique.", code: :destination_not_allowed)
     end
 
-    def validate_option!(point_id, address, contracts:)
+    def validate_option!(point_id, address, contracts:, mode: "relay", code: nil)
+      code ||= mode == "home" ? @configuration.home_shipping_option_code : @configuration.shipping_option_code
+      unavailable! unless code.start_with?("mondial_relay:")
       response = @shipping.post("shipping-options", {
         "from_address" => @configuration.sender_address,
         "to_address" => { "country_code" => "FR", "postal_code" => address.fetch("postcode"), "city" => address.fetch("city"), "address_line_1" => address.fetch("street") },
-        "to_service_point" => { "id" => point_id }, "parcels" => [ @configuration.parcel ],
+        "parcels" => [ @configuration.parcel ],
         "carrier_code" => CARRIER,
-        "shipping_option_code" => @configuration.shipping_option_code, "calculate_quotes" => false
-      }.tap { |body| body["contract_id"] = @configuration.contract_id.to_i if @configuration.contract_mode == "direct" })
+        "shipping_option_code" => code, "calculate_quotes" => false
+      }.tap do |body|
+        body["to_service_point"] = { "id" => point_id } if mode == "relay"
+        body["contract_id"] = @configuration.contract_id.to_i if @configuration.contract_mode == "direct"
+      end)
       invalid! unless response.is_a?(Hash) && response["data"].is_a?(Array) && response["data"].size <= 100 && response["data"].all? { |option| option.is_a?(Hash) }
-      matching = response["data"].select { |option| option["code"] == @configuration.shipping_option_code &&
+      matching = response["data"].select { |option| option["code"] == code &&
         option.dig("carrier", "code") == CARRIER && matching_contract?(option, contracts: contracts) }
-      unavailable! unless matching.one? && matching.sole.dig("requirements", "is_service_point_required") == true
+      unavailable! unless matching.one? && matching.sole.dig("requirements", "is_service_point_required") == (mode == "relay")
+      fields = matching.sole.dig("requirements", "fields")
+      if fields
+        unavailable! unless fields.is_a?(Array) && (fields - %w[to_email to_telephone length width height]).empty?
+      end
+      if mode == "home"
+        unavailable! unless matching.sole.dig("functionalities", "last_mile") == "home_delivery" &&
+          matching.sole.dig("functionalities", "returns") == false && matching.sole["max_dimensions"].is_a?(Hash)
+      end
       weight = BigDecimal(@configuration.weight_grams)
       bounds = %w[min max].map do |bound|
         value = matching.sole.fetch("weight").fetch(bound)
@@ -246,8 +289,24 @@ module Delivery
         BigDecimal(value["value"]) * (value["unit"] == "kg" ? 1000 : 1)
       end
       unavailable! unless bounds.first <= weight && weight < bounds.last
+      validate_dimensions!(matching.sole)
       details = contracts[contract_details(matching.sole)["contract_id"]]
       details&.slice("id", "type", "state", "country_code")&.merge("carrier_code" => CARRIER)
+    end
+
+    def validate_dimensions!(option)
+      dimensions = option["max_dimensions"]
+      return if dimensions.nil?
+      invalid! unless dimensions.is_a?(Hash) && %w[cm mm m].include?(dimensions["unit"])
+      factor = { "cm" => 1, "mm" => 0.1, "m" => 100 }.fetch(dimensions["unit"])
+      limits = %w[length width height].map do |field|
+        value = dimensions[field]
+        invalid! unless value.to_s.match?(/\A\d+(?:\.\d+)?\z/)
+        BigDecimal(value.to_s) * factor
+      end
+      actual = %w[length width height].map { |field| BigDecimal(@configuration.public_send("#{field}_cm")) }
+      unavailable! unless actual.zip(limits).all? { |value, limit| limit.zero? || value <= limit } &&
+        actual.sum <= 150 # Mondial Relay published L + W + H limit.
     end
 
     def data!(response)

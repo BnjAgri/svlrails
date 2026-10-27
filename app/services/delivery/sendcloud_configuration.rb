@@ -2,18 +2,28 @@ require "base64"
 
 module Delivery
   class SendcloudConfiguration
+    RELAY_OPTION = "mondial_relay:service_point,dualapi/size=l,c2c".freeze
+    HOME_OPTION = "mondial_relay:home_domestic,dualapi/c2c".freeze
+    LOCKER_OPTION = "mondial_relay:locker_delivery,dualapi".freeze
     PARCEL_FIELDS = %w[shipping_option_code contract_mode contract_id weight_grams length_cm width_cm height_cm sender_street sender_postcode sender_city parcel_validation_reference].freeze
     attr_reader(*PARCEL_FIELDS)
+    attr_reader :home_shipping_option_code, :locker_shipping_option_code
 
     def self.load
       credentials = Rails.application.credentials
       read = ->(key) { ENV["SENDCLOUD_#{key.upcase}"].presence || credentials.dig(:sendcloud, key.to_sym) }
+      fields = PARCEL_FIELDS.to_h { |field| [ field.to_sym, read.call(field) ] }
+      fields[:shipping_option_code] ||= RELAY_OPTION
+      fields[:contract_mode] ||= "sendcloud"
       new(public_key: read.call("public_key"), secret_key: read.call("secret_key"),
-        **PARCEL_FIELDS.to_h { |field| [ field.to_sym, read.call(field) ] })
+        home_shipping_option_code: read.call("home_shipping_option_code") || HOME_OPTION,
+        locker_shipping_option_code: read.call("locker_shipping_option_code") || LOCKER_OPTION, **fields)
     end
 
-    def initialize(public_key: nil, secret_key: nil, **parcel)
+    def initialize(public_key: nil, secret_key: nil, home_shipping_option_code: HOME_OPTION, locker_shipping_option_code: LOCKER_OPTION, **parcel)
       @public_key, @secret_key = public_key, secret_key
+      @home_shipping_option_code = home_shipping_option_code.to_s
+      @locker_shipping_option_code = locker_shipping_option_code.to_s
       PARCEL_FIELDS.each { |field| instance_variable_set("@#{field}", parcel[field.to_sym].to_s) }
       @contract_mode = "direct" if @contract_mode.blank?
     end
@@ -46,9 +56,20 @@ module Delivery
 
     def profile_reference
       data = { "parcel" => parcel, "sender" => sender_address, "option" => shipping_option_code,
-        "contract" => contract_id, "contract_mode" => contract_mode, "validation" => parcel_validation_reference }
+        "contract" => contract_id, "contract_mode" => contract_mode, "validation" => parcel_validation_reference,
+        "home_option" => home_shipping_option_code, "locker_option" => locker_shipping_option_code }
       digest = Digest::SHA256.hexdigest(JSON.generate(CommercialQuote.canonical(data)))
       "sendcloud:#{contract_id}:#{parcel_validation_reference}:#{digest}"
+    end
+
+    # Keep credentials private while deriving a basket parcel from server data.
+    def with_parcel(parcel:, reference:)
+      fields = PARCEL_FIELDS.to_h { |field| [ field.to_sym, public_send(field) ] }
+      fields.merge!(weight_grams: parcel.fetch("weight").fetch("value"),
+        **%w[length width height].to_h { |field| [ "#{field}_cm".to_sym, parcel.fetch("dimensions").fetch(field) ] },
+        parcel_validation_reference: reference)
+      self.class.new(public_key: @public_key, secret_key: @secret_key,
+        home_shipping_option_code: home_shipping_option_code, locker_shipping_option_code: locker_shipping_option_code, **fields)
     end
 
     def authorization

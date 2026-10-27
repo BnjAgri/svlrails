@@ -6,16 +6,16 @@
   <div><dt>Sous-total produits TTC</dt><dd><%= shop_price(totals.fetch("subtotal_cents")) %></dd></div>
   <div class="svl-checkout-discount"><dt>Remise<% if quote.data["promotion"] %> (<%= quote.data.dig("promotion", "code") %>)<% end %></dt><dd>− <%= shop_price(totals.fetch("discount_cents")) %></dd></div>
   <div><dt>Produits après remise</dt><dd><%= shop_price(totals.fetch("products_after_discount_cents")) %></dd></div>
-  <div class="svl-checkout-shipping"><dt>Livraison Point Relais / Locker</dt><dd><%= totals.fetch("shipping_cents").zero? ? "Offerte" : shop_price(totals.fetch("shipping_cents")) %></dd></div>
+  <div class="svl-checkout-shipping"><dt><%= selection.fetch("mode") == "home" ? "Livraison à domicile" : "Livraison Point Relais / Locker" %></dt><dd><%= totals.fetch("shipping_cents").zero? ? "Offerte" : shop_price(totals.fetch("shipping_cents")) %></dd></div>
   <div class="svl-checkout-total"><dt>Total TTC</dt><dd id="checkout-total"><%= shop_price(totals.fetch("total_cents")) %></dd></div>
 </dl>
 <div class="svl-checkout-destinations">
   <section aria-labelledby="checkout-recipient-heading">
     <h3 id="checkout-recipient-heading" class="h6">Destinataire</h3>
-    <p><%= selection.dig("recipient", "first_name") %> <%= selection.dig("recipient", "last_name") %><br><%= quote.data.fetch("customer_email") %></p>
+    <p><%= selection.dig("recipient", "first_name") %> <%= selection.dig("recipient", "last_name") %><br><%= quote.data.fetch("customer_email") %><% if selection.dig("recipient", "phone").present? %><br><%= selection.dig("recipient", "phone") %><% end %></p>
   </section>
   <section aria-labelledby="checkout-relay-heading">
-    <h3 id="checkout-relay-heading" class="h6"><%= service.fetch("kind") == "locker" ? "Locker choisi" : "Point Relais choisi" %></h3>
+    <h3 id="checkout-relay-heading" class="h6"><%= { "home" => "Adresse de livraison à domicile", "locker" => "Locker choisi", "relay" => "Point Relais choisi" }.fetch(service.fetch("kind")) %></h3>
     <p><strong><%= service.fetch("name") %></strong><br><%= service.fetch("street") %><br><%= service.fetch("postcode") %> <%= service.fetch("city") %>, <%= service.fetch("country_code") %></p>
   </section>
 </div>

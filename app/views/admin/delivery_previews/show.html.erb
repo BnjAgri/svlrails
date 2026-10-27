@@ -17,7 +17,7 @@
     </div>
   <% end %>
 
-  <%= form_with url: admin_delivery_preview_path, scope: :delivery, data: { turbo: false, action: "input->delivery-preview#invalidate change->delivery-preview#invalidate" } do |form| %>
+  <%= form_with url: admin_delivery_preview_path, scope: :delivery, authenticity_token: form_authenticity_token, data: { turbo: false, action: "input->delivery-preview#invalidate change->delivery-preview#invalidate" } do |form| %>
     <fieldset class="mb-4">
       <legend class="h5">Mode de livraison</legend>
       <% rules = @policy.configuration.fetch("delivery") %>

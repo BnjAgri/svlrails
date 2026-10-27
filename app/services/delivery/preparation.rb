@@ -1,7 +1,7 @@
 require "timeout"
 
 module Delivery
-  # Read-only administrator preview. Live providers never create shipments.
+  # Shared signed selection for preview and closed checkout. Never creates shipments.
   class Preparation
     class Error < StandardError
       attr_reader :code
@@ -45,7 +45,7 @@ module Delivery
       configuration ||= Rails.env.test? ? SendcloudConfiguration.new : SendcloudConfiguration.load
       if configuration.configured?
         provider = SendcloudRelay.new(configuration: configuration)
-        new(address_resolver: provider, relay_provider: provider, home_provider: SendcloudRelay::UnverifiedHome.new)
+        new(address_resolver: provider, relay_provider: provider, home_provider: SendcloudRelay::Home.new(provider))
       else
         provider = UnconfiguredProvider.new
         new(address_resolver: provider, relay_provider: provider, home_provider: provider)
@@ -58,8 +58,7 @@ module Delivery
 
       @address_resolver, @relay_provider, @home_provider = address_resolver, relay_provider, home_provider
       @simulation, @verifier, @clock = simulation, verifier, clock
-      # Explicit preview revision. Never replace the default 21J policy.
-      @policy = CommercialPolicy.new(YAML.safe_load_file(Rails.root.join("config/commercial_policy_21l_draft.yml"), aliases: false))
+      @policy = CommercialPolicy.load
     end
 
     def search(request, owner:)

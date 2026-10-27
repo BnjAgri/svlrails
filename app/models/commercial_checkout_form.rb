@@ -35,8 +35,8 @@ class CommercialCheckoutForm
       errors.add(field, "Vérifiez #{label} : #{limit} caractères maximum.") if value.length > limit
     end
     errors.add(:postcode, "Le code postal doit comporter cinq chiffres.") if postcode.present? && !postcode.match?(/\A[0-9]{5}\z/)
-    errors.add(:country_code, "Seule la France continentale est proposée. La Corse et l’outre-mer restent indisponibles.") unless country_code == "FR"
-    errors.add(:mode, "La livraison à domicile est en préparation. Choisissez un Point Relais ou Locker.") unless mode == "relay"
+    errors.add(:country_code, "Seule la France métropolitaine, Corse comprise, est proposée.") unless country_code == "FR"
+    errors.add(:mode, "Choisissez Point Relais / Locker ou domicile.") unless %w[relay home].include?(mode)
     errors.add(:phone, "Le numéro de téléphone est trop long (30 caractères maximum).") if phone.length > 30
   end
 end

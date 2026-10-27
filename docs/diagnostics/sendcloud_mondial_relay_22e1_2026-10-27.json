@@ -1,0 +1,193 @@
+{
+  "ticket": "22E1",
+  "date": "2026-10-27",
+  "carrier": "mondial_relay",
+  "requests": [
+    "GET /api/v2/shipping-products",
+    "GET /api/v3/contracts"
+  ],
+  "filters": {
+    "from_country": "FR",
+    "to_country": "FR",
+    "carrier": "mondial_relay",
+    "weight_grams": 620
+  },
+  "scope": "Authenticated account catalogue only; no live v3 address/parcel qualification, no POST, no order, no label.",
+  "destinations": {
+    "continent": {
+      "returned_product_codes": [
+        "mondial_relay:home_domestic,dualapi",
+        "mondial_relay:locker_delivery,dualapi",
+        "mondial_relay:service_point,dualapi",
+        "mondial_relay:service_point_qr,dualapi"
+      ],
+      "home": {
+        "code": "mondial_relay:home_domestic,dualapi",
+        "name": "Mondial Relay Home Domestic",
+        "weight_range": {
+          "min_weight": 501,
+          "max_weight": 1001
+        },
+        "methods": [
+          {
+            "id": 27757,
+            "name": "Mondial Relay Home Domestic 0.5-1kg",
+            "functionalities": {
+              "first_mile": "dropoff"
+            },
+            "shipping_product_code": "mondial_relay:home_domestic,dualapi",
+            "properties": {
+              "min_weight": 501,
+              "max_weight": 1001,
+              "max_dimensions": {
+                "length": 64,
+                "width": 40,
+                "height": 38,
+                "unit": "centimeter"
+              }
+            }
+          }
+        ],
+        "available_functionalities": {
+          "last_mile": [
+            "home_delivery"
+          ],
+          "first_mile": [
+            "dropoff"
+          ],
+          "direct_contract_only": [
+            false
+          ],
+          "returns": [
+            false
+          ],
+          "signature": [
+            false
+          ],
+          "tracked": [
+            true
+          ]
+        }
+      }
+    },
+    "corse_2A": {
+      "returned_product_codes": [
+        "mondial_relay:home_domestic,dualapi",
+        "mondial_relay:locker_delivery,dualapi",
+        "mondial_relay:service_point,dualapi",
+        "mondial_relay:service_point_qr,dualapi"
+      ],
+      "home": {
+        "code": "mondial_relay:home_domestic,dualapi",
+        "name": "Mondial Relay Home Domestic",
+        "weight_range": {
+          "min_weight": 501,
+          "max_weight": 1001
+        },
+        "methods": [
+          {
+            "id": 27757,
+            "name": "Mondial Relay Home Domestic 0.5-1kg",
+            "functionalities": {
+              "first_mile": "dropoff"
+            },
+            "shipping_product_code": "mondial_relay:home_domestic,dualapi",
+            "properties": {
+              "min_weight": 501,
+              "max_weight": 1001,
+              "max_dimensions": {
+                "length": 64,
+                "width": 40,
+                "height": 38,
+                "unit": "centimeter"
+              }
+            }
+          }
+        ],
+        "available_functionalities": {
+          "last_mile": [
+            "home_delivery"
+          ],
+          "first_mile": [
+            "dropoff"
+          ],
+          "direct_contract_only": [
+            false
+          ],
+          "returns": [
+            false
+          ],
+          "signature": [
+            false
+          ],
+          "tracked": [
+            true
+          ]
+        }
+      }
+    },
+    "corse_2B": {
+      "returned_product_codes": [
+        "mondial_relay:home_domestic,dualapi",
+        "mondial_relay:locker_delivery,dualapi",
+        "mondial_relay:service_point,dualapi",
+        "mondial_relay:service_point_qr,dualapi"
+      ],
+      "home": {
+        "code": "mondial_relay:home_domestic,dualapi",
+        "name": "Mondial Relay Home Domestic",
+        "weight_range": {
+          "min_weight": 501,
+          "max_weight": 1001
+        },
+        "methods": [
+          {
+            "id": 27757,
+            "name": "Mondial Relay Home Domestic 0.5-1kg",
+            "functionalities": {
+              "first_mile": "dropoff"
+            },
+            "shipping_product_code": "mondial_relay:home_domestic,dualapi",
+            "properties": {
+              "min_weight": 501,
+              "max_weight": 1001,
+              "max_dimensions": {
+                "length": 64,
+                "width": 40,
+                "height": 38,
+                "unit": "centimeter"
+              }
+            }
+          }
+        ],
+        "available_functionalities": {
+          "last_mile": [
+            "home_delivery"
+          ],
+          "first_mile": [
+            "dropoff"
+          ],
+          "direct_contract_only": [
+            false
+          ],
+          "returns": [
+            false
+          ],
+          "signature": [
+            false
+          ],
+          "tracked": [
+            true
+          ]
+        }
+      }
+    }
+  },
+  "contracts_france": [
+    {
+      "type": "broker",
+      "state": "validating",
+      "country_code": "FR"
+    }
+  ]
+}

@@ -4,6 +4,13 @@ require_relative "../support/delivery_fakes"
 class DeliveryPreviewSystemTest < ApplicationSystemTestCase
   include Devise::Test::IntegrationHelpers
 
+  setup do
+    @previous_csrf = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+  end
+
+  teardown { ActionController::Base.allow_forgery_protection = @previous_csrf }
+
   test "unconfigured preview offers both modes but never invents a relay" do
     sign_in users(:admin)
     visit admin_root_url

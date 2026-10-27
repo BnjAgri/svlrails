@@ -52,7 +52,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
         get commercial_checkout_path
         assert_response :success
         assert_select "h1", "Votre commande"
-        assert_select "input#guest_mode_home[disabled]"
+        assert_select "input#guest_mode_home:not([disabled])"
         assert_select "select#guest_country_code option", count: 1
         search_relay
         assert_select "#checkout-total", "60,00 €"
@@ -111,13 +111,13 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "email required fields home foreign and malformed input are validated by server" do
+  test "email required fields unknown mode foreign and malformed input are validated by server" do
     CommercialCheckoutUi.render_with(@fixture) do
-      post search_commercial_checkout_path, params: { guest: @guest.merge(email: "bad", first_name: "", postcode: "xxx", mode: "home", country_code: "BE") }
+      post search_commercial_checkout_path, params: { guest: @guest.merge(email: "bad", first_name: "", postcode: "xxx", mode: "express", country_code: "BE") }
       assert_response :unprocessable_content
       assert_select ".alert-danger", text: /adresse e-mail/
       assert_select ".alert-danger", text: /cinq chiffres/
-      assert_select ".alert-danger", text: /domicile est en préparation/
+      assert_select ".alert-danger", text: /Choisissez Point Relais/
       assert_select "input#guest_email[aria-invalid=true]"
       assert_empty @fixture.resolver.calls
     end
@@ -152,7 +152,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     CommercialCheckoutUi.render_with(@fixture) do
       @fixture.relay.empty = true
       post search_commercial_checkout_path, params: { guest: @guest }
-      assert_select "[role=status]", text: /Aucun point disponible/
+      assert_select "[role=status]", text: /Aucune livraison disponible/
       @fixture.relay.empty = false
       search_relay
       @fixture.relay.overrides["available"] = false
@@ -164,7 +164,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
       assert_select ".alert-danger", text: /numéro de téléphone/
       @fixture.resolver.overrides["department_code"] = "2A"
       post search_commercial_checkout_path, params: { guest: @guest }
-      assert_select ".alert-danger", text: /pas encore desservie/
+      assert_select "button[name=selection_token]", count: 1
       @fixture.resolver.overrides.clear
       @fixture.relay.failure = Delivery::Preparation::Error.new("Service indisponible, réessayez plus tard.")
       post search_commercial_checkout_path, params: { guest: @guest }
@@ -250,7 +250,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
       @fixture.relay.failure = error
       post search_commercial_checkout_path, params: { guest: @guest }
       assert_response :unprocessable_content
-      assert_select "#checkout-errors", text: /choisissez un autre relais/
+      assert_select "#checkout-errors", text: /choisissez une autre livraison/
       assert_not_includes response.body, "contrat technique"
       assert_equal :service_unavailable, error.code
       assert_equal "Relais non vérifié : contrat technique", error.message

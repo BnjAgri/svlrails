@@ -135,20 +135,56 @@ module Delivery
     def payload!(order, weight)
       selection = order.delivery_snapshot.fetch("selection")
       service = selection.fetch("service")
+      mode = selection["mode"]
+      fail!(:invalid_recipient, "Le mode de livraison doit être enregistré.") unless %w[relay home].include?(mode)
+      unless service["service_code"].to_s.start_with?("mondial_relay:") &&
+          (mode == "relay" ? %w[relay locker].include?(service["kind"]) :
+            service["kind"] == "home" && service["service_code"].start_with?("mondial_relay:home_domestic,"))
+        fail!(:incomplete_order, "La prestation Mondial Relay et le mode de livraison enregistrés sont incohérents.")
+      end
       country = selection.fetch("search_address").fetch("country_code")
       phone = selection.fetch("recipient")["phone"]
       request = Request.new(mode: selection["mode"], first_name: order.shipping_first_name, last_name: order.shipping_last_name,
         street: order.shipping_address, postcode: order.shipping_postcode, city: order.shipping_city, country_code: country, phone: phone)
-      fail!(:invalid_recipient, "Complétez le mode de livraison, l’identité, l’adresse et les coordonnées enregistrées.") unless request.valid? && order.customer_email.to_s.match?(URI::MailTo::EMAIL_REGEXP)
+      unless request.valid? && request.phone.present? && order.customer_email.to_s.match?(URI::MailTo::EMAIL_REGEXP)
+        fail!(:invalid_recipient, "Complétez le mode de livraison, l’identité, l’adresse et les coordonnées enregistrées.")
+      end
+      if order.commercial_version.present?
+        address, recipient = selection.values_at("search_address", "recipient")
+        same_address = %w[street postcode city].all? { |field| address[field] == request.public_send(field) }
+        same_recipient = %w[first_name last_name].all? { |field| recipient[field] == request.public_send(field) }
+        unless same_address && same_recipient && order.delivery_snapshot["mode"] == mode &&
+            (mode != "home" || order.delivery_snapshot["relay_reference"].nil?)
+          fail!(:incomplete_order, "Les coordonnées doivent correspondre à la livraison historisée.")
+        end
+      end
       items = order.order_items.includes(:product).order(:id)
       fail!(:incomplete_order, "La commande ne contient aucun article.") if items.empty?
-      packaging = PackagingSelector.load.for_order_items(items)
-      preparation = SendcloudParcelPreparation.new.call(selection: packaging, weight_grams: weight)
       measurement = {}
-      measurement["weight"] = { "value" => preparation["weight_grams"], "unit" => "g" } if preparation["weight_grams"]
-      dimensions = packaging.dig("profile", "exterior_dimensions_mm")
-      if dimensions.is_a?(Array) && dimensions.size == 3 && dimensions.all? { |value| value.is_a?(Integer) && value.positive? }
-        measurement["dimension"] = %w[length width height].zip(dimensions.map { |value| value / 10.0 }).to_h.merge("unit" => "cm")
+      # A commercial parcel was already fixed when delivery was selected. Prefer
+      # that snapshot to catalogue changes; an explicit admin weight may increase it.
+      recorded_parcel = order.delivery_snapshot.dig("parcel", "parcel")
+      if recorded_parcel.is_a?(Hash)
+        recorded_weight = recorded_parcel.dig("weight", "value").to_i
+        dimensions = recorded_parcel["dimensions"]
+        chosen_weight = weight.nil? ? recorded_weight : weight.to_i
+        unless recorded_parcel.dig("weight", "unit") == "g" && dimensions.is_a?(Hash) && dimensions["unit"] == "cm" &&
+            %w[length width height].all? { |field| dimensions[field].to_s.match?(/\A[1-9]\d{0,6}\z/) } &&
+            recorded_weight.positive? && chosen_weight >= recorded_weight &&
+            (weight.nil? || weight.to_s.match?(/\A[1-9]\d{0,6}\z/))
+          fail!(:invalid_parcel_weight, "Le poids corrigé ne peut pas être inférieur au colis historisé.")
+        end
+        measurement = { "weight" => { "value" => chosen_weight, "unit" => "g" },
+          "dimension" => dimensions.slice("length", "width", "height")
+            .transform_values(&:to_i).merge("unit" => "cm") }
+      else
+        packaging = PackagingSelector.load.for_order_items(items)
+        preparation = SendcloudParcelPreparation.new.call(selection: packaging, weight_grams: weight)
+        measurement["weight"] = { "value" => preparation["weight_grams"], "unit" => "g" } if preparation["weight_grams"]
+        dimensions = packaging.dig("profile", "exterior_dimensions_mm")
+        if dimensions.is_a?(Array) && dimensions.size == 3 && dimensions.all? { |value| value.is_a?(Integer) && value.positive? }
+          measurement["dimension"] = %w[length width height].zip(dimensions.map { |value| value / 10.0 }).to_h.merge("unit" => "cm")
+        end
       end
       money = ->(cents) { { "value" => cents / 100.0, "currency" => "EUR" } }
       body = { "order_id" => reference(order), "order_number" => order.id.to_s,
@@ -159,7 +195,7 @@ module Delivery
         "customer_details" => { "name" => "#{request.first_name} #{request.last_name}", "email" => order.customer_email, "phone_number" => request.phone },
         "shipping_address" => { "name" => "#{request.first_name} #{request.last_name}", "address_line_1" => request.street, "postal_code" => request.postcode,
           "city" => request.city, "country_code" => request.country_code, "email" => order.customer_email, "phone_number" => request.phone },
-        "shipping_details" => { "is_local_pickup" => false, "delivery_indicator" => selection["mode"] == "home" ? "Domicile" : "Mondial Relay #{service['kind'] == 'locker' ? 'Locker' : 'Point Relais'}" } }
+        "shipping_details" => { "is_local_pickup" => false, "delivery_indicator" => selection["mode"] == "home" ? "Mondial Relay Domicile" : "Mondial Relay #{service['kind'] == 'locker' ? 'Locker' : 'Point Relais'}" } }
       body["shipping_details"]["measurement"] = measurement if measurement.any?
       if selection["mode"] == "relay"
         point = service["reference"]
