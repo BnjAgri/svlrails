@@ -265,6 +265,17 @@ known rehearsal databases and sandbox activation settings are refused.
 No environment, credentials or remote Stripe settings were enabled by 22E2-A.
 See its report for qualification, closing behavior and the separate 22E2-B recipe.
 
+Private rehearsal access is separately opt in: set `RECIPE_ACCESS_ENABLED=true`
+with `RECIPE_ACCESS_USERNAME` and `RECIPE_ACCESS_PASSWORD` in server secrets,
+then restart. Requested protection with missing or invalid credentials fails
+startup. Basic authentication
+protects pages, static files and actions over HTTPS; only the exact incoming
+`POST /webhooks/stripe` bypasses Basic and retains Stripe signature verification.
+Protected responses are private and not cached. Keep the commercial switch closed;
+before disabling private access, confirm commercial closure again. Unset the
+private switch or set it to `false` and restart to disable it. It is never enabled
+implicitly in production. See [22E2-B2](docs/TICKET_22E2_B2_ACCES_PRIVE.md).
+
 - `GET /orders/:id`: existing order summary, without a payment initiation button.
 - `GET /orders/:id/cancel_payment`: retained return URL for previously issued
   Stripe sessions; redirects to the cart with a link to consult the saved order.
