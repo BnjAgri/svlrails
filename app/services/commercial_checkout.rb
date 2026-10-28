@@ -1,4 +1,4 @@
-# Integrated technical rehearsal only. No public route, client factory or job.
+# One orchestrator for the public checkout and explicitly isolated rehearsals.
 class CommercialCheckout
   class Invalid < StandardError; end
   QUOTE_LIFETIME = 10.minutes
@@ -6,8 +6,16 @@ class CommercialCheckout
 
   if Rails.env.test?
     def self.for_test(**options)
+      CommercialCheckoutAccess.test_only!
       new(**options)
     end
+  end
+
+  def self.for_public(session:, email:, attempt_token: nil)
+    CommercialCheckoutAccess.public!
+    attempt = CheckoutAttempt.for_session(session, submitted_token: attempt_token)
+    new(session: session, email: email, attempt_token: attempt.token,
+      settings: StripeCheckoutRequest::Settings.load(attempt_token: attempt.token))
   end
 
   def self.for_sandbox(sandbox:, **options)
@@ -19,9 +27,9 @@ class CommercialCheckout
     delivery_factory: nil, client: nil, sandbox: nil, attempt_token: nil)
     @sandbox = sandbox
     CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox)
-    unless settings.instance_of?(StripeCheckoutRequest::Settings) && settings.snapshot.fetch("livemode") == false &&
+    unless settings.instance_of?(StripeCheckoutRequest::Settings) && settings.snapshot.fetch("livemode") == (!Rails.env.test? && !sandbox) &&
         parcels.instance_of?(Delivery::CartParcelProfiles)
-      raise Invalid, "Configuration de simulation absente ou incorrecte."
+      raise Invalid, "Configuration de paiement absente ou incorrecte."
     end
     @session, @email = session, email.to_s.strip.downcase
     @fiscal, @settings, @parcels = fiscal, settings, parcels
@@ -31,6 +39,11 @@ class CommercialCheckout
     @owner = CheckoutAttempt.session_digest(session)
   end
   private_class_method :new
+
+  def delivery_preparation
+    CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox)
+    delivery_context.fetch(:preparation)
+  end
 
   def quote!(request:, token:, promotion_code: nil)
     CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox)
@@ -111,9 +124,10 @@ class CommercialCheckout
   def owned_result(attempt)
     attempt.verify_session!(@owner)
     order = attempt.order
-    if order && (order.user_id.present? || order.commercial_version.blank?)
+    if order && (order.user_id.present? || order.commercial_version.blank? || order.stripe_sandbox_run && !@sandbox)
       raise CheckoutAttempt::Invalid, "Invalid checkout attempt."
     end
+    CommercialCheckoutAccess.live_order!(order) if order && !@sandbox && !Rails.env.test?
     order
   end
 
@@ -152,17 +166,24 @@ class CommercialCheckout
   end
 
   def delivery_evidence(request, token)
+    context = delivery_context
+    preparation = context.fetch(:preparation)
+    profile = context.fetch(:profile)
+    selection = preparation.select(request, token: token, owner: @owner)
+    unless selection.dig("service", "contract_reference") == profile.configuration.profile_reference
+      raise Invalid, "Le service ne correspond pas au profil colis validé."
+    end
+    { selection: selection, profile: profile, policy: preparation.policy }
+  end
+
+  def delivery_context
     raise Invalid, "Transaction SQL interdite pendant la vérification livraison." if Order.connection.transaction_open?
     quantities = cart
     lines = lines_for(Product.where(id: quantities.keys).order(:id).to_a, quantities)
     profile = @parcels.for_lines!(lines)
     raise Invalid, "Fournisseur de livraison absent." unless @delivery_factory
     preparation = @delivery_factory.call(profile)
-    selection = preparation.select(request, token: token, owner: @owner)
-    unless selection.dig("service", "contract_reference") == profile.configuration.profile_reference
-      raise Invalid, "Le service ne correspond pas au profil colis validé."
-    end
-    { selection: selection, profile: profile, policy: preparation.policy }
+    { preparation: preparation, profile: profile }
   end
 
   def find_promotion(code, lock:)

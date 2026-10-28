@@ -4,7 +4,9 @@
   <p class="small text-uppercase fw-bold">Spiruline Ventoux Luberon</p>
   <h1 class="svl-editorial-heading">Votre commande</h1>
   <p>Commandez sans créer de compte.</p>
-  <p class="alert alert-warning">Aperçu de test : livraisons fictives, commande en ligne fermée et paiement indisponible.</p>
+  <% unless CommercialCheckoutAccess.open? %>
+    <p class="alert alert-warning">Aperçu de test : livraisons fictives, commande en ligne fermée et paiement indisponible.</p>
+  <% end %>
   <nav aria-label="Étapes de votre commande" class="mb-4">
     <ol class="svl-checkout-steps"><li><a href="#checkout-cart">Panier</a></li><li><a href="#checkout-details">Coordonnées et livraison</a></li><li><a href="#checkout-summary">Récapitulatif</a></li></ol>
   </nav>
@@ -122,7 +124,11 @@
   <% end %>
   <section class="svl-checkout-section" aria-labelledby="checkout-payment-heading">
     <h2 id="checkout-payment-heading" class="h4">5. Paiement sécurisé</h2>
-    <p>Le paiement sera proposé sur Stripe Checkout lorsque la commande en ligne sera ouverte.</p>
-    <button type="button" class="btn svl-shop-button" disabled>Paiement Stripe bientôt disponible</button>
+    <% if CommercialCheckoutAccess.open? %>
+      <p>Après l’enregistrement de votre commande, vous pourrez continuer vers Stripe Checkout pour régler le total indiqué.</p>
+    <% else %>
+      <p>Le paiement sera proposé sur Stripe Checkout lorsque la commande en ligne sera ouverte.</p>
+      <button type="button" class="btn svl-shop-button" disabled>Paiement Stripe bientôt disponible</button>
+    <% end %>
   </section>
 </div>

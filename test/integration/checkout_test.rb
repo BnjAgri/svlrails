@@ -35,10 +35,10 @@ class CheckoutTest < ActionDispatch::IntegrationTest
     Stripe::StripeClient.stub(:new, ->(*) { flunk "Closed checkout must not reach Stripe" }) do
       assert_no_enqueued_jobs do
         assert_no_difference [ "Order.count", "OrderItem.count", "CheckoutAttempt.count", "StripeCheckoutAttempt.count" ] do
-          [ "/commande", "/commande/status" ].each do |path|
-            get path
-            assert_response :forbidden
-          end
+          get "/commande"
+          assert_response :forbidden
+          get "/commande/status"
+          assert_response :not_found
           [ "/commande", "/commande/search", "/commande/quote", "/commande/confirm",
             "/commande/prepare_payment", "/commande/payment", "/commande/cancel" ].each do |path|
             post path

@@ -1,16 +1,16 @@
-# Called only inside the authenticated webhook's Order transaction, through its
-# explicit test interface. No network, catalogue lookup or monetary recalculation.
+# Called inside the authenticated webhook's Order transaction. No network,
+# catalogue lookup or monetary recalculation, including while new sales are shut.
 class CommercialCheckoutPayment
   Invalid = ProcessStripeWebhook::InvalidEvent
 
   def initialize(order:, event:, checkout:, sandbox: nil)
     @sandbox = sandbox
     @order, @event, @checkout = order, event, checkout
-    CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox, order: @order)
+    CommercialCheckoutAccess.settlement!(sandbox: @sandbox, order: @order)
   end
 
   def call
-    CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox, order: @order)
+    CommercialCheckoutAccess.settlement!(sandbox: @sandbox, order: @order)
     @order.with_lock do
       attempt = verified_attempt!
       intent = @checkout["payment_intent"]
@@ -62,7 +62,10 @@ class CommercialCheckoutPayment
     StripeCheckoutRequest.verify!(attempt, @order)
     @sandbox&.verify_attempt!(attempt)
     unless @checkout["metadata"] == attempt.request_payload.fetch("metadata") &&
-        @checkout["livemode"] == false && @event["livemode"] == false && attempt.configuration_snapshot.fetch("livemode") == false &&
+        [ true, false ].include?(attempt.configuration_snapshot["livemode"]) &&
+        @checkout["livemode"] == attempt.configuration_snapshot["livemode"] &&
+        @event["livemode"] == attempt.configuration_snapshot["livemode"] &&
+        (!attempt.configuration_snapshot["livemode"] || @checkout["id"].start_with?("cs_live_")) &&
         attempt.first_sent_at && (attempt.stripe_session_id.nil? || attempt.stripe_session_id == @checkout["id"])
       raise Invalid, "Payment does not match the persisted generation"
     end

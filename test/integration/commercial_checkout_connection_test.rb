@@ -370,10 +370,10 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
       [ "development", "production" ].each do |environment|
         Rails.stub(:env, ActiveSupport::EnvironmentInquirer.new(environment)) do
           assert_no_difference [ "Order.count", "CheckoutAttempt.count", "StripeCheckoutAttempt.count", "SolidQueue::Job.count" ] do
-            [ commercial_checkout_path, status_commercial_checkout_path ].each do |path|
-              get path, params: { attempt_token: "forged", enabled: true, sandbox: true }
-              assert_response :forbidden
-            end
+            get commercial_checkout_path, params: { attempt_token: "forged", enabled: true, sandbox: true }
+            assert_response :forbidden
+            get status_commercial_checkout_path, params: { attempt_token: "forged", enabled: true, sandbox: true }
+            assert_response :not_found
             [ commercial_checkout_path, search_commercial_checkout_path, quote_commercial_checkout_path,
               confirm_commercial_checkout_path, prepare_payment_commercial_checkout_path,
               payment_commercial_checkout_path, cancel_commercial_checkout_path ].each do |path|
@@ -390,7 +390,7 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
   test "public routes are closed under Rails test without injected capability" do
     assert_no_difference [ "Order.count", "CheckoutAttempt.count", "StripeCheckoutAttempt.count", "SolidQueue::Job.count" ] do
       get status_commercial_checkout_path, params: { attempt_token: "forged" }
-      assert_response :forbidden
+      assert_response :not_found
       [ commercial_checkout_path, prepare_payment_commercial_checkout_path, payment_commercial_checkout_path, cancel_commercial_checkout_path ].each do |path|
         post path, params: { attempt_token: "forged", guest: @guest, enabled: true }
         assert_response :forbidden

@@ -15,12 +15,47 @@ class StripeCheckoutRequest
     end
   end
 
-  # Supplied by trusted server configuration after account/domain verification.
-  # No production values/default minimum are invented or loaded by this ticket.
+  # Configuration verification is an operator attestation, separate from opening
+  # sales. Key prefixes cannot establish account ownership or webhook provenance.
   class Settings
     attr_reader :snapshot
 
-    def initialize(success_url:, cancel_url:, minimum_cents:, api_version:, livemode:, verified:, reference:)
+    def self.load(attempt_token: nil)
+      config = Rails.application.config.x.stripe
+      host = ENV["APP_HOST"].to_s
+      account = ENV["STRIPE_ACCOUNT_ID"].to_s
+      methods = ENV["STRIPE_PAYMENT_METHOD_TYPES"].to_s.split(",")
+      unless config.secret_key.to_s.match?(/\Ask_live_[A-Za-z0-9]+\z/) &&
+          config.publishable_key.to_s.match?(/\Apk_live_[A-Za-z0-9]+\z/) &&
+          config.webhook_secret.to_s.match?(/\Awhsec_[A-Za-z0-9]+\z/) &&
+          host.match?(/\A[a-z0-9]+(?:[.-][a-z0-9]+)*\.[a-z]{2,}\z/i) &&
+          account.match?(/\Aacct_[A-Za-z0-9]+\z/) && methods.any? && methods.uniq == methods &&
+          (methods - %w[card sepa_debit]).empty? && ENV["STRIPE_LIVE_CONFIGURATION_REFERENCE"].present?
+        raise Invalid, :unverified_configuration
+      end
+      query = attempt_token ? "#{URI.encode_www_form(attempt_token: attempt_token)}&" : ""
+      url = "https://#{host}/commande/status?#{query}"
+      new(success_url: "#{url}return=success&session_id={CHECKOUT_SESSION_ID}", cancel_url: "#{url}return=cancel",
+        minimum_cents: Integer(ENV["STRIPE_MINIMUM_CENTS"].to_s, exception: false),
+        api_version: ENV["STRIPE_API_VERSION"], livemode: true, verified: true,
+        reference: ENV["STRIPE_LIVE_CONFIGURATION_REFERENCE"], account_id: account, payment_method_types: methods)
+    end
+
+    def self.verify_live!(settings, order:)
+      unless settings.instance_of?(self) && order.checkout_attempt &&
+          settings.snapshot == load(attempt_token: order.checkout_attempt.token).snapshot
+        raise Invalid, :unverified_configuration
+      end
+    end
+
+    def self.client(settings:, order:)
+      CommercialCheckoutAccess.public!
+      verify_live!(settings, order: order)
+      Stripe::StripeClient.new(Rails.application.config.x.stripe.secret_key)
+    end
+
+    def initialize(success_url:, cancel_url:, minimum_cents:, api_version:, livemode:, verified:, reference:,
+      account_id: nil, payment_method_types: nil)
       unless verified == true && reference.is_a?(String) && reference.present? &&
           minimum_cents.is_a?(Integer) && minimum_cents.between?(1, CommercialMoney::MAX_CENTS) &&
           api_version.is_a?(String) && api_version.match?(/\A\d{4}-\d{2}-\d{2}(\.[a-z]+)?\z/) &&
@@ -33,9 +68,18 @@ class StripeCheckoutRequest
           raise Invalid, :invalid_return_url
         end
       end
-      @snapshot = CommercialQuote.deep_freeze(CommercialQuote.canonical(
+      data = {
         "success_url" => success_url, "cancel_url" => cancel_url, "minimum_cents" => minimum_cents,
-        "api_version" => api_version, "livemode" => livemode, "verified" => true, "reference" => reference))
+        "api_version" => api_version, "livemode" => livemode, "verified" => true, "reference" => reference }
+      if livemode
+        unless account_id.to_s.match?(/\Aacct_[A-Za-z0-9]+\z/) && payment_method_types.is_a?(Array) &&
+            payment_method_types.any? && payment_method_types.uniq == payment_method_types &&
+            (payment_method_types - %w[card sepa_debit]).empty?
+          raise Invalid, :unverified_configuration
+        end
+        data.merge!("account_id" => account_id, "payment_method_types" => payment_method_types)
+      end
+      @snapshot = CommercialQuote.deep_freeze(CommercialQuote.canonical(data))
       freeze
     rescue URI::InvalidURIError
       raise Invalid, :invalid_return_url
@@ -79,6 +123,7 @@ class StripeCheckoutRequest
       } } ],
       "success_url" => settings.snapshot.fetch("success_url"), "cancel_url" => settings.snapshot.fetch("cancel_url")
     }
+    payload["payment_method_types"] = settings.snapshot.fetch("payment_method_types") if settings.snapshot.fetch("livemode")
     validate_total!(payload, order.total_cents)
     CommercialQuote.deep_freeze({ request_payload: CommercialQuote.canonical(payload), request_digest: digest(payload),
       quote_digest: order.quote_digest, total_cents: order.total_cents, currency: "EUR",
@@ -104,6 +149,13 @@ class StripeCheckoutRequest
       raise Invalid, :request_mismatch
     end
     raise Invalid, :below_minimum if attempt.total_cents < attempt.configuration_snapshot.fetch("minimum_cents")
+    if attempt.configuration_snapshot.fetch("livemode")
+      unless attempt.configuration_snapshot["verified"] == true &&
+          attempt.configuration_snapshot["account_id"].to_s.match?(/\Aacct_[A-Za-z0-9]+\z/) &&
+          payload["payment_method_types"] == attempt.configuration_snapshot.fetch("payment_method_types")
+        raise Invalid, :unverified_configuration
+      end
+    end
     validate_total!(payload, attempt.total_cents)
     true
   rescue KeyError, TypeError, ArgumentError, NoMethodError

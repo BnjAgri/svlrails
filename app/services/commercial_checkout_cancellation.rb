@@ -28,7 +28,7 @@ class CommercialCheckoutCancellation
             "checkout_session_id" => nil, "payment_intent_id" => nil }
           proof = proof.merge("generations" => proofs.compact)
           @order.update!(status: :cancelled, stripe_checkout_session_id: proof.fetch("checkout_session_id"))
-          PromotionReservations.new.release!(order_id: @order.id, proof: proof, reason: "Non-payabilité vérifiée (21O-A simulation)") if @order.promotion_reservation
+          PromotionReservations.new.release!(order_id: @order.id, proof: proof, reason: "Non-payabilité vérifiée") if @order.promotion_reservation
           # Never-emitted generations cannot satisfy 21N's remote nonpayable state;
           # the cancelled Order is the barrier against any future emission.
           current.each do |attempt|
@@ -74,7 +74,12 @@ class CommercialCheckoutCancellation
       raise Uncertain, "Session sans marqueur d’émission." if attempt.stripe_session_id.present?
       return
     end
-    raise Uncertain, "Création Stripe de résultat inconnu." if attempt.stripe_session_id.blank? || !@client
+    raise Uncertain, "Création Stripe de résultat inconnu." if attempt.stripe_session_id.blank?
+    unless @client
+      settings = StripeCheckoutRequest::Settings.load(attempt_token: @order.checkout_attempt&.token)
+      raise Uncertain, "Configuration Stripe différente de la génération." unless settings.snapshot == attempt.configuration_snapshot
+      @client = StripeCheckoutRequest::Settings.client(settings: settings, order: @order)
+    end
     options = { stripe_version: attempt.api_version }
     checkout = network { @client.v1.checkout.sessions.retrieve(attempt.stripe_session_id, {}, options) }
     verify_session_identity!(checkout, attempt)

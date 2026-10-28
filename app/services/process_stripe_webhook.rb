@@ -70,7 +70,12 @@ class ProcessStripeWebhook
 
   def commercial_access(order)
     return if @commercial_test && Rails.env.test?
-    StripeSandboxAccess.for_order(order)
+    if order.stripe_sandbox_run
+      StripeSandboxAccess.for_order(order)
+    else
+      CommercialCheckoutAccess.live_order!(order, require_generation: true)
+      nil
+    end
   rescue CommercialCheckoutAccess::Closed
     raise InvalidEvent, "Commercial checkout is closed"
   end

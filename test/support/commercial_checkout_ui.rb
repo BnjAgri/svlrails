@@ -54,6 +54,12 @@ module CommercialCheckoutUi
       CommercialCheckoutAccess.test_only!
     end
 
+    def checkout_open?
+      return super unless CommercialCheckoutUi.fixture
+      CommercialCheckoutAccess.test_only!
+      true
+    end
+
     def delivery_preparation
       return super unless CommercialCheckoutUi.fixture
       CommercialCheckoutAccess.test_only!
@@ -72,6 +78,7 @@ module CommercialCheckoutUi
     end
 
     def stripe_redirect_enabled?
+      return super unless CommercialCheckoutUi.fixture
       Rails.env.test? && CommercialCheckoutUi.fixture&.redirect_authorized == true
     end
   end

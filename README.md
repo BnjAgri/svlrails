@@ -200,9 +200,11 @@ The historical `GET /checkout/new`, `POST /checkout` and
 controllers and dedicated creation services no longer exist. Existing orders and
 financial markers are retained; there is no historical payment retry button.
 
-`CommercialCheckout` is the sole purchase orchestrator. Its `/commande` routes
-remain closed to the public, including creation, payment preparation and payment.
-Changing Stripe keys alone does not enable live checkout. The existing sandbox
+`CommercialCheckout` is the sole purchase orchestrator. Creation, payment
+preparation and emission remain closed by default behind the same explicit
+production guard. Owned status pages and signed settlement of emitted payments
+remain available after closing sales. Changing Stripe keys alone does not enable
+live checkout. The existing sandbox
 bench is an explicit console/runner operation, not a public purchase endpoint.
 
 `CheckoutAttempt` remains shared by the target checkout: a unique token and
@@ -221,16 +223,17 @@ E/5 and G/7 are accepted for operation, home delivery is required at launch,
 and Corsica uses the standard checkout with common TTC prices and territorial
 VAT. [Ticket 22E1](docs/TICKET_22E1_LIVRAISONS.md) connects ordinary baskets,
 Mondial Relay Point Relais/Locker and Home, and server-resolved territorial VAT
-within the closed checkout. Mondial Relay is the sole carrier. Home appears in
-the account's authenticated GET catalogue; real address/parcel qualification
-still needs a separately authorized rehearsal. Public checkout remains closed.
+within the closed checkout. Mondial Relay is the sole carrier.
+[22E1-bis](docs/TICKET_22E1_BIS_RECETTE_MONDIAL_RELAY.md) qualifies the Duo's
+real v3 options for a continental relay/Locker and Home on the continent/2A/2B;
+mobile acceptance and label purchase remain untested. Public checkout remains closed.
 
 ## Stripe Checkout
 
 The target checkout uses `PrepareStripeCheckoutSession` for frozen requests and
-payment generations. Emission remains restricted to tests or an explicitly
-authorized sandbox capability. The `minitest-mock` dependency stubs Stripe calls
-in tests; public live checkout is not connected.
+payment generations. [22E2-A](docs/TICKET_22E2_A_STRIPE_LIVE.md) connects the
+production factories, frozen live configuration and signed webhook without
+activating sales. Tests use synthetic credentials and provider doubles.
 
 Configure environment variables (a local `.env` is supported in development/test):
 
@@ -247,6 +250,20 @@ precedence. No secrets are committed; `.env*` files are ignored. Restart Rails
 after changing configuration. The publishable key is configured for future use;
 the webhook endpoint requires its own signing secret. Missing webhook configuration
 fails closed. These settings do not open the public checkout.
+
+Production also requires an operator-verified `STRIPE_LIVE_CONFIGURATION_REFERENCE`,
+`STRIPE_ACCOUNT_ID`, `STRIPE_API_VERSION`, `STRIPE_MINIMUM_CENTS`, explicitly
+selected `STRIPE_PAYMENT_METHOD_TYPES` (`card`, `sepa_debit`, or both), and
+`APP_HOST` for canonical HTTPS returns to the owning checkout attempt.
+Live key prefixes are checked locally; the shared account and the provenance
+of the destination's signing secret must be verified by the operator.
+
+Sales require the separate `COMMERCIAL_CHECKOUT_ENABLED=true` decision and
+`COMMERCIAL_CHECKOUT_DATABASE` matching the actual production database;
+known rehearsal databases and sandbox activation settings are refused.
+**Leave this switch absent or false until the owner authorizes opening.**
+No environment, credentials or remote Stripe settings were enabled by 22E2-A.
+See its report for qualification, closing behavior and the separate 22E2-B recipe.
 
 - `GET /orders/:id`: existing order summary, without a payment initiation button.
 - `GET /orders/:id/cancel_payment`: retained return URL for previously issued
@@ -280,7 +297,11 @@ an endpoint signing secret configured in the Stripe Dashboard.
 `stripe trigger checkout.session.completed` creates its own demonstration session,
 without this application's `metadata.order_id` and with a USD price. Its expected
 response here is **422**, not a local payment confirmation. A matching local order
-and persisted session are required; commercial checkout remains closed under 21O-A.
+and emitted generation are required. The public handler accepts ordinary
+commercial live generations and isolated sandbox runs through their respective
+checks; HTTP parameters cannot select the test interface. Event and session
+`livemode` must both match the saved generation. Closing sales does not stop
+the existing webhook or historical settlement branches.
 See [the webhook diagnostic and integration test procedure](docs/TICKET_21O_B1.md).
 
 The endpoint uses the official Stripe gem to verify `Stripe-Signature` against

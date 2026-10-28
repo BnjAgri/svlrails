@@ -1,10 +1,10 @@
 class CommercialCheckoutsController < ApplicationController
   layout "public"
   helper ProductsHelper
-  helper_method :stripe_redirect_enabled?
+  helper_method :stripe_redirect_enabled?, :checkout_open?
 
   before_action :private_response
-  before_action :authorize_commercial_checkout!
+  before_action :authorize_commercial_checkout!, except: :status
   before_action :load_cart, only: [ :show, :search, :quote, :confirm ]
   before_action :load_owned_order, only: [ :status, :prepare_payment, :payment, :cancel ]
 
@@ -106,7 +106,9 @@ class CommercialCheckoutsController < ApplicationController
     authorize_stripe_redirect!
     checkout = checkout_service.pay!
     uri = URI.parse(checkout.url.to_s)
-    unless checkout.id.to_s.start_with?("cs_test_") && checkout.livemode == false &&
+    generation = @order.stripe_checkout_attempts.order(:generation).last
+    live = generation.configuration_snapshot.fetch("livemode")
+    unless checkout.id.to_s.start_with?(live ? "cs_live_" : "cs_test_") && checkout.livemode == live &&
         uri.is_a?(URI::HTTPS) && uri.host == "checkout.stripe.com" && uri.userinfo.nil? && uri.port == 443
       raise StripeCheckoutRequest::Invalid, :session_mismatch
     end
@@ -134,14 +136,12 @@ class CommercialCheckoutsController < ApplicationController
     CommercialCheckoutAccess.public!
   end
 
-  # No application factory or configuration can enable the preparatory interface.
-  # Tests override these methods locally with explicit synthetic dependencies.
   def checkout_service
-    CommercialCheckoutAccess.public!
+    CommercialCheckout.for_public(session: session, email: @form.email, attempt_token: @attempt&.token)
   end
 
   def delivery_preparation
-    CommercialCheckoutAccess.public!
+    checkout_service.delivery_preparation
   end
 
   def authorize_stripe_redirect!
@@ -149,7 +149,11 @@ class CommercialCheckoutsController < ApplicationController
   end
 
   def stripe_redirect_enabled?
-    false
+    checkout_open?
+  end
+
+  def checkout_open?
+    CommercialCheckoutAccess.open?
   end
 
   def load_submitted_attempt
@@ -200,7 +204,7 @@ class CommercialCheckoutsController < ApplicationController
       redirect_to cart_path, alert: "Vérifiez votre panier : ajoutez un produit disponible ou retirez les références indisponibles."
       return
     end
-    @delivery_policy = delivery_preparation.policy
+    @delivery_policy = CommercialPolicy.load
   end
 
   def prepare_submission

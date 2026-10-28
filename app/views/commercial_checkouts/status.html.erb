@@ -2,7 +2,9 @@
 <% content_for :head do %><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><% end %>
 <div class="svl-checkout mx-auto">
   <h1 class="svl-editorial-heading">Suivi de votre commande</h1>
-  <p class="alert alert-warning">Parcours de test : commande en ligne fermée. Aucune expédition réelle.</p>
+  <% if @order.delivery_snapshot.dig("selection", "test_data") == true %>
+    <p class="alert alert-warning">Parcours de test : commande en ligne fermée. Aucune expédition réelle.</p>
+  <% end %>
   <section class="svl-checkout-section" aria-labelledby="commercial-order-status">
     <%= tag.h2 checkout_order_heading(@order, @generation), id: "commercial-order-status", class: "h4", tabindex: -1, autofocus: flash.any? %>
     <p role="status"><%= checkout_order_message(@order, @generation) %></p>
@@ -28,10 +30,10 @@
       </section>
     </div>
     <%= link_to "Actualiser le suivi", status_commercial_checkout_path(attempt_token: @attempt.token), data: { turbo: false } %>
-    <% if @order.pending? && !@order.payment_review_required? %>
+    <% if checkout_open? && @order.pending? && !@order.payment_review_required? %>
       <div class="svl-checkout-actions mt-3">
         <% if stripe_redirect_enabled? && (@generation&.prepared? || @generation&.creating? || @generation&.open?) %>
-          <%= button_to "Continuer vers le paiement de test", payment_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn svl-shop-button", form: { data: { turbo: false } } %>
+          <%= button_to @generation.configuration_snapshot["livemode"] ? "Continuer vers le paiement" : "Continuer vers le paiement de test", payment_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn svl-shop-button", form: { data: { turbo: false } } %>
         <% end %>
         <% if @generation.nil? || @generation.prepared? || @generation.creating? || @generation.open? %>
           <%= button_to "Reprendre la préparation du paiement", prepare_payment_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn svl-shop-button", form: { data: { turbo: false } } %>
@@ -40,6 +42,8 @@
       </div>
       <p class="small mt-3">Un retour du navigateur ou une demande d’annulation ne confirme jamais l’absence de paiement. Une vérification financière est nécessaire avant de confirmer l’annulation.</p>
     <% end %>
-    <button type="button" class="btn svl-shop-button" disabled>Paiement Stripe bientôt disponible</button>
+    <% if @order.delivery_snapshot.dig("selection", "test_data") == true %>
+      <button type="button" class="btn svl-shop-button" disabled>Paiement Stripe bientôt disponible</button>
+    <% end %>
   </section>
 </div>

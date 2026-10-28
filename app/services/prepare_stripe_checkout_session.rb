@@ -1,6 +1,6 @@
 require "timeout"
 
-# Frozen requests and generations; real clients require a sandbox capability.
+# Frozen requests and generations; emission requires public or sandbox authority.
 class PrepareStripeCheckoutSession
   Invalid = StripeCheckoutRequest::Invalid
 
@@ -21,12 +21,21 @@ class PrepareStripeCheckoutSession
       CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox, order: @order)
       raise Invalid, :preparatory_only unless @client
     else
-      raise Invalid, :preparatory_only unless Rails.env.test? && @client
+      if Rails.env.test?
+        raise Invalid, :preparatory_only unless @client
+      else
+        begin
+          CommercialCheckoutAccess.public!
+        rescue CommercialCheckoutAccess::Closed
+          raise Invalid, :preparatory_only
+        end
+      end
     end
     synchronize do
       @attempt = prepare_locked!
       raise Invalid, :reconciliation_required if @attempt.review? || @attempt.completed?
       verify_request!
+      @client ||= StripeCheckoutRequest::Settings.client(settings: @settings, order: @order)
       if @attempt.stripe_session_id
         checkout = network { sessions.retrieve(@attempt.stripe_session_id, {}, request_options) }
         verify_remote!(checkout, expected_id: @attempt.stripe_session_id)
@@ -64,6 +73,7 @@ class PrepareStripeCheckoutSession
 
   def validate_order!(order)
     @sandbox&.verify!(order: order)
+    CommercialCheckoutAccess.live_order!(order) unless @sandbox || Rails.env.test?
     raise Invalid, :legacy_contract unless order.commercial_version.present? && order.currency == "EUR"
     raise Invalid, :order_not_pending unless order.pending? && order.paid_at.nil? && !order.payment_review_required?
     if order.stripe_checkout_session_id.present? || order.stripe_payment_intent_id.present? ||
@@ -110,6 +120,10 @@ class PrepareStripeCheckoutSession
       raise Invalid, :unverified_configuration unless @settings.instance_of?(StripeCheckoutRequest::Settings)
       raise Invalid, :below_minimum if @attempt.total_cents < @settings.snapshot.fetch("minimum_cents")
     end
+    if @attempt.configuration_snapshot["livemode"] || !Rails.env.test? && !@sandbox
+      StripeCheckoutRequest::Settings.verify_live!(@settings, order: @order)
+      raise Invalid, :unverified_configuration unless @attempt.configuration_snapshot == @settings.snapshot
+    end
   rescue Invalid => error
     reconcile!(error.code)
   end
@@ -135,6 +149,7 @@ class PrepareStripeCheckoutSession
   def verify_remote!(checkout, expected_id: nil)
     unless checkout.id.is_a?(String) && checkout.id.present? && (expected_id.nil? || checkout.id == expected_id) &&
         (!@sandbox || checkout.id.start_with?("cs_test_")) &&
+        (!@attempt.configuration_snapshot.fetch("livemode") || checkout.id.start_with?("cs_live_")) &&
         checkout.mode == "payment" && checkout.currency == "eur" && checkout.amount_total.is_a?(Integer) &&
         checkout.amount_total == @attempt.total_cents && checkout.client_reference_id == @attempt.order_id.to_s &&
         checkout.livemode == @attempt.configuration_snapshot.fetch("livemode") &&
