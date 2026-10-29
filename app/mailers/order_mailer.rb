@@ -3,6 +3,22 @@ class OrderMailer < ApplicationMailer
   self.delivery_job = OrderMailDeliveryJob
   self.deliver_later_queue_name = :mailers
 
+  # Temporary B6 acceptance check; remove after the separately authorized send.
+  def smtp_recipe_b6
+    owner = "spirulineventoux@gmail.com"
+    unless Rails.env.production? && ENV["RECIPE_ACCESS_ENABLED"] == "true" &&
+        ENV["COMMERCIAL_CHECKOUT_ENABLED"] == "false" &&
+        ENV["APP_HOST"] == "svl-rails-5d3ac84e41ee.herokuapp.com" &&
+        Rails.application.config.x.order_email.from == owner &&
+        Rails.application.config.x.order_email.admin_email == owner
+      raise ArgumentError, "Recette B6 réservée à la cible privée fermée et au propriétaire."
+    end
+
+    mail(to: owner, subject: "Recette Solid Queue SVL Rails — 22E2-B6",
+      body: "Message de vérification technique envoyé par Solid Queue. Aucun achat ou paiement n'a été réalisé.",
+      content_type: "text/plain; charset=UTF-8")
+  end
+
   def order_created(order)
     customer_message(order, "Commande enregistrée — paiement à confirmer",
       "Votre commande a été enregistrée en attente de paiement. Ce message ne confirme pas un encaissement. Si vous avez déjà réglé, attendez la confirmation de paiement avant toute nouvelle tentative.")
