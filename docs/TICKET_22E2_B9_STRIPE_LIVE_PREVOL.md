@@ -44,6 +44,32 @@ relance du scénario et permissions toujours non qualifiées.**
 éphémère, testée avec 16 tests et 226 assertions sans échec. Aucune nouvelle
 exécution réelle ; les preuves du premier arrêt sont préservées.**
 
+**Résultat final au §16 : les cinq appels test du script corrigé ont réussi
+le 04/11/2026, même Session de 26,40 EUR, état final `expired` / `unpaid`.
+Les permissions Checkout Sessions sont qualifiées pour ce payload existant,
+sans droit supplémentaire. Payment Intents Read n'est pas exercé. Aucun
+paiement, changement Heroku, déploiement ou ouverture du checkout.**
+
+**Lot 1 autorisé puis réalisé au §17 : `svl-rails` en release v22, SHA exact
+`3803eb9d8a281b43393815164e1e36d140526686`, web démarré, checkout fermé et Basic
+actif. Aucune erreur de démarrage détectée dans la fenêtre contrôlée. Arrêt
+avant création de destination live et configuration du lot suivant.**
+
+**Lot 2 autorisé, mais non exécuté au §18 : la lecture du contexte opérateur
+confirme le bon compte avec des droits exclusivement test. Aucun accès live
+qualifié, aucun POST tenté et aucune destination créée.**
+
+**Reprise du lot 2 réussie au §19 : une seule destination live créée et
+vérifiée, `we_1UY6y0FUfQMMoBoKh2Mvm2ha`, Snapshot, version
+`2026-08-26.dahlia`, URL et deux événements conformes. Secret non extrait,
+affiché ou enregistré par l'agent. Arrêt avant le lot 3.**
+
+**Lot 3 achevé au §20 : B8 désactivée après contrôle métier et autorisation,
+configuration live saisie par le propriétaire dans Heroku, puis contrôles
+filtrés conformes. Release v31 réussie, web actif, même commit applicatif,
+checkout toujours fermé, Basic actif et `APP_HOST` inchangé. Aucun paiement
+ni webhook live artificiel ; l'ouverture commerciale reste un ticket distinct.**
+
 ## 1. État actuel et vérifications réalisées
 
 ### Sources et méthode
@@ -1543,3 +1569,515 @@ consultés pendant ces tests. Les permissions de la clé candidate restent
 nouvelle exécution réelle exige une nouvelle autorisation portant sur ce
 script corrigé et son empreinte ; la présente validation locale ne l'autorise
 pas.
+
+## 16. Exécution du script corrigé — qualification Checkout Sessions réussie
+
+### Autorisation et intégrité
+
+Le propriétaire valide le §15 et autorise explicitement une nouvelle invocation
+du script corrigé, exclusivement en test sur `acct_1Ssml1FUfQMMoBoK` :
+précontrôles existants, puis une seule série des cinq appels s'ils sont conformes,
+arrêt immédiat au premier problème, aucun autre audit ou changement distant.
+
+Avant lancement : empreinte conforme à celle expressément autorisée,
+`2926f709216e4d10c1b6d4cbf58c10257a06ef437e8dc3d354a59eb7b208a926`,
+`.env` ignoré et non suivi par Git, aucun marqueur de scénario de Session
+préexistant et aucun changement applicatif. La valeur de la clé n'est ni
+consultée par l'agent ni affichée ; le script utilise exclusivement la variable
+dédiée fournie par le propriétaire, comme préparé.
+
+**Une seule invocation du script corrigé**, du **04/11/2026 à 13:08:03.570 au
+13:08:12.531, Paris**. C'est la deuxième invocation réelle de B9 au total : la
+première s'était arrêtée au prévol, sans aucun appel du scénario de Session.
+Un nouveau fichier de preuve de lancement est utilisé pour conserver intactes
+les preuves précédentes ; aucun garde-fou n'est effacé ou réinitialisé.
+
+### Précontrôles réels réussis
+
+| Contrôle | Résultat filtré observé |
+| --- | --- |
+| Identité et mode opérateur | `acct_1Ssml1FUfQMMoBoK`, exclusivement test selon les contrôles CLI et API du script |
+| Destination B8 | `we_1UXl8oFUfQMMoBoKgdju35Jz`, activée en test, représentations concordantes, URL/version/événements conformes |
+| Destinations actives distinctes | **1**, sans double comptage v1/v2 |
+| Événements abonnés | Completion et async success uniquement |
+| `COMMERCIAL_CHECKOUT_ENABLED` sur `svl-rails` | **`false`**, lecture réussie |
+| `RECIPE_ACCESS_ENABLED` sur `svl-rails` | **`true`**, lecture réussie |
+| Clé candidate | Préfixe `rk_test_` contrôlé ; provenance du compte confirmée par le propriétaire, distincte de l'accès opérateur utilisé pour les lectures de prévol |
+
+Aucune nouvelle qualification générale du compte marchand : les contrôles du
+script prévu sont seuls exécutés. Basic est confirmé par sa Config Var, sans
+nouvelle recette HTTP, et aucun paramètre Heroku n'est modifié.
+
+### Les cinq appels réalisés et leurs résultats
+
+ID unique retourné à chacune des cinq étapes :
+**`cs_test_a1CTW89KsXdIPSjG8nlwbi24k20p7jPx1ucpoG0RPyHHi7vM81JPx6je2I`**.
+
+| Étape | Appel réalisé | Mode / montant | État retourné |
+| --- | --- | --- | --- |
+| 1 | POST de création avec le payload du builder | Test, **2640 centimes EUR** | `open` / `unpaid` |
+| 2 | Même POST, mêmes paramètres et **même clé d'idempotence** | Test, **2640 centimes EUR**, **même ID** | `open` / `unpaid` |
+| 3 | GET de cette Session | Test, **2640 centimes EUR**, même ID | `open` / `unpaid` |
+| 4 | POST d'expiration de cette seule Session | Test, **2640 centimes EUR**, même ID | `expired` / `unpaid` |
+| 5 | GET final de cette Session | Test, **2640 centimes EUR**, même ID | **`expired` / `unpaid`** |
+
+Le script sort en **0**. Le marqueur de scénario enregistre **`complete`**,
+étape **5**. La vérification locale des résultats filtrés confirme cinq étapes
+consécutives, un seul ID, `livemode: false`, EUR et 2640 à chaque étape, toujours
+`unpaid`, et les états attendus ci-dessus. Les métadonnées et la référence
+client sont également validées par le script avant chaque résultat filtré.
+
+Le payload figé du builder contient une ligne synthétique à **1 750 centimes**
+et Home à **890 centimes**, carte seule, produit/prix et tarif de port inline.
+Son digest vérifié avant chaque appel est :
+`ef22a317001ad3c2737dd84b7bd78679ee095c35d2bf633df4c12446fb0c088d`.
+La répétition emploie les mêmes paramètres et options de création et retourne
+le même ID : **idempotence validée**. Aucun retry SDK ou Net::HTTP et aucun
+appel de création supplémentaire.
+
+### Conclusion sur les permissions
+
+**Les permissions Checkout Sessions sont qualifiées en mode test pour le
+Checkout hébergé existant** : création avec produits/prix et port inline,
+répétition idempotente, lecture et expiration réussies avec la clé restreinte
+candidate. **Aucune permission supplémentaire demandée et aucun élargissement
+réalisé.** Il n'y a donc pas de nécessité démontrée de donner des droits séparés
+Products, Prices ou Shipping Rates pour ce payload précis.
+
+La matrice déclarée par le propriétaire demeure **Checkout Sessions Write**
+et **Payment Intents Read**, autres droits None, sans Connect. Cette conclusion
+qualifie les opérations réellement exercées ; elle ne prouve pas que le droit
+Payment Intents Read est nécessaire à la création de Session. **La lecture
+PaymentIntent n'est pas exercée**, conformément à la limite des cinq appels.
+Ce droit reste prévu pour le rapprochement/annulation du parcours Rails, sans
+nouvelle opération ajoutée pour le tester.
+
+Il s'agit d'une qualification réelle de la clé restreinte test et du payload,
+pas d'une preuve de paiement commercial, de signature live, de destination
+live ou d'une clé live encore non créée. Aucun paiement ou confirmation de
+carte n'a lieu et l'URL Checkout n'est pas ouverte.
+
+### Objets et effets — portée des preuves
+
+**Une seule Checkout Session test** est créée puis expirée ; le deuxième POST
+ne crée pas de Session distincte. Les paramètres de produit/prix et port inline
+sont acceptés par Stripe dans cette création. Aucun appel séparé de création
+de Product, Price, Shipping Rate, PaymentIntent, clé ou destination n'est fait.
+Les IDs des objets inline ne sont pas présents dans les preuves filtrées
+prévues ; aucun inventaire supplémentaire n'est lancé pour les obtenir.
+
+Les événements techniques de création/expiration envisagés aux §12 et §14
+peuvent être produits par Stripe ; **ils ne sont pas inventoriés ou revendiqués
+comme observés ici**. Aucun trigger, resend ou appel supplémentaire de lecture
+d'événement. Les abonnements de la seule destination active sont vérifiés au
+prévol et ne couvrent pas ces types techniques. Aucune notification commerciale
+Rails, email réel, traitement de livraison ou commande Heroku n'est sollicité
+par le scénario local non payé.
+
+### Preuves filtrées conservées et arrêt
+
+Hors dépôt, en **0600**, sans clé API, payload brut ou URL Checkout :
+
+- `/tmp/svl-ticket22e2b9/restricted-qualification-second-launch.json` : date de
+  lancement et empreinte du script corrigé.
+- `/tmp/svl-ticket22e2b9/restricted-qualification-second-result.json` : code de
+  sortie, précontrôles et les cinq réponses filtrées.
+- `/tmp/svl-ticket22e2b9/restricted-qualification-state.json` : étape 5 complète,
+  ID Session, digest, états, clé d'idempotence de création et clé distincte
+  d'expiration, conservées sans les recopier inutilement dans le rapport.
+
+Les preuves du premier arrêt et du diagnostic v1/v2 sont préservées. Le
+marqueur de scénario est désormais présent et empêche un nouveau lancement.
+Aucun test ajouté ou relancé, aucun mécanisme ou script modifié après cette
+réussite. Seul B9 est complété dans le dépôt ; aucun commit ni push.
+
+### Prochaine étape opérationnelle
+
+**Passer à la préparation de la clé restreinte live**, sous autorisation
+distincte : création manuelle par le propriétaire sur le compte live qualifié,
+avec la matrice **Checkout Sessions Write / Payment Intents Read**, autres
+droits None et sans Connect. Sa valeur restera hors conversation et hors Git.
+Cette réussite ne nécessite ni nouvel audit général ni nouvelle Session test.
+
+Les étapes suivantes restent celles de l'option A, chacune sous son accord :
+déploiement du correctif Rails relu, destination live Snapshot dédiée,
+vérification des livraisons test puis désactivation B8 **avant** remplacement
+du secret webhook, configuration live cohérente sur `svl-rails`. Maintenir le
+checkout fermé et Basic actif pendant cette préparation. Aucune de ces
+opérations, ni l'ouverture commerciale ou un paiement, n'est exécutée ici.
+
+**Qualification Checkout Sessions terminée avec succès. Arrêt après résultats
+et rapport**, sans modification de permissions, Heroku, destination, ancien
+sandbox exclu ou application Rails ; aucun paiement, déploiement ou ouverture.
+
+## 17. Lot 1 — déploiement autorisé du correctif sur `svl-rails`
+
+Le propriétaire autorise uniquement le déploiement du commit exact
+**`3803eb9d8a281b43393815164e1e36d140526686`** sur **`svl-rails`**, après
+vérification des deux gardes, puis le contrôle du démarrage. Aucun accord pour
+le lot 2, les Config Vars ou une intervention Stripe.
+
+### Avant déploiement
+
+Lectures Platform API limitées à `svl-rails`, avec réponses capturées en mémoire
+et sélection des seules métadonnées nécessaires ; aucune valeur secrète émise.
+
+| Contrôle | Constat avant envoi |
+| --- | --- |
+| Application | `svl-rails`, ID `74fbc2f7-0c7c-4d8f-a2c9-575954c99f88`, hostname Heroku attendu |
+| `COMMERCIAL_CHECKOUT_ENABLED` | Valeur littérale **`false`** |
+| `RECIPE_ACCESS_ENABLED` | Valeur littérale **`true`** |
+| Commit local à déployer | SHA complet autorisé présent ; code applicatif local identique à ce commit |
+| Version distante initiale | Release **v21**, SHA `27123d0446326c76f654ad90cafcad08a02e12bd`, `web.1` up |
+| Migrations / Procfile | Aucun fichier de migration, schéma ou Procfile différent entre le SHA déployé initial et le SHA cible ; aucune migration manuelle prévue |
+
+Ces conditions sont annoncées au propriétaire puis répétées immédiatement
+avant l'envoi. Aucun audit général ni test supplémentaire.
+
+### Déploiement réalisé
+
+Envoi Git du **SHA exact** vers
+`https://git.heroku.com/svl-rails.git`, branche distante `main`, sans force,
+sans push GitHub et sans inclure les modifications documentaires non commitées.
+**Code de sortie 0, release v22**.
+
+Lancement de l'envoi le **04/11/2026 à 16:49:03.713, Paris** ; retour réussi
+à **16:50:01.790**. Le Procfile existant conserve sa phase native
+`release: bin/rails db:migrate`, exécutée automatiquement par Heroku. **Aucune
+commande de migration manuelle**, modification de configuration ou migration
+ajoutée. Les logs filtrés confirment la sortie 0 du processus release.
+
+### Contrôles après déploiement
+
+| Vérification | Résultat réel |
+| --- | --- |
+| Release active | **v22, `succeeded`** |
+| SHA du slug effectivement déployé | **`3803eb9d8a281b43393815164e1e36d140526686`**, exactement celui autorisé |
+| Dyno web | **`web.1` up**, rattaché à v22 ; créé le 04/11/2026 à 15:50:15 UTC |
+| `COMMERCIAL_CHECKOUT_ENABLED` | Toujours **`false`** |
+| `RECIPE_ACCESS_ENABLED` | Toujours **`true`** |
+| HTTPS `/up` sans Basic | **401** |
+| HTTPS `/up` avec Basic en mémoire | **200**, sans afficher les identifiants ni suivre une redirection |
+| Démarrage Puma | Signaux de lancement, écoute et transition `starting` → `up` observés |
+| Erreurs de démarrage | **Aucune détectée** dans les lignes web/release de la fenêtre contrôlée |
+
+Lecture des métadonnées après déploiement vers **16:51:43.971, Paris** ; résumé
+des logs à **16:51:48.966**. Les logs Heroku sont capturés uniquement en mémoire,
+puis réduits à des signaux et codes : **43 lignes web/release sélectionnées**
+depuis le début de l'envoi, signal de sortie release 0, Puma démarré/en écoute
+et aucune erreur identifiée. Aucun log brut, Config Var complète, token ou
+credential enregistré. Il s'agit d'un contrôle de démarrage borné, pas d'une
+surveillance future ni d'une nouvelle recette commerciale.
+
+Preuves expurgées, mode **0600**, hors dépôt :
+`/tmp/svl-ticket22e2b9/lot1-deployment.json` et
+`/tmp/svl-ticket22e2b9/lot1-after-deployment.json`.
+
+**Lot 1 terminé avec succès.** Seul ce rapport est complété localement ; aucun
+nouveau commit. Aucune Config Var, clé Stripe, destination webhook, autre
+application Heroku modifiée. Aucun code applicatif local édité ; seul le SHA
+autorisé est déployé sur `svl-rails`. Aucun
+paiement, Session Stripe, ouverture du checkout ou opération du lot 2.
+**Arrêt avant le lot 2**, dont la création de destination live nécessite
+l'autorisation propre prévue au déroulement opérationnel.
+
+## 18. Lot 2 — accès opérateur live non disponible
+
+Le propriétaire autorise une seule destination live via l'API v1, avec URL
+Heroku, version `2026-08-26.dahlia`, les deux événements retenus, `connect: false`
+et description `SVL Rails - live - Snapshot`. La condition préalable impose
+de confirmer un accès opérateur au compte principal **en live**, disposant des
+droits nécessaires, sans utiliser la clé runtime restreinte.
+
+Le **04/11/2026 à 17:03:36, Paris**, une seule lecture réelle de
+`stripe whoami --format json`, capturée puis filtrée, donne :
+
+| Champ retenu | Résultat réel |
+| --- | --- |
+| Compte actif | `acct_1Ssml1FUfQMMoBoK` |
+| Mode actif | **`test`** |
+| Comptes autorisés | Un seul, `acct_1Ssml1FUfQMMoBoK` |
+| Modes autorisés | **`["test"]` exclusivement** |
+
+Les éventuelles variables de clé API prioritaires sont exclues de
+l'environnement de cette commande. Aucun `.env`, credential contenant la
+clé runtime ou secret webhook n'est consulté par l'agent. Aucun corps brut
+de réponse n'est conservé ou affiché.
+
+**Le prérequis live n'est pas satisfait.** Ni le droit de lecture live ni le
+droit de création de destination live ne sont déduits de cet accès test.
+Aucun `switch --live`, appel API live, POST, essai de permission par écriture,
+nouvelle tentative ou autre création n'est effectué. La présence éventuelle
+d'autres destinations live n'est pas inventoriée ou supposée.
+
+L'aide de la CLI installée indique que `stripe login`, lorsqu'une session
+valide existe déjà, permet sa réautorisation dans le navigateur pour modifier
+les accès. Le propriétaire devra y autoriser **le seul compte principal en
+live**, avec le droit de gérer/créer la destination webhook, puis sélectionner
+ce contexte avec `stripe switch acct_1Ssml1FUfQMMoBoK --live`. Aucun besoin
+d'élargir les permissions de la clé runtime. L'agent n'a lancé aucune
+réauthentification ni modifié les permissions lui-même.
+[Authentification Stripe CLI](https://docs.stripe.com/cli/login),
+[sélection d'un contexte déjà autorisé](https://docs.stripe.com/cli/switch).
+
+Après confirmation de cet accès par le propriétaire, reprendre les contrôles
+du lot 2 avant l'unique création déjà autorisée. L'autorisation de création
+reste acquise dans son périmètre ; aucun nouveau consentement identique ne
+sera demandé. Le secret sera récupéré directement par le propriétaire dans
+le Dashboard de la destination créée et conservé dans son gestionnaire, sans
+être affiché ou enregistré par l'agent.
+
+Seul B9 est complété localement. Aucun webhook créé/modifié, secret récupéré,
+clé runtime utilisée, paiement, Session live, changement global de version,
+intervention sur B8, Rails ou Heroku, déploiement, ouverture ou commit.
+**Lot 2 en attente de l'accès opérateur live ; aucune opération du lot 3.**
+
+## 19. Reprise du lot 2 — destination live créée et vérifiée
+
+### Accès opérateur et absence de doublon
+
+Après réautorisation manuelle de Stripe CLI par le propriétaire, les lectures
+réelles confirment **`acct_1Ssml1FUfQMMoBoK` en mode actif live**, avec les
+modes live et test autorisés pour ce compte. Le contexte était déjà sélectionné
+en live : aucun changement de contexte nécessaire. GET `/v1/account --live`
+confirme la même identité.
+
+Les commandes n'utilisent ni la clé runtime `rk_live_`, ni la clé B9 test, ni
+le `.env` ; les variables de clé API prioritaires sont exclues de leur
+environnement. L'accès opérateur est celui réautorisé par le propriétaire.
+Les sorties de commandes sont capturées en mémoire puis filtrées, jamais
+imprimées ou sauvegardées brutes.
+
+Inventaires live complets v1/v2 en lecture seule, avec inclusion de l'URL en
+v2 et rapprochement des IDs : **aucune destination existante à l'URL Rails
+demandée**. Ce contrôle est répété immédiatement avant création, après
+revérification du contexte et de l'identité du compte. Aucun POST n'est envoyé
+si une destination correspondante apparaît. Les autres destinations éventuelles
+ne sont pas modifiées.
+
+La CLI ne fournit pas de détail granulaire de permissions dans `whoami`.
+L'accès de lecture live est constaté par ces GET ; le **droit effectif de
+création** est ensuite démontré par la réussite de l'opération autorisée,
+sans essai d'écriture distinct ni élargissement de permission.
+
+### Une seule création autorisée
+
+Le **04/11/2026, de 17:23:15.850 à 17:23:19.450, Paris**, une seule invocation
+de création via l'API officielle **POST `/v1/webhook_endpoints`**, portée par
+Stripe CLI 1.54.0, est effectuée avec clé d'idempotence dédiée. Le marqueur de
+création est écrit avant cet appel et exclut une relance par l'orchestrateur.
+Aucune réponse incertaine ni nouvelle tentative n'a lieu.
+
+Paramètres envoyés :
+
+| Paramètre | Configuration |
+| --- | --- |
+| Compte / mode | `acct_1Ssml1FUfQMMoBoK`, **live** |
+| `url` | `https://svl-rails-5d3ac84e41ee.herokuapp.com/webhooks/stripe` |
+| **`api_version` du webhook** | **`2026-08-26.dahlia`**, explicitement fixée à la création |
+| `enabled_events` | Exclusivement `checkout.session.completed` et `checkout.session.async_payment_succeeded` |
+| `connect` | **`false`** |
+| `description` | `SVL Rails - live - Snapshot` |
+
+La version est fixée par le paramètre documenté `api_version`, malgré son
+absence dans le sélecteur du Dashboard montré par le propriétaire. L'en-tête
+de version de la requête est également explicite et ne modifie pas le défaut
+global du compte. Aucune modification Rails ou adaptation de format Thin.
+[Paramètres officiels de création](https://docs.stripe.com/api/webhook_endpoints/create).
+
+### Résultats filtrés et relectures
+
+| Contrôle | Résultat réel |
+| --- | --- |
+| ID créé et relu | **`we_1UY6y0FUfQMMoBoKh2Mvm2ha`** |
+| Type v1 | `webhook_endpoint` |
+| `livemode` | **`true`** |
+| État | **`enabled`** |
+| URL | Exactement celle demandée ci-dessus |
+| Version API | **`2026-08-26.dahlia`** |
+| Abonnements | Exactement les deux événements demandés, aucun `*` ni événement supplémentaire |
+| Description | Exactement `SVL Rails - live - Snapshot` |
+| Représentation v2 | Même ID, live, activée, type `webhook_endpoint`, **`event_payload: snapshot`** |
+| Version v2 Snapshot | `snapshot_api_version: 2026-08-26.dahlia` |
+| Portée v2 | **`events_from: ["@self"]`**, cohérente avec `connect: false` |
+| Inventaire après création | **Une seule destination live distincte à cette URL**, même ID dans les vues v1/v2 |
+
+La réponse de création et un GET v1 de l'ID concordent. Les listes v1/v2 après
+création vérifient l'absence de doublon et la représentation Snapshot du compte
+lui-même. État final de l'orchestrateur : **`created_and_verified`**.
+
+### Confidentialité et récupération par le propriétaire
+
+La réponse de création, susceptible de contenir le secret de signature, est
+capturée **uniquement en mémoire**. Seuls les champs techniques du tableau
+ci-dessus sont extraits. La valeur `whsec_` n'est pas extraite, affichée,
+enregistrée, transmise à Heroku ou recopiée dans un rapport. Aucun log brut
+ni valeur de clé API conservé.
+
+Le propriétaire doit maintenant sélectionner cette destination précise dans
+le **Dashboard live > Workbench > Webhooks**, y révéler lui-même le secret de
+signature et le conserver directement dans son gestionnaire sécurisé. Ne pas
+le transmettre dans la conversation. Sa récupération ou son enregistrement
+effectif par le propriétaire n'est pas encore confirmé.
+
+Preuves filtrées, hors dépôt, en **0600** :
+
+- `/tmp/svl-ticket22e2b9/lot2-live-inventory-before.json` : inventaire préalable
+  sans destination correspondante, compte et mode.
+- `/tmp/svl-ticket22e2b9/lot2-live-create-state.json` : paramètres non secrets,
+  clé d'idempotence, dates, unique invocation, ID créé et relectures v1/v2.
+
+Un contrôle local confirme l'absence de valeur secrète dans cette preuve.
+Aucun appel de paiement, création de Session live, trigger ou resend. Aucune
+modification de permission, version globale, destination test B8, autre
+destination, application Rails ou configuration Heroku. La création ne raccorde
+pas à elle seule le nouveau secret au récepteur Rails ; cette bascule relève
+du lot 3. Le checkout n'est pas ouvert par cette opération.
+
+### Bilan et passage au lot 3
+
+**Lot 2 terminé avec succès : destination live unique, conforme et activée.**
+Seul B9 est complété localement ; aucun commit, push ou déploiement.
+
+Après récupération sécurisée du secret par le propriétaire, préparer le lot 3
+sous son autorisation propre : vérifier les livraisons restantes de B8, décider
+sa désactivation, puis remplacer le secret webhook **unique** et renseigner
+la configuration live sur `svl-rails`, avec checkout fermé et Basic actif.
+**Aucune de ces opérations du lot 3 n'est effectuée ici.**
+
+## 20. Lot 3 — désactivation B8 et raccordement live achevés
+
+Le propriétaire confirme avoir récupéré et conservé lui-même le secret de
+signature de la destination live, ainsi que sa clé restreinte live. Aucune
+valeur de clé n'est communiquée dans la conversation ou enregistrée ici.
+
+### Livraisons B8 et absence de rapprochement métier
+
+Contrôles en lecture seule du **04/11/2026, vers 17:46 CET** : B8
+`we_1UXl8oFUfQMMoBoKgdju35Jz` est active en test et conserve ses deux abonnements.
+La liste paginée complète des événements des types abonnés, depuis sa création,
+avec `delivery_success=false`, retourne uniquement
+`evt_1UXm2KFUfQMMoBoKfdxyxxXe`. Il s'agit de la simulation B8
+`checkout.session.completed`, sans `metadata.order_id`, et non d'une commande
+commerciale Rails. `pending_webhooks=1` est un compteur agrégé ; il ne permet
+pas de conclure à une prochaine tentative programmée pour cette destination.
+
+Lecture SQL directe de la base attachée, sous TLS et transaction **READ ONLY** :
+**zéro commande**, zéro tentative de checkout, zéro tentative Stripe et zéro
+incident Stripe. Aucun rapprochement métier n'est nécessaire.
+
+**Constat Dashboard déclaré ensuite par le propriétaire**, et non interrogé
+par l'agent : environnement test, destination B8, filtre « En échec/attente » ;
+trois tentatives de livraison du type `checkout.session.completed`, toutes en
+HTTP 422. Dernière tentative visible : **03/11/2026 à 20:01:40 CET**.
+Stripe indique « En échec — Toutes les tentatives d'envoi ont échoué » ; aucune
+livraison distincte en attente n'apparaît dans la liste filtrée. Le propriétaire
+valide le GO métier et autorise la désactivation de cette seule destination.
+
+Un seul appel de modification B8 est exécuté le **04/11/2026**. La relecture
+API à **17:54:36 CET** confirme le compte principal
+`acct_1Ssml1FUfQMMoBoK`, l'ID B8 exact, **`livemode=false`, `status=disabled`**,
+sans changement d'URL, de version ni d'abonnements. Aucune intervention sur
+l'ancien sandbox exclu ou la destination live. Aucun changement Heroku à
+cette étape ; l'ordre prévu par l'option A est respecté.
+
+### Précontrôles Heroku et saisie par le propriétaire
+
+Précontrôles du **04/11/2026 à 17:58:48 CET** :
+
+- Application **`svl-rails`**, ID `74fbc2f7-0c7c-4d8f-a2c9-575954c99f88`.
+- Attachement principal **`DATABASE`**, ressource PostgreSQL
+  **`postgresql-slippery-30349`** ; nom réel confirmé par
+  `SELECT current_database()` : **`d2cuahjo0ujkvg`**.
+- `COMMERCIAL_CHECKOUT_ENABLED=false`, `RECIPE_ACCESS_ENABLED=true`.
+- `/up` : HTTP **401** sans authentification et **200** avec Basic.
+- Empreinte du seul `APP_HOST` conservée pour vérifier son maintien ; aucune
+  URL de connexion à la base enregistrée ou affichée.
+
+Le `Procfile` existant exécute `bin/rails db:migrate` en phase de release ;
+[Heroku déclenche cette phase lors d'un changement de Config Vars](https://devcenter.heroku.com/articles/release-phase#when-does-the-release-command-run).
+Ce comportement est signalé au propriétaire avant sa saisie. La comparaison
+en lecture seule de `schema_migrations` aux migrations du commit déployé
+`3803eb9d8a281b43393815164e1e36d140526686` constate **zéro migration en attente**.
+Aucune migration manuelle n'est lancée par l'agent.
+
+Sous son autorisation de raccordement, le propriétaire saisit lui-même les
+valeurs dans **Heroku → svl-rails → Settings → Config Vars**, puis confirme
+« saisie terminée ». L'agent n'effectue aucun PATCH de configuration et ne
+tente pas de récupérer les valeurs Stripe via la CLI ou les logs.
+
+### Vérifications après saisie — résultats observés
+
+Lectures du **04/11/2026, de 18:14 à 18:15 CET**. La réponse de configuration
+de la Platform API est traitée uniquement en mémoire ; pour les trois clés,
+seuls les booléens de présence et de conformité de format sont émis ou conservés.
+
+| Paramètre | Résultat vérifié |
+|---|---|
+| `STRIPE_SECRET_KEY` | Présente ; format serveur restreint `rk_live_` conforme au validateur existant |
+| `STRIPE_PUBLISHABLE_KEY` | Présente ; format `pk_live_` conforme |
+| `STRIPE_WEBHOOK_SECRET` | Présent ; format `whsec_` conforme |
+| `STRIPE_ACCOUNT_ID` | `acct_1Ssml1FUfQMMoBoK` |
+| `STRIPE_API_VERSION` | `2026-08-26.dahlia` |
+| `STRIPE_PAYMENT_METHOD_TYPES` | `card` |
+| `STRIPE_MINIMUM_CENTS` | `50` |
+| `STRIPE_LIVE_CONFIGURATION_REFERENCE` | `B9-2026-11-04-compte-qualifie-CS-test-valide-lot2-verifie-B8-desactivee` |
+| `COMMERCIAL_CHECKOUT_DATABASE` | `d2cuahjo0ujkvg`, cohérent avec la connexion à la base vérifiée avant saisie |
+| `COMMERCIAL_CHECKOUT_ENABLED` | **`false`** |
+| `RECIPE_ACCESS_ENABLED` | **`true`** |
+| `APP_HOST` | **Inchangé**, comparaison d'empreinte conforme |
+
+La **release v31**, créée le **04/11/2026 à 18:11:42 CET**, est **`succeeded`**.
+**`web.1` est `up` sur v31**, créé à **18:12:05 CET**. Le SHA applicatif reste
+**`3803eb9d8a281b43393815164e1e36d140526686`** : aucun nouveau déploiement de code.
+Le contrôle HTTP après redémarrage confirme à nouveau **401 sans Basic** et
+**200 avec Basic** sur `/up`. Ces observations établissent le démarrage de
+l'application ; aucun log brut ou sensible n'est consulté pour ce contrôle.
+
+Une première lecture Stripe complémentaire s'arrête sur une erreur opérateur
+sans résultat exploitable. Le contrôle ciblé suivant réussit : identité du
+compte principal avec accès opérateur **live**, puis relecture officielle **v1**
+de la destination. Aucun appel de modification Stripe n'est exécuté dans cette
+vérification et la clé runtime n'est pas utilisée.
+
+| Destination live | Résultat relu par l'API v1 |
+|---|---|
+| ID | `we_1UY6y0FUfQMMoBoKh2Mvm2ha` |
+| Compte | `acct_1Ssml1FUfQMMoBoK` |
+| Mode / état | **`livemode=true`, `status=enabled`** |
+| URL | `https://svl-rails-5d3ac84e41ee.herokuapp.com/webhooks/stripe` |
+| Version API | **`2026-08-26.dahlia`** |
+| Abonnements exacts | `checkout.session.completed`, `checkout.session.async_payment_succeeded` |
+
+Le format **Snapshot** et le périmètre compte propre ont été établis par les
+relectures v1/v2 à la création (§19) ; le contrôle final réussi de cette étape
+porte sur la représentation v1. Aucun changement de la destination live n'est
+effectué depuis sa création.
+
+### Portée, preuves filtrées et clôture technique
+
+La présence et le format des clés ne prouvent pas leur validité cryptographique
+ni leur appartenance au compte. Leur provenance et le choix du secret de la
+destination live reposent sur la saisie directe et les déclarations du
+propriétaire. Aucun appel Stripe avec la clé runtime live, aucune Session live,
+aucun paiement ni webhook live signé n'est testé. La qualification Checkout
+Sessions **test** du §16 est conservée ; Payment Intents Read n'a toujours pas
+fait l'objet d'une lecture qualifiante.
+
+Preuves hors dépôt en **0600**, sans valeur de clé, URL de base ou log brut :
+
+- `/tmp/svl-ticket22e2b9/lot3-live-before.json` : attachement, base, gardes,
+  empreinte `APP_HOST` et date des précontrôles.
+- `/tmp/svl-ticket22e2b9/lot3-live-heroku-verified.json` : booléens des paramètres,
+  release, SHA, dyno et statuts HTTP.
+- `/tmp/svl-ticket22e2b9/lot3-live-webhook-v1-verified.json` : identité et
+  configuration publique filtrée de la destination live.
+
+**Raccordement technique B9 achevé ; aucun obstacle de configuration constaté
+dans les contrôles autorisés.** Un seul secret webhook actif reste configuré
+dans Rails, B8 est désactivée, le checkout demeure fermé et Basic actif.
+L'ouverture commerciale et ses critères de validation restent un **ticket
+distinct**, sous autorisation explicite. Aucun test déjà validé n'est relancé,
+aucune Session ou paiement créé, aucun trigger, resend, changement de code,
+permission, nouvelle destination, migration manuelle ou déploiement applicatif.
+Seul le rapport est complété localement ; **aucun commit ni push**.
