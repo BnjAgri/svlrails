@@ -71,7 +71,7 @@ module CommercialCheckoutLive
     end
     @stripe_config = Rails.application.config.x.stripe
     @previous_stripe = %i[secret_key publishable_key webhook_secret].to_h { |key| [ key, @stripe_config.public_send(key) ] }
-    @stripe_config.secret_key = "sk_live_synthetic#{SecureRandom.hex(12)}"
+    @stripe_config.secret_key = "rk_live_synthetic#{SecureRandom.hex(12)}"
     @stripe_config.publishable_key = "pk_live_synthetic#{SecureRandom.hex(12)}"
     @stripe_config.webhook_secret = "whsec_synthetic#{SecureRandom.hex(12)}"
     @environment = {

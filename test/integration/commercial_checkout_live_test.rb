@@ -10,18 +10,20 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
 
   test "live keys alone never open cart creation or payment and HTTP cannot select test capabilities" do
     live_checkout do
-      ENV.delete("COMMERCIAL_CHECKOUT_ENABLED")
       post cart_items_path, params: { product_id: @product.id, quantity: 2 }
-      get cart_path
-      assert_select "button[disabled]", "Commander"
-      assert_no_difference [ "Order.count", "CheckoutAttempt.count", "StripeCheckoutAttempt.count", "SolidQueue::Job.count" ] do
-        get commercial_checkout_path, params: { enabled: true, sandbox: true }
-        assert_response :forbidden
-        [ commercial_checkout_path, search_commercial_checkout_path, quote_commercial_checkout_path,
-          confirm_commercial_checkout_path, prepare_payment_commercial_checkout_path,
-          payment_commercial_checkout_path, cancel_commercial_checkout_path ].each do |path|
-          post path, params: { enabled: true, test: true, sandbox: true, guest: @guest }
+      [ nil, "false", "TRUE", "1" ].each do |enabled|
+        enabled.nil? ? ENV.delete("COMMERCIAL_CHECKOUT_ENABLED") : ENV["COMMERCIAL_CHECKOUT_ENABLED"] = enabled
+        get cart_path
+        assert_select "button[disabled]", "Commander"
+        assert_no_difference [ "Order.count", "CheckoutAttempt.count", "StripeCheckoutAttempt.count", "SolidQueue::Job.count" ] do
+          get commercial_checkout_path, params: { enabled: true, sandbox: true }
           assert_response :forbidden
+          [ commercial_checkout_path, search_commercial_checkout_path, quote_commercial_checkout_path,
+            confirm_commercial_checkout_path, prepare_payment_commercial_checkout_path,
+            payment_commercial_checkout_path, cancel_commercial_checkout_path ].each do |path|
+            post path, params: { enabled: true, test: true, sandbox: true, guest: @guest }
+            assert_response :forbidden
+          end
         end
       end
       ENV["COMMERCIAL_CHECKOUT_ENABLED"] = "true"
@@ -33,6 +35,18 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
       end
       assert_equal 0, @client_constructions
       assert_empty @requests
+    end
+  end
+
+  test "restricted and standard live server keys preserve settings without constructing a client" do
+    live_checkout do
+      expected = StripeCheckoutRequest::Settings.load.snapshot
+      %w[rk sk].each do |prefix|
+        @stripe_config.secret_key = "#{prefix}_live_synthetic#{SecureRandom.hex(12)}"
+        assert CommercialCheckoutAccess.open?
+        assert_equal expected, StripeCheckoutRequest::Settings.load.snapshot
+      end
+      assert_equal 0, @client_constructions
     end
   end
 
@@ -59,6 +73,11 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
           assert_not CommercialCheckoutAccess.open?
         end
         @stripe_config.public_send("#{key}=", original)
+      end
+      [ "rk_test_synthetic", "pk_live_synthetic", "rk_live_", "sk_live_", "other_live_synthetic",
+        "rk_live_synthetic!", "rk_live_synthetic\n", " rk_live_synthetic", "rk_live_synthetic " ].each do |value|
+        @stripe_config.secret_key = value
+        assert_not CommercialCheckoutAccess.open?
       end
       assert_equal 0, @client_constructions
     end

@@ -25,7 +25,7 @@ class StripeCheckoutRequest
       host = ENV["APP_HOST"].to_s
       account = ENV["STRIPE_ACCOUNT_ID"].to_s
       methods = ENV["STRIPE_PAYMENT_METHOD_TYPES"].to_s.split(",")
-      unless config.secret_key.to_s.match?(/\Ask_live_[A-Za-z0-9]+\z/) &&
+      unless config.secret_key.to_s.match?(/\A(?:sk|rk)_live_[A-Za-z0-9]+\z/) &&
           config.publishable_key.to_s.match?(/\Apk_live_[A-Za-z0-9]+\z/) &&
           config.webhook_secret.to_s.match?(/\Awhsec_[A-Za-z0-9]+\z/) &&
           host.match?(/\A[a-z0-9]+(?:[.-][a-z0-9]+)*\.[a-z]{2,}\z/i) &&
