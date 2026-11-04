@@ -30,6 +30,20 @@ limité aux trois fichiers Ruby et à B9**, sans push ni déploiement. Le §11
 prépare la suite : création manuelle d'une clé test par le propriétaire et
 scénario de qualification, sans opération Stripe exécutée par l'agent.
 
+**Résultat de l'exécution ultérieure autorisée (§13) : arrêt au précontrôle des
+destinations, avant tout appel SDK de création ou modification. Zéro appel
+du scénario sur cinq ; permissions de la clé candidate non qualifiées.**
+
+**Diagnostic complémentaire autorisé (§14) : les inventaires v1 et v2 exposent
+le même ID B8, avec configuration concordante. Une seule destination active
+distincte est observée. L'exigence d'un inventaire v2 vide provoque donc un
+blocage inutile dans ce cas. Correction proposée, non appliquée ; aucune
+relance du scénario et permissions toujours non qualifiées.**
+
+**Suite autorisée au §15 : correction locale du seul précontrôle du script
+éphémère, testée avec 16 tests et 226 assertions sans échec. Aucune nouvelle
+exécution réelle ; les preuves du premier arrêt sont préservées.**
+
 ## 1. État actuel et vérifications réalisées
 
 ### Sources et méthode
@@ -858,10 +872,10 @@ précédentes sont levées uniquement pour ce périmètre explicitement autoris�
    deux permissions candidates »**, et les éventuelles dépendances affichées.
    Aucune valeur de clé, capture contenant la clé ou sortie JSON brute.
 
-Le futur processus local lira la clé par saisie masquée en mémoire ; aucun
-argument CLI, historique shell, `.env`, credential Rails ou Config Var Heroku
-ne sera modifié. Le moyen de transmission exact fera partie de la préparation
-du script ponctuel, avant exécution autorisée.
+La saisie masquée initialement proposée est **remplacée sur instruction du
+propriétaire** par la variable dédiée `STRIPE_B9_TEST_KEY` dans son `.env` local
+existant. Le §12 décrit le script préparé et les contrôles Git du fichier.
+Aucun raccordement de cette clé aux variables Stripe habituelles ni à Heroku.
 [Procédure Stripe pour clés restreintes](https://docs.stripe.com/keys/restricted-api-keys).
 
 **Les instructions ci-dessus guident une action future du propriétaire. Aucune
@@ -918,6 +932,9 @@ ou l'absence de PaymentIntent, sans supposer qu'une création de Session suffit
 | 5 | `GET /v1/checkout/sessions/{id}` | Constater `expired` et `unpaid`, identité et montant inchangés |
 | 6, si objet disponible | `GET /v1/payment_intents/{id}` | Tester Payment Intents Read sur un objet **test explicitement désigné**, par exemple issu d'un essai B8 antérieur dans le même compte ; aucune modification |
 
+**Périmètre ultérieurement resserré par le propriétaire au §12 : cinq appels
+seulement. La lecture facultative de PaymentIntent ci-dessus n'est pas retenue.**
+
 Soit **cinq requêtes planifiées** pour une création complète, plus au maximum
 une lecture de PaymentIntent existant. Si la nouvelle Session référence un
 PaymentIntent, cette référence test peut servir à la sixième requête. Sinon
@@ -967,3 +984,562 @@ les seuls effets automatiques listés et les données locales de test annulées.
 Toute permission supplémentaire, reprise après échec ou autre objet sort de
 ce périmètre et doit être présenté avant exécution. Aucun de ces appels n'est
 exécuté pendant la préparation du commit et de cette procédure.
+
+## 12. Script éphémère préparé — clé dédiée dans le `.env` existant
+
+### Instructions définitives et contrôles réalisés
+
+Le propriétaire déclare avoir créé lui-même la clé restreinte test nommée
+`SVL Rails - B9 - permissions test`, sur `acct_1Ssml1FUfQMMoBoK`, avec uniquement
+Checkout Sessions Write, Payment Intents Read et aucun accès Connect. La valeur
+reste dans son gestionnaire de secrets ; l'agent ne l'a pas consultée.
+
+Sa dernière instruction remplace la saisie masquée par **`STRIPE_B9_TEST_KEY`
+dans le `.env` local existant**, exclusivement pour le script ponctuel. Le
+contenu de `.env` n'a pas été lu ou affiché pendant la préparation, et le fichier
+n'a pas été modifié par l'agent. Vérifications réelles :
+
+- `git check-ignore -v -- .env` : ignoré par **`.gitignore:11:/.env*`**.
+- `git ls-files --error-unmatch -- .env` : aucun fichier suivi sous ce nom.
+- Le script répète ces contrôles avant son démarrage ; si le fichier n'est
+  plus ignoré ou devient suivi, il s'arrête avant lecture de configuration.
+
+Le propriétaire pourra renseigner lui-même cette variable dans son fichier
+ignoré. Aucun secret en argument, dans la conversation, un rapport, une sortie,
+un fichier de preuve ou une Config Var. Le script ne fait jamais d'affectation
+de la clé à `STRIPE_SECRET_KEY`, `Stripe.api_key` ou à la configuration Stripe
+Rails. Après chargement, la variable dédiée est retirée de l'environnement du
+processus avant les sous-commandes ; la clé reste dans une variable Ruby locale
+et dans le client SDK dédié. Les sous-commandes excluent également cette
+variable de leur environnement.
+
+### Fichiers locaux, sans mécanisme permanent
+
+Script : **`/tmp/svl-ticket22e2b9/qualify_restricted_key.rb`**.
+Tests éphémères : `/tmp/svl-ticket22e2b9/qualify_restricted_key_test.rb`.
+Empreinte SHA-256 du script préparé :
+`4a07784e299166fc7246d9e4190296654cba7567b50e23fbc2cf9e6c80085b55`.
+
+Il réutilise `StripeCheckoutRequest.build`, le helper de construction existant
+et Stripe Ruby **19.6.2**, sans modification applicative. La construction
+s'effectue dans `svlrails_test`, dans une transaction annulée avant le réseau.
+Les comptages Product/Order/OrderItem sont comparés avant/après ; aucune ligne
+de recette n'est conservée. Les séquences PostgreSQL peuvent avancer lors de
+ces insertions annulées. Aucun serveur web, worker ou expéditeur d'email n'est
+démarré. Le switch commercial du processus local est imposé à `false` ; aucune
+configuration distante n'est changée.
+
+Deux modes seulement :
+
+- Sans argument ou **`--check`** : contrôle local, **sans chargement du vrai
+  `.env` et sans appel Stripe ou Heroku**. Le builder donne 1 750 + 890 =
+  **2 640 centimes EUR**, carte seule, une ligne, produit/prix et port inline.
+- **`--execute`**, uniquement après nouvel accord explicite : charge le `.env`
+  existant dans ce processus de test, exige une clé `rk_test_` dans la variable
+  dédiée, exécute les précontrôles ci-dessous puis les cinq appels. Ce mode
+  n'a pas été exécuté pendant la préparation.
+
+Le client dédié utilise `https://api.stripe.com`, TLS vérifié, version
+`2026-08-26.dahlia`, sans compte connecté, avec **zéro retry SDK et Net::HTTP** et sans
+télémétrie. Les changements de timeout/retry sont limités à cette instance,
+sans modification de `Stripe.config` ni des clés habituelles Rails.
+
+### Précontrôles futurs, tous soumis à l'accord avant appel réel
+
+Avec l'authentification opérateur CLI déjà existante, sans utiliser la clé
+candidate pour lui ajouter des droits d'administration :
+
+1. `stripe whoami --format json` : compte principal exact, mode test et unique
+   autorisation limitée à test.
+2. GET `/v1/account` : identité `acct_1Ssml1FUfQMMoBoK` identique.
+3. GET `/v1/webhook_endpoints?limit=100` et
+   `/v2/core/event_destinations?limit=100` : inventaires complets, sans page
+   restante ; seule la destination B8 attendue activée, mode test, URL/version
+   connues et les deux seuls événements completion/async success. Tout autre
+   contexte, abonnement actif ou inventaire incomplet arrête le script pour
+   réexamen, sans modification de destination ni renvoi.
+4. Lire uniquement les deux Config Vars **non secrètes** de `svl-rails` :
+   `COMMERCIAL_CHECKOUT_ENABLED=false` et `RECIPE_ACCESS_ENABLED=true`.
+   Toute discordance arrête le script ; aucun correctif Heroku automatique.
+
+Toutes les sorties des sous-commandes sont capturées avant filtrage. Elles
+n'émettent que le résultat des contrôles et les identifiants techniques retenus.
+La provenance de la **clé candidate** reste la déclaration du propriétaire
+dans son Dashboard ; le contexte de l'autre accès CLI ne démontre pas à lui
+seul l'appartenance d'une clé collée depuis un autre compte. Le préfixe test
+est contrôlé et chaque Session devra ensuite être `livemode: false` / `cs_test_`.
+
+### Les cinq appels du scénario à autoriser
+
+1. **POST `/v1/checkout/sessions`**, payload du builder, produit synthétique à
+   17,50 €, Home à 8,90 €, total 26,40 €, carte seule. Une clé d'idempotence
+   dédiée est enregistrée avant cet appel.
+2. **Même POST**, avec paramètres et clé d'idempotence strictement identiques ;
+   exigence du même ID Session.
+3. **GET de cette Session** : test, EUR, total 2640, métadonnées et référence
+   conformes, état `open` / `unpaid`.
+4. **POST d'expiration de cette seule Session**, avec sa propre clé
+   d'idempotence ; aucune confirmation de paiement.
+5. **GET final de la même Session** : `expired` / `unpaid`, identité et montant
+   inchangés.
+
+Le nombre de requêtes SDK est borné à cinq en cas de réussite complète. Aucun
+GET PaymentIntent, création de PaymentIntent explicite, confirmation, carte,
+ouverture d'URL Checkout, trigger ou resend. **Payment Intents Read restera
+non exercé par ce scénario resserré**, même si le droit est configuré.
+
+Objets Stripe de test attendus : une Checkout Session, et les objets
+Product/Price/Shipping Rate issus des paramètres inline. Ils persistent dans
+Stripe après expiration ; aucun nettoyage implicite. Des événements techniques
+de création/expiration peuvent être générés automatiquement. Les deux événements
+de paiement abonnés par B8 ne sont pas attendus sans confirmation ; le contrôle
+des destinations précède donc toute émission. Aucun changement de l'ancien
+sandbox exclu ou d'autres applications.
+
+Un refus ou timeout ne prouve pas l'absence d'objet créé, notamment inline.
+Tout rapprochement supplémentaire après l'arrêt sera présenté avant nouvel
+appel ; aucune nouvelle tentative de création n'est lancée automatiquement.
+
+Les réponses SDK sont réduites à ID Session test, mode, statuts, montant et
+devise. Au premier refus, arrêt immédiat : HTTP/code Stripe et nom de permission
+`rak_…` extrait s'il est fourni, sans message SDK brut susceptible d'inclure la
+clé. Si Stripe ne précise pas le droit sous cette forme, aucune permission
+n'est devinée ou élargie ; diagnostic complémentaire et accord nécessaires.
+Aucune expiration de nettoyage automatique après un échec antérieur : la
+Session éventuelle reste à rapprocher et son ID connu est conservé.
+
+Un petit état non secret, **hors dépôt et mode 0600**, est créé exclusivement
+avant le premier POST : `/tmp/svl-ticket22e2b9/restricted-qualification-state.json`.
+Il conserve étape, clés d'idempotence, digest et états/ID filtrés, sans clé API,
+payload ni URL Checkout. Sa présence bloque tout second lancement, y compris
+après erreur ou timeout. Aucun marqueur d'exécution réelle n'existe à la remise.
+
+### Validation locale réalisée et demande d'accord
+
+- Syntaxe Ruby : conforme.
+- Mode `--check` : **réussi**, builder réel, montant 2640 et rollback vérifié.
+- Tests éphémères : **10 tests, 102 assertions, 0 échec, 0 erreur, 0 skip**.
+  HTTP bloqué pour construction et scénario, sous-commandes CLI simulées pour
+  les précontrôles. Vérifiés : cinq appels, répétition identique, arrêt à chaque
+  étape en erreur, secret/URL synthétiques exclus des preuves, réponse live ou
+  mauvais montant refusés, marqueur empêchant un second lancement, client isolé,
+  contexte CLI live et pagination restante refusés ; retries SDK et Net::HTTP
+  désactivés sur le seul client dédié.
+- Accès PostgreSQL local : relances avec permission nécessaires à cause des
+  sockets bloquées dans le sandbox. Les premiers tests ont révélé une conversion
+  superficielle des objets Stripe imbriqués ; passage à `to_hash` récursif dans
+  le script éphémère, puis validation finale réussie. Aucun correctif applicatif.
+
+Logs des seuls tests locaux : `/tmp/svl-ticket22e2b9/script-offline-tests.log`.
+Le `.env` réel et la clé dédiée n'ont pas été chargés par ces tests. Aucun
+appel Stripe ou Heroku réel n'est effectué dans cette préparation. Seul B9
+est complété dans le dépôt ; le commit local `3803eb9` reste inchangé, sans
+nouveau commit, push ni déploiement.
+
+**Autorisation à demander :** les précontrôles réels en lecture seule ci-dessus,
+puis, s'ils sont conformes, une seule exécution des cinq appels avec la clé
+test dédiée, les seuls objets inline et effets automatiques décrits. Aucun
+élargissement de permission, reprise après erreur, nettoyage ou autre appel
+n'en découle. Après réponse du propriétaire et disponibilité de la variable
+locale, le lancement serait `bundle exec ruby
+/tmp/svl-ticket22e2b9/qualify_restricted_key.rb --execute` ; **ne pas lancer ce
+mode avant cet accord**.
+
+## 13. Exécution réelle autorisée — arrêt au précontrôle des destinations
+
+### Autorisation et lancement unique
+
+Le propriétaire autorise explicitement les précontrôles réels en lecture seule
+puis les cinq appels test du §12 **uniquement si tous les précontrôles sont
+conformes**. Il confirme avoir renseigné lui-même `STRIPE_B9_TEST_KEY` dans le
+`.env` local ignoré. Il exige l'arrêt sans nouvelle tentative en cas de refus,
+discordance, timeout ou résultat inattendu.
+
+Contrôles locaux immédiatement avant lancement :
+
+- `.env` toujours ignoré par `/.env*` et non suivi par Git ; son contenu n'est
+  pas consulté par l'agent. Le script charge les valeurs en mémoire comme
+  autorisé, sans les afficher.
+- SHA-256 identique au script préparé au §12 :
+  `4a07784e299166fc7246d9e4190296654cba7567b50e23fbc2cf9e6c80085b55`.
+- Syntaxe Ruby conforme ; absence du marqueur d'exécution du scénario.
+- Aucun changement applicatif depuis le commit local `3803eb9`.
+
+Un marqueur de **lancement unique** supplémentaire, non secret et mode 0600,
+est écrit avant l'invocation pour tracer aussi un arrêt préalable au premier
+POST. Une seule invocation de `--execute` a lieu :
+**04/11/2026, 12:46:20.770–12:46:26.107, Paris**. Réponses capturées avant
+affichage ; aucune sortie non filtrée ou erreur brute n'est transmise.
+
+### Résultat constaté et contrôles franchis
+
+| Élément | Résultat réel |
+| --- | --- |
+| Nombre d'invocations de `--execute` | **1** |
+| Code de sortie du script | **1** |
+| État filtré | `stopped` |
+| Code d'arrêt | **`other_active_destinations_review_required`** |
+| Type de contrôle | `B9Stop`, garde locale de prévol ; pas une erreur de permission de la clé candidate |
+| `network_scenario_started` | **`false`** |
+| Marqueur `restricted-qualification-state.json` | **Absent** après l'arrêt |
+| Appels du scénario de qualification | **0 sur 5** |
+
+L'intégrité inchangée et l'ordre des gardes du script établissent que les
+contrôles suivants ont été franchis avant ce code d'arrêt : contexte CLI du
+compte `acct_1Ssml1FUfQMMoBoK` en test, une seule autorisation limitée au test,
+identité du GET `/v1/account` identique et inventaires v1/v2 sans pagination
+restante. Ces constats sont déduits de la branche atteinte du script vérifié,
+pas d'une réponse brute reproduite dans le rapport.
+
+La garde qui échoue exige simultanément :
+
+```text
+nombre de destinations v1 enabled == 1
+ET aucune destination v2 enabled
+```
+
+Le résultat signifie donc **un nombre de destinations v1 activées différent
+de un et/ou au moins une destination v2 activée**. Il ne permet pas de trancher
+entre ces causes. Il ne prouve ni une destination indésirable ni un défaut
+Stripe : une correspondance éventuelle entre les inventaires v1/v2 n'a pas
+été analysée. **Aucun identifiant de destination rencontré à cet arrêt n'a été
+conservé par le filtre préparé** ; les réponses brutes sont restées en mémoire
+du processus puis ont été abandonnées. Aucun identifiant ou diagnostic précis
+n'est inventé.
+
+La vérification détaillée suivante de l'URL, des événements et de la version
+de la destination B8, ainsi que les deux lectures Heroku prévues, **ne sont
+pas atteintes**. La fermeture commerciale et Basic n'ont donc pas été
+recontrôlés à distance lors de cette invocation. Aucun code du script ne les
+modifie ; leurs derniers états distants connus restent ceux consignés avant
+cette tentative.
+
+### Objets, événements et preuves conservées
+
+L'arrêt se produit avant construction du client utilisant la clé candidate et
+avant entrée dans `b9_run`. **Aucun POST de création, répétition idempotente,
+GET de Session ou POST d'expiration n'est effectué.** Aucune clé d'idempotence
+de ce scénario et aucun ID de Session ne sont donc générés ou reçus.
+
+**Aucun objet Stripe créé par cette invocation** : ni Checkout Session, ni
+Product/Price/Shipping Rate inline, ni paiement, clé ou destination. Les seules
+commandes Stripe atteintes sont les lectures de prévol prévues. Aucune action
+génératrice des événements techniques envisagés au §12 n'est exécutée. Cela ne
+constitue pas un inventaire des événements éventuellement produits par d'autres
+activités du compte ; aucun appel supplémentaire de liste d'événements ou
+inspection de logs Stripe n'a lieu après l'arrêt.
+
+Preuves locales filtrées, hors dépôt et en **0600** :
+
+- `/tmp/svl-ticket22e2b9/restricted-qualification-launch.json` : date de début,
+  empreinte du script et marqueur d'invocation.
+- `/tmp/svl-ticket22e2b9/restricted-qualification-result.json` : date de fin,
+  code de sortie et unique résultat filtré ci-dessus ; aucune valeur secrète.
+
+Ces preuves sont préservées. Aucun second lancement, rafraîchissement de
+l'inventaire Stripe, diagnostic réseau supplémentaire, modification de
+permission ou de script n'est effectué après le résultat inattendu. Les tests
+locaux précédents ne sont pas relancés ; aucun code n'a changé.
+
+### Conclusion et arrêt demandé
+
+**La qualification réelle des permissions reste non réalisée** : la clé dédiée
+n'a envoyé aucun appel API du scénario. Aucune conclusion sur la suffisance de
+Checkout Sessions Write ou Payment Intents Read ne découle de cet arrêt.
+
+Une éventuelle suite doit d'abord présenter un diagnostic **en lecture seule**
+des destinations du compte test, avec conservation des seuls IDs/modes/statuts
+et analyse d'un éventuel recouvrement v1/v2, sous nouvel accord. Ne pas supprimer
+ou désactiver une destination sur la seule base de cette garde, ne pas modifier
+les permissions de la clé et ne pas relancer la création pour contourner l'arrêt.
+
+Seul B9 est complété. Aucun changement Rails, Heroku, protection Basic,
+destination, ancien sandbox exclu ou autre application. Aucun paiement,
+confirmation, trigger, resend, accès live, ouverture, déploiement, commit ou
+push. **Arrêt après le résultat et le présent rapport, conformément à
+l'autorisation du propriétaire.**
+
+## 14. Diagnostic complémentaire autorisé — recouvrement des destinations v1/v2
+
+### Périmètre et lectures réellement effectuées
+
+Le propriétaire autorise uniquement la lecture des destinations sur
+`acct_1Ssml1FUfQMMoBoK` en test, leur rapprochement et l'évaluation du risque,
+sans modification du script ni nouvelle exécution de B9.
+
+Le **04/11/2026 vers 12 h 52, Paris**, l'accès opérateur existant confirme à
+nouveau le compte principal, son mode test et son unique autorisation limitée
+à test. GET `/v1/account` conforme, puis inventaires complets :
+
+- GET `/v1/webhook_endpoints?limit=100`.
+- GET `/v2/core/event_destinations?limit=100&include[0]=webhook_endpoint.url`.
+
+La pagination est traitée jusqu'à épuisement ; ici, une page suffit pour chaque
+inventaire. Aucune lecture de `.env`, utilisation de `STRIPE_B9_TEST_KEY`,
+lecture Heroku, consultation de payload de paiement, log brut, autre compte ou
+environnement exclu. Seuls les champs demandés des destinations **activées**
+sont conservés : ID, mode, statut, types, URL et événements. Les identifiants
+utilisateur, query strings et fragments éventuels sont retirés des URL avant
+conservation ; aucune valeur secrète extraite.
+
+### Inventaire filtré constaté
+
+| Champ | Inventaire v1 | Inventaire v2 |
+| --- | --- | --- |
+| ID | **`we_1UXl8oFUfQMMoBoKgdju35Jz`** | **`we_1UXl8oFUfQMMoBoKgdju35Jz`** |
+| Mode | Test, `livemode: false` | Test, `livemode: false` |
+| Statut | `enabled` | `enabled` |
+| Type d'objet API | `webhook_endpoint` | `v2.core.event_destination` |
+| Type de destination | Webhook HTTPS | `webhook_endpoint` |
+| Format des événements | Snapshot, type de destination v1 | **`snapshot`**, explicitement retourné |
+| URL | `https://svl-rails-5d3ac84e41ee.herokuapp.com/webhooks/stripe` | Identique |
+| Événements abonnés | `checkout.session.completed`, `checkout.session.async_payment_succeeded` | Exactement les mêmes |
+
+Comptage : **1 enregistrement actif v1 + 1 enregistrement actif v2 = 1 seule
+destination active distincte**, et non deux destinations. L'ID, le mode, le
+statut, le type webhook, le format, l'URL et la liste des événements concordent.
+Le type d'enveloppe API diffère parce qu'il s'agit de deux représentations.
+
+**B8 est identifiée précisément par son ID, pas seulement par l'URL. Aucune
+destination active supplémentaire n'est observée sur ce compte test.** Ce
+constat ne décrit ni d'autres comptes ni des ressources désactivées, et ne
+constitue pas une observation de livraisons. Les inventaires v1/v2 ne doivent
+pas être additionnés sans rapprochement de l'identité.
+
+Le rapprochement est établi ici par **même ID et même mode**, puis vérification
+de la configuration. Deux IDs différents ayant une URL identique ne seraient
+pas fusionnés sans preuve supplémentaire. La documentation v2 prévoit
+explicitement le format Snapshot et l'inclusion de l'URL ; le recouvrement de
+**cet ID réel** est une observation directe des réponses filtrées.
+[Liste des destinations v2](https://docs.stripe.com/api/v2/core/event-destinations/list),
+[objet destination](https://docs.stripe.com/api/v2/core/event-destinations/object).
+
+Preuve filtrée :
+`/tmp/svl-ticket22e2b9/destinations-readonly-diagnostic.json`, **mode 0600**.
+Aucune réponse brute ni signature secrète conservée. L'analyse locale de cette
+preuve confirme un seul ID distinct et aucune destination supplémentaire.
+
+### Cause précise de l'arrêt précédent
+
+La garde du script préparé impose :
+
+```text
+une destination v1 activée ET aucune destination v2 activée
+```
+
+Le premier terme est satisfait. **Le second échoue parce que B8 figure aussi
+dans l'inventaire v2**, avec le même ID. La garde assimile sa représentation
+v2 à une destination supplémentaire ; elle ne détecte pas ici un second
+destinataire, une destination Thin ou un abonnement plus large. L'arrêt était
+conforme à la garde écrite, mais cette exigence de vacuité v2 n'est pas
+nécessaire pour le test ponctuel considéré.
+
+### Effets possibles du scénario et risque métier identifié
+
+Analyse de la création d'une Session de **26,40 EUR**, carte seule, puis de son
+expiration, **sans ouvrir l'URL, fournir de carte ou confirmer un paiement** :
+
+| Événement / effet possible | Abonné par la destination active observée ? | Conséquence attendue |
+| --- | --- | --- |
+| `product.created`, `price.created` issus des créations inline | **Non** | Pas de livraison à B8 pour ces types |
+| `checkout.session.expired` lors de l'expiration | **Non** | Pas de livraison à B8 pour ce type |
+| Autres événements techniques éventuels de création d'objet | **Non**, hors les deux types de paiement explicitement abonnés | Aucun abonnement global `*` ou autre type observé |
+| `checkout.session.completed` | **Oui** | Non attendu sans complétion ; aucune complétion n'est prévue et le montant n'est pas nul |
+| `checkout.session.async_payment_succeeded` | **Oui** | Non attendu sans paiement différé réussi ; ni paiement ni moyen différé prévu |
+
+Le catalogue officiel rattache `checkout.session.expired` à l'expiration,
+`checkout.session.completed` à la complétion et le succès asynchrone au succès
+effectif d'un paiement différé. Cette analyse porte sur les événements
+susceptibles du scénario, **pas sur des événements nouvellement émis ou des
+livraisons observées**, car aucune Session n'est créée pendant ce diagnostic.
+[Types d'événements Stripe](https://docs.stripe.com/api/events/types),
+[expiration de Session](https://docs.stripe.com/api/checkout/sessions/expire).
+
+La lecture du code existant `ProcessStripeWebhook` confirme que son traitement
+métier ne sélectionne que ces deux événements de paiement et attend `paid`
+avant recherche de commande. Cette protection applicative reste complémentaire
+au filtrage Stripe ; elle ne justifie pas d'élargir les abonnements ou de
+fabriquer des événements.
+
+**Aucun risque métier supplémentaire identifié par les destinations observées
+pour ce scénario strictement non payé.** Les objets Stripe de test persisteront
+comme prévu ; leur création nécessite toujours l'autorisation propre au test.
+Les anciennes tentatives automatiques B8 ou d'autres activités simultanées
+restent distinctes : elles ne sont ni auditées ni relancées ici. Les protections
+Basic et commerciale ne sont pas resondées pendant ce diagnostic sans accès
+Heroku ; leurs précontrôles prévus restent requis avant une éventuelle reprise.
+
+### Correction minimale proposée — non appliquée
+
+Recommandation : **assouplir uniquement le précontrôle du script éphémère** :
+
+1. Chercher B8 dans l'inventaire v1 par **ID exact**, plutôt que prendre le
+   premier élément ou exiger une cardinalité égale à un. Conserver intégralement
+   ses contrôles de mode test, activation, URL, version API et deux événements.
+2. Inclure l'URL dans la lecture v2, comme dans le diagnostic, puis rapprocher
+   les entrées activées par **`(id, livemode)`**. Une entrée v2 Snapshot de même
+   ID/mode et configuration concordante est une représentation déjà comptée ;
+   elle ne doit pas faire échouer le prévol. Une discordance reste bloquante.
+3. Présenter séparément toute destination réellement distincte et examiner ses
+   abonnements par rapport aux effets de création/expiration. Ne pas refuser
+   sa seule existence ou le nombre d'entrées. Un abonnement susceptible de
+   recevoir ces événements, notamment `*`, avec traitement métier non qualifié
+   impose un réexamen avant émission ; une destination sans intersection
+   identifiée avec les effets prévus ne justifie pas une exigence d'unicité.
+
+**Dans l'état effectivement relevé, la liste des destinations supplémentaires
+est vide.** La correction concrète nécessaire consiste donc à accepter la
+représentation v2 concordante de B8 et à abandonner le test `v2 vide`, avec
+recherche de B8 par ID. Pas de modification de Rails, des destinations, des
+secrets ou des permissions ; aucun registre permanent, nouveau service ou
+mécanisme de coexistence test/live. Le traitement d'hypothétiques destinations
+supplémentaires pourra rester une revue ponctuelle de leurs abonnements, sans
+concevoir un moteur général de risques.
+
+Les seuls tests locaux à adapter après autorisation devront vérifier : B8
+identique présente dans les deux inventaires acceptée sans double comptage,
+B8 absente ou discordante refusée, entrée distincte clairement identifiée et
+abonnement potentiellement pertinent soumis à revue, contexte live et
+pagination incomplète toujours refusés. La suite simulée des cinq appels doit
+rester inchangée.
+
+### État final et validation à demander
+
+**Script de qualification non modifié**, SHA-256 toujours
+`4a07784e299166fc7246d9e4190296654cba7567b50e23fbc2cf9e6c80085b55`.
+Le marqueur de l'unique invocation précédente et ses preuves sont conservés ;
+aucun nouveau lancement ni marqueur de scénario créé. Les permissions de la
+clé candidate restent non qualifiées.
+
+Seul B9 est complété. Aucun appel créant ou modifiant un objet, aucune Session
+créée/expirée, destination désactivée/modifiée, permission changée, action
+Heroku/live, paiement, trigger, resend, déploiement, commit ou push. Les tests
+ne sont pas relancés pour ce diagnostic sans changement de code.
+
+**S'arrêter pour validation du diagnostic et du seul assouplissement proposé.**
+Une éventuelle modification du script et ses tests locaux nécessitent cet
+accord ; une nouvelle exécution réelle restera à autoriser séparément après
+présentation du script corrigé et de son intégrité.
+
+## 15. Correction locale autorisée du précontrôle des destinations
+
+### Périmètre et diff synthétique
+
+Le propriétaire autorise uniquement la correction du script éphémère B9 et ses
+tests locaux, conformément au §14. Aucun nouvel appel Stripe, accès Heroku,
+changement applicatif, déploiement ou commit n'est autorisé ou effectué.
+
+Fichiers hors dépôt modifiés :
+
+| Fichier | Diff et contenu de la modification |
+| --- | --- |
+| `/tmp/svl-ticket22e2b9/qualify_restricted_key.rb` | **29 insertions, 5 suppressions**, exclusivement dans `b9_preflight!` ; identification de B8, comparaison des représentations et contrôle des abonnements supplémentaires |
+| `/tmp/svl-ticket22e2b9/qualify_restricted_key_test.rb` | **131 insertions, 25 suppressions** ; fixtures v1/v2 concordantes, réutilisation du faux transport de prévol et cas complémentaires |
+
+Modifications précises du précontrôle :
+
+1. Lecture v2 avec `include[0]=webhook_endpoint.url`, pour comparer l'URL sans
+   demander de secret de signature.
+2. Recherche de B8 par son ID exact `we_1UXl8oFUfQMMoBoKgdju35Jz` parmi les
+   destinations v1 activées, sans dépendre de l'ordre ni d'une cardinalité.
+   Compte opérateur, mode test, état actif, URL, version API v1 et deux
+   événements attendus restent contrôlés.
+3. Normalisation ponctuelle des champs communs v1/v2 : ID, mode, état, type,
+   format, URL et abonnements. Toutes les représentations de B8 doivent être
+   activées, en test, webhook Snapshot, avec URL et événements conformes.
+4. Regroupement des destinations activées par **`(id, livemode)`**. Les
+   représentations d'une même identité doivent concorder ; une discordance
+   arrête le prévol avec `destination_representations_disagree`. L'ID concerné
+   est présenté dans un résultat filtré. Une URL identique seule ne fusionne
+   jamais deux IDs distincts.
+5. Pour chaque destination réellement supplémentaire, examen explicite des
+   abonnements et présentation de son ID, mode, événements et résultat filtré.
+   La compatibilité est considérée établie uniquement pour une liste non vide
+   composée des événements de complétion/succès déjà analysés comme non produits
+   par ce scénario sans paiement. Aucun nouvel événement n'est autorisé par
+   supposition : événement technique, `*`, liste absente/vide ou autre abonnement
+   non qualifié arrête avec **`additional_destination_review_required`**.
+6. Le résultat final du prévol indique le nombre de destinations **distinctes**,
+   sans exiger qu'il soit égal à un. Une destination supplémentaire compatible
+   n'est ni ignorée silencieusement ni bloquée par sa seule existence.
+
+Ce contrôle conservateur des abonnements est propre au scénario ponctuel de
+Session non payée à 26,40 EUR. Il ne constitue ni une qualification générale
+des traitements des destinataires ni une autorisation pour un autre scénario.
+Une destination arrêtée comme « compatibilité non établie » pourra être
+réexaminée sous accord, sans être automatiquement supprimée ou désactivée.
+
+Comparaison textuelle automatisée : **le préambule avant `b9_preflight!` et
+tout le code depuis `b9_client` jusqu'à la fin sont strictement identiques** à
+la version précédente. Sont donc conservés : contrôle Git de `.env`, source
+de clé dédiée, construction/rollback local, précontrôles de compte et de
+pagination, lectures des deux gardes Heroku, absence de retry, cinq appels,
+idempotence, filtrage, validation des réponses, arrêt au premier problème et
+marqueur interdisant un second scénario.
+
+### Tests simulés exécutés
+
+Commande exécutée uniquement en mode local :
+
+```sh
+bundle exec ruby /tmp/svl-ticket22e2b9/qualify_restricted_key_test.rb
+```
+
+**16 tests, 226 assertions, 0 échec, 0 erreur, 0 skip**, code de sortie 0.
+Le test utilise uniquement `svlrails_test` et le builder existant dans des
+transactions annulées. `.env` n'est pas chargé ; HTTP est interdit pendant
+boot/construction/scénario et les sous-commandes Stripe/Heroku sont simulées
+pour le prévol. L'accès aux sockets PostgreSQL locales a nécessité la
+permission habituelle hors sandbox ; aucun accès réseau fournisseur réel.
+
+Cas particulièrement vérifiés :
+
+- B8 présente simultanément dans les inventaires v1/v2 : acceptée, comptée
+  **une seule fois** ; les lectures simulées des gardes Heroku sont atteintes.
+- B8 placée après une destination supplémentaire compatible : trouvée par ID ;
+  deux IDs, chacun présent dans les deux inventaires, comptés comme **deux**
+  destinations et non quatre. L'entrée supplémentaire est signalée compatible.
+- Deux IDs différents à la même URL : non fusionnés.
+- Destination supplémentaire abonnée à `product.created`, `price.created`,
+  `checkout.session.expired`, `*`, `invoice.created`, ou sans liste exploitable :
+  arrêt avant les lectures Heroku suivantes, aucun scénario lancé.
+- B8 absente, désactivée, live, mauvaise version API v1, URL ou événements
+  discordants ; représentation v2 désactivée, live, autre type, Thin, autre URL
+  ou autres événements : refus.
+- Représentations discordantes d'une destination supplémentaire : refus avec
+  conservation de l'ID technique concerné dans le résultat filtré.
+- Mauvais contexte de compte/mode et pagination incomplète : toujours refusés.
+- Scénario simulé des cinq appels, répétition strictement identique, expiration
+  finale, arrêt à chaque étape en erreur, filtrage et marqueur anti-relance :
+  tests existants conservés et réussis.
+
+Syntaxe Ruby conforme sur les deux fichiers éphémères ; contrôles d'espacement
+des deux diffs et `git diff --check` conformes. La suite Rails de 93 tests n'est
+pas relancée : aucun fichier Rails n'est modifié. Preuve des tests locaux :
+`/tmp/svl-ticket22e2b9/script-destination-fix-tests.log`.
+
+### Intégrité et état de remise
+
+Nouvelle empreinte SHA-256 du script corrigé :
+**`2926f709216e4d10c1b6d4cbf58c10257a06ef437e8dc3d354a59eb7b208a926`**.
+Les empreintes précédentes restent celles des étapes historiques et de la
+première invocation, et ne sont pas remplacées dans leurs preuves.
+
+Copies avant correction conservées hors dépôt :
+`qualify_restricted_key.before-destination-fix.rb` et
+`qualify_restricted_key_test.before-destination-fix.rb`, dans le même répertoire
+`/tmp/svl-ticket22e2b9/`. Les preuves `restricted-qualification-launch.json`,
+`restricted-qualification-result.json` et l'inventaire filtré du §14 sont
+préservés. Le marqueur `restricted-qualification-state.json` reste **absent**.
+
+Seul B9 est complété dans le dépôt ; **aucun fichier applicatif Rails modifié**.
+Aucune lecture réelle Stripe ou Heroku, création/expiration de Session,
+modification de destination, permission ou configuration distante, paiement,
+déploiement, commit ou push. La variable dédiée et le `.env` réel ne sont pas
+consultés pendant ces tests. Les permissions de la clé candidate restent
+**non qualifiées**.
+
+**Arrêt après diff synthétique, vérifications locales et rapport.** Une
+nouvelle exécution réelle exige une nouvelle autorisation portant sur ce
+script corrigé et son empreinte ; la présente validation locale ne l'autorise
+pas.
