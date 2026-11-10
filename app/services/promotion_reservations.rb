@@ -27,10 +27,10 @@ class PromotionReservations
         !order.stripe_checkout_creation_pending? && order.stripe_checkout_creation_started_at.nil?
 
       now = Time.current
-      validate_conditions!(order, promotion, now)
+      code_discount = validate_conditions!(order, promotion, now)
       validate_capacity!(promotion, normalized_email(order))
       PromotionReservation.create!(order: order, promotion_code: promotion,
-        customer_email: normalized_email(order), discount_cents: order.discount_cents,
+        customer_email: normalized_email(order), discount_cents: code_discount,
         promotion_snapshot: order.promotion_snapshot, held_at: now, check_after: check_after)
     end
   end
@@ -115,14 +115,19 @@ class PromotionReservations
     reject!(:inactive_code) unless promotion.active?
     reject!(:not_started) if promotion.starts_at && now < promotion.starts_at
     reject!(:expired) if promotion.ends_at && now >= promotion.ends_at
+    quantity_discount = order.promotion_snapshot.is_a?(Hash) ? order.promotion_snapshot.fetch("quantity_discount_cents", 0) : 0
+    reject!(:amount_mismatch) unless quantity_discount.is_a?(Integer) && quantity_discount.between?(0, order.subtotal_cents)
+    code_basis = order.subtotal_cents - quantity_discount
     minimum = promotion.minimum_subtotal_cents
-    reject!(:insufficient_subtotal) if minimum && order.subtotal_cents < minimum
+    reject!(:insufficient_subtotal) if minimum && code_basis < minimum
     reject!(:customer_required) unless normalized_email(order).match?(URI::MailTo::EMAIL_REGEXP)
     expected = promotion.commercial_snapshot.merge("customer_email" => promotion.once_per_customer? ? normalized_email(order) : nil)
+    expected["quantity_discount_cents"] = quantity_discount if quantity_discount.positive?
     reject!(:conditions_changed) unless order.promotion_snapshot == expected
-    discount = CommercialMoney.discount_cents(subtotal_cents: order.subtotal_cents,
+    discount = CommercialMoney.discount_cents(subtotal_cents: code_basis,
       discount_percent: promotion.discount_percent, fixed_amount_cents: promotion.fixed_amount_cents)
-    reject!(:amount_mismatch) unless discount == order.discount_cents
+    reject!(:amount_mismatch) unless quantity_discount + discount == order.discount_cents
+    discount
   end
 
   def validate_capacity!(promotion, email)

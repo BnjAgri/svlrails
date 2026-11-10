@@ -93,6 +93,21 @@ class OrderPaymentsTest < ActionDispatch::IntegrationTest
     assert_nil @order.order_items.sole.reload.product_name
   end
 
+  test "guest and administrator see the net persisted ten sachet line" do
+    @order.order_items.delete_all
+    @order.update!(subtotal_cents: 17500, discount_cents: 2500, total_cents: 15000)
+    @order.order_items.create!(product: @product, product_sku: "SVL-PAIL-S100", quantity: 10,
+      unit_price_cents: 1750, discount_cents: 2500, tax_rate_bps: 550, total_excl_tax_cents: 14218, tax_cents: 782)
+    restore_guest_cookie
+    get order_path(@order)
+    assert_response :success
+    assert_select "tbody tr td:last-child", text: "150.00"
+    sign_in users(:admin)
+    get admin_order_path(@order)
+    assert_response :success
+    assert_select "tbody tr td:last-child", text: "150.00"
+  end
+
   private
 
   # Reproduce an encrypted cookie issued before the historical checkout retired.

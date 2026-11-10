@@ -43,6 +43,15 @@ CARTON_M:
     observed_weight_grams: 1350
     contents: {SVL-PAIL-P250: 3}
     unit_shipping_weights_grams: {SVL-PAIL-P250: 300}
+  # B10-B: owner confirmed ten paillettes sachets fit in the closed carton.
+  # Owner's ~1200 g is an estimate, not an observed weighing. Conditioned
+  # products plus tare remain 10 * 110 + 145 = 1245 g (proposal: 1250 g).
+  capacity_checks:
+    - contents: {SVL-PAIL-S100: 10}
+      unit_shipping_weights_grams: {SVL-PAIL-S100: 110}
+      fits: true
+      validation_state: validated
+      validation_reference: OWNER-B10B-TEN-PAILLETTES-CARTON-M
   family_capacity:
     kind: pot
     maximum_units: 3

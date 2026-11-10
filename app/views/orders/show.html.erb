@@ -4,10 +4,10 @@
   <p>Payment confirmation is pending. Returning from Stripe does not confirm payment.</p>
 <% end %>
 <table class="table">
-  <thead><tr><th>Product</th><th>Quantity</th><th>Unit price (EUR)</th><th>Line total (EUR)</th></tr></thead>
+  <thead><tr><th>Product</th><th>Quantity</th><th>Unit price (EUR)</th><th>Line total after discount (EUR)</th></tr></thead>
   <tbody>
     <% @items.each do |item| %>
-      <tr><td><%= item.display_product_name %></td><td><%= item.quantity %></td><td><%= cart_price(item.unit_price_cents) %></td><td><%= cart_price(item.unit_price_cents * item.quantity) %></td></tr>
+      <tr><td><%= item.display_product_name %></td><td><%= item.quantity %></td><td><%= cart_price(item.unit_price_cents) %></td><td><%= cart_price(item.unit_price_cents * item.quantity - item.discount_cents.to_i) %></td></tr>
     <% end %>
   </tbody>
 </table>

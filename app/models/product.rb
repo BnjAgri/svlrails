@@ -1,6 +1,10 @@
 require "uri"
 
 class Product < ApplicationRecord
+  PAILLETTES_LOT_SKU = "SVL-PAIL-S100"
+  PAILLETTES_LOT_QUANTITY = 10
+  PAILLETTES_LOT_PRICE_CENTS = 15_000
+
   has_many :order_items, dependent: :restrict_with_error
   has_many :pricing_rules, dependent: :destroy
 
@@ -25,6 +29,19 @@ class Product < ApplicationRecord
 
   def purchasable?
     active? && !temporarily_unavailable?
+  end
+
+  # B10-B: complete lots of this SKU only; quantities of other SKUs never count.
+  # Pure arithmetic shared by the indicative cart and the trusted quote engine.
+  def self.quantity_discount_cents(sku:, quantity:, unit_price_cents:)
+    return 0 unless sku == PAILLETTES_LOT_SKU
+
+    lots = quantity / PAILLETTES_LOT_QUANTITY
+    lots * [ unit_price_cents * PAILLETTES_LOT_QUANTITY - PAILLETTES_LOT_PRICE_CENTS, 0 ].max
+  end
+
+  def quantity_discount_cents(quantity)
+    self.class.quantity_discount_cents(sku: sku, quantity: quantity, unit_price_cents: price_cents)
   end
 
   private

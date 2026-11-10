@@ -14,7 +14,7 @@ class CalculateCommercialCheckoutTest < ActiveSupport::TestCase
     assert_equal [ 1750, 0, 390, 2140 ], result.data.fetch("totals").values_at("subtotal_cents", "discount_cents", "shipping_cents", "total_cents")
     assert_equal [ 1659, 91 ], result.data.fetch("lines").first.values_at("total_excl_tax_cents", "tax_cents")
     assert_nil result.data.fetch("promotion")
-    assert_equal "21K-v1", result.data.fetch("algorithm_version")
+    assert_equal "B10B-v1", result.data.fetch("algorithm_version")
     assert_equal "22E1-v1-draft", result.data.dig("policy", "version")
     assert_invariants result
   end
@@ -26,6 +26,59 @@ class CalculateCommercialCheckoutTest < ActiveSupport::TestCase
     assert_equal 1, result.data.fetch("lines").size
     assert_equal "SVL-PAIL-P250", result.data.fetch("lines").first.fetch("sku")
     assert_invariants result
+  end
+
+  test "complete paillettes lots cost 150 euros with remaining sachets at the unit price" do
+    { 4 => 7000, 9 => 15750, 10 => 15000, 11 => 16750, 19 => 30750, 20 => 30000, 21 => 31750 }.each do |quantity, expected|
+      quote = calculate(lines: [ line(quantity: quantity) ])
+      assert_equal expected, quote.data.dig("totals", "products_after_discount_cents")
+      assert_equal quantity * 1750 - expected, quote.data.dig("totals", "quantity_discount_cents")
+      assert_nil quote.data.fetch("promotion")
+      assert_invariants quote
+    end
+    quote = calculate(lines: [ line(quantity: 10) ])
+    assert_equal [ 17500, 2500, 0, 15000 ], quote.data.fetch("totals").values_at("subtotal_cents", "discount_cents", "shipping_cents", "total_cents")
+    assert_equal [ 14218, 782 ], quote.data.fetch("lines").sole.values_at("total_excl_tax_cents", "tax_cents")
+    assert_equal 15890, calculate(lines: [ line(quantity: 10) ], delivery: @delivery.merge(mode: "home", relay_reference: nil)).data.dig("totals", "total_cents")
+  end
+
+  test "other SKUs and mixed assortments cannot qualify for the paillettes lot" do
+    other = line(product_id: 2, sku: "SVL-COMP-100", unit_price_cents: 2250, quantity: 10)
+    quote = calculate(lines: [ other ])
+    assert_equal 0, quote.data.dig("totals", "quantity_discount_cents")
+    quote = calculate(lines: [ line(quantity: 5), other.merge(quantity: 5) ])
+    assert_equal 20000, quote.data.dig("totals", "total_cents")
+    assert_equal 0, quote.data.dig("totals", "quantity_discount_cents")
+    quote = calculate(lines: [ line(quantity: 10), other.merge(quantity: 1) ])
+    assert_equal [ 2500, 0 ], quote.data.fetch("lines").map { |item| item.fetch("discount_cents") }
+    assert_equal 17250, quote.data.dig("totals", "total_cents")
+    assert_invariants quote
+  end
+
+  test "codes apply after lot pricing and are allocated against reduced line amounts" do
+    lines = [ line(quantity: 10), line(product_id: 2, sku: "SVL-COMP-100", unit_price_cents: 2250) ]
+    quote = calculate(lines: lines, promotion: promotion(percent: "10"))
+    assert_equal [ 2500, 1725, 4225, 15525 ], quote.data.fetch("totals").values_at(
+      "quantity_discount_cents", "promotion_discount_cents", "discount_cents", "total_cents")
+    assert_equal [ 4000, 225 ], quote.data.fetch("lines").map { |item| item.fetch("discount_cents") }
+    assert_equal 2500, quote.data.dig("promotion", "quantity_discount_cents")
+    assert_invariants quote
+    [ promotion(fixed: 500), promotion(fixed: 50000), promotion(percent: "100") ].each do |promo|
+      assert_invariants calculate(lines: lines, promotion: promo)
+    end
+    assert_error(:insufficient_subtotal) do
+      calculate(lines: [ line(quantity: 10) ], promotion: promotion(fixed: 1, minimum_subtotal_cents: 16000))
+    end
+    quote = calculate(lines: [ line(quantity: 10) ], promotion: promotion(fixed: 1, minimum_subtotal_cents: 15000))
+    assert_equal 14999, quote.data.dig("totals", "total_cents")
+  end
+
+  test "Corsica tax is extracted from the reduced lot price" do
+    lines = [ line(quantity: 10) ]
+    quote = calculate(lines: lines, fiscal: @policy.fiscal_for(country_code: "FR", department_code: "2A"),
+      delivery: @delivery.merge(department_code: "2A"))
+    assert_equal [ 15000, 14691, 309 ], quote.data.fetch("lines").sole.values_at("net_cents", "total_excl_tax_cents", "tax_cents")
+    assert_invariants quote
   end
 
   test "fixed discounts and percentages are applied only to products" do

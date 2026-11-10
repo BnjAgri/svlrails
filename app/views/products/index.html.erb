@@ -28,6 +28,9 @@
       <div class="svl-catalogue-grid">
         <%= render partial: "products/card", collection: @products, as: :product %>
       </div>
+      <% if @lot_product %>
+        <%= render "products/paillettes_lot", product: @lot_product %>
+      <% end %>
       <% if @duo_product %>
         <%= render "products/duo", product: @duo_product %>
       <% end %>

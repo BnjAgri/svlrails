@@ -29,7 +29,10 @@ class ValidatePromotionCode
     unless products.size == @items.size
       return failure(:unavailable_products, "Un produit est indisponible. Veuillez modifier le panier.")
     end
-    @subtotal = @items.sum { |id, quantity| products.fetch(id.to_s).price_cents * quantity }
+    @subtotal = @items.sum do |id, quantity|
+      product = products.fetch(id.to_s)
+      product.price_cents * quantity - product.quantity_discount_cents(quantity)
+    end
     unless @subtotal.between?(0, 2_147_483_647)
       return failure(:invalid_cart, "Le montant du panier dépasse les limites autorisées.")
     end

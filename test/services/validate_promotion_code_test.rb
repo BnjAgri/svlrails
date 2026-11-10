@@ -36,6 +36,16 @@ class ValidatePromotionCodeTest < ActiveSupport::TestCase
     assert_equal [ 0, 0 ], [ result.discount_cents, result.discounted_subtotal_cents ]
   end
 
+  test "paillettes lot pricing precedes the code and its minimum" do
+    @product.update!(sku: "SVL-PAIL-S100")
+    @items = { @product.id.to_s => 10 }
+    result = validate
+    assert result.success?
+    assert_equal [ 15000, 1500, 13500 ], [ result.subtotal_cents, result.discount_cents, result.discounted_subtotal_cents ]
+    @promotion.update!(minimum_subtotal_cents: 16000)
+    assert_equal :insufficient_subtotal, validate.error_code
+  end
+
   test "percentage half cents round half up once on the subtotal using exact decimals" do
     @product.update!(price_cents: 1)
     @promotion.update!(discount_percent: "50")

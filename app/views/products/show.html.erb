@@ -41,6 +41,9 @@
         <%= render "products/purchase", product: @product, quantity_selector: true, preview: @preview %>
       </div>
     </article>
+    <% if @product.sku == Product::PAILLETTES_LOT_SKU %>
+      <%= render "products/paillettes_lot", product: @product, preview: @preview %>
+    <% end %>
     <div class="svl-product-details">
       <section aria-labelledby="description-heading">
         <h2 id="description-heading">À propos de ce produit</h2>

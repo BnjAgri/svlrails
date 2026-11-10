@@ -28,10 +28,10 @@
 <h2>Order items</h2>
 <div class="table-responsive">
   <table class="table">
-    <thead><tr><th scope="col">Product</th><th scope="col">Quantity</th><th scope="col">Unit price (EUR)</th><th scope="col">Line total (EUR)</th></tr></thead>
+    <thead><tr><th scope="col">Product</th><th scope="col">Quantity</th><th scope="col">Unit price (EUR)</th><th scope="col">Line total after discount (EUR)</th></tr></thead>
     <tbody>
       <% @items.each do |item| %>
-        <tr><td><%= item.display_product_name %></td><td><%= item.quantity %></td><td><%= cart_price(item.unit_price_cents) %></td><td><%= cart_price(item.unit_price_cents * item.quantity) %></td></tr>
+        <tr><td><%= item.display_product_name %></td><td><%= item.quantity %></td><td><%= cart_price(item.unit_price_cents) %></td><td><%= cart_price(item.unit_price_cents * item.quantity - item.discount_cents.to_i) %></td></tr>
       <% end %>
     </tbody>
   </table>

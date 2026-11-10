@@ -5,7 +5,11 @@ class SessionCart
     end
 
     def line_total_cents
-      product.price_cents * quantity if product
+      product.price_cents * quantity - quantity_discount_cents if product
+    end
+
+    def quantity_discount_cents
+      product ? product.quantity_discount_cents(quantity) : 0
     end
   end
 

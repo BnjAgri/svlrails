@@ -15,7 +15,7 @@ Articles commandés :
 <% end %>
 Sous-total des articles TTC : <%= order_mail_amount(@order.subtotal_cents) %>
 <% if @order.discount_cents.positive? %>
-Remise totale<%= " (#{@order.promotion_snapshot['code']})" if @order.promotion_snapshot&.fetch("code", nil).present? %> : −<%= order_mail_amount(@order.discount_cents) %>
+Remise totale<% if @order.promotion_snapshot&.fetch("code", nil).present? %> (<%= "lots et code " if @order.promotion_snapshot.fetch("quantity_discount_cents", 0).positive? %><%= @order.promotion_snapshot['code'] %>)<% end %> : −<%= order_mail_amount(@order.discount_cents) %>
 <% end %>
 Frais de livraison TTC : <%= @order.shipping_cents.zero? ? "Offerts (0,00 €)" : order_mail_amount(@order.shipping_cents) %>
 <%= @payment_confirmation ? "Total TTC encaissé" : "Total de la commande TTC" %> : <%= order_mail_amount(@order.total_cents) %>

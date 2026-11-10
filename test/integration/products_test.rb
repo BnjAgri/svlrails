@@ -146,4 +146,41 @@ class ProductsTest < ActionDispatch::IntegrationTest
     get shop_path
     assert_select "#duo-de-la-ferme", count: 0
   end
+
+  test "paillettes lot is distinct and applies server pricing through quantity edits" do
+    get shop_path
+    assert_select "#lot-dix-sachets" do
+      assert_select ".svl-catalogue-price", text: "150,00 € TTC les dix sachets"
+      assert_select "p", text: /150,00 € le kilo.*25,00 €/
+      assert_select "form[action=?] input[name=quantity][value='10']", cart_items_path
+    end
+    assert_select "#duo-de-la-ferme .svl-catalogue-price", text: "79,00 € TTC les deux pots"
+    assert_no_difference [ "Product.count", "PricingRule.count" ] do
+      post cart_items_path, params: { product_id: @product.id, quantity: 10, price_cents: 1, discount_cents: 999999 }
+    end
+    follow_redirect!
+    assert_select "#cart-subtotal", "150,00 €"
+    assert_select ".line-total", "150,00 €"
+    assert_select "#cart-product-#{@product.id}", text: /Tarif par lots de 10 appliqué.*25,00 €/
+    { 4 => "70,00 €", 9 => "157,50 €", 11 => "167,50 €", 20 => "300,00 €" }.each do |quantity, total|
+      patch cart_item_path(@product), params: { quantity: quantity }
+      follow_redirect!
+      assert_select "#cart-subtotal", total
+    end
+    assert_select "#checkout-closed", text: /fermé/
+  end
+
+  test "paillettes lot respects inactive unavailable and preview states" do
+    @product.update!(temporarily_unavailable: true)
+    get shop_path
+    assert_select "#lot-dix-sachets button[disabled]"
+    assert_select "#lot-dix-sachets form", count: 0
+    sign_in users(:admin)
+    get preview_admin_product_path(@product)
+    assert_select "#lot-dix-sachets button[disabled]", text: "Achat désactivé en prévisualisation"
+    assert_select "#lot-dix-sachets form", count: 0
+    @product.update!(active: false)
+    get shop_path
+    assert_select "#lot-dix-sachets", count: 0
+  end
 end

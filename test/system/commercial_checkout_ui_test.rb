@@ -115,6 +115,38 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
     assert_text "Votre panier est vide"
   end
 
+  test "ten sachet offer stays usable on mobile and carries its price through the quote" do
+    @product.update!(name: "Paillettes 100 g", sku: "SVL-PAIL-S100", price_cents: 1750,
+      net_weight_grams: 100, shipping_weight_grams: 110, packaging_type: "Sachet souple")
+    @fixture = CommercialCheckoutUi::Fixture.new(@product, quantity: 10)
+    PromotionCode.create!(code: "SYSTEMUI", discount_percent: "10", active: true)
+    page.current_window.resize_to(390, 1000)
+    visit shop_url
+    within "#lot-dix-sachets" do
+      assert_text "150,00 € TTC les dix sachets"
+      assert_text "25,00 €"
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "Lot offer overflows on mobile"
+      page.save_screenshot("/tmp/svl-b10b-lot-390.png")
+      click_button "Ajouter les 10 sachets au panier"
+    end
+    assert_selector "#cart-subtotal", text: "150,00 €"
+    assert_button "Commander", disabled: true
+    CommercialCheckoutUi.render_with(@fixture) do
+      visit commercial_checkout_url
+      fill_guest
+      click_button "Vérifier les possibilités de livraison"
+      click_button "Choisir Relais fictif de test"
+      assert_selector "#checkout-total", text: "150,00 €"
+      assert_selector "#checkout-summary", text: "Remise lots de dix"
+      fill_in "Code promotionnel", with: "SYSTEMUI"
+      click_button "Appliquer"
+      assert_selector "#checkout-total", text: "135,00 €"
+      assert_selector ".svl-checkout-discount", text: "15,00 €"
+      assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "Lot quote overflows on mobile"
+      page.save_screenshot("/tmp/svl-b10b-quote-390.png")
+    end
+  end
+
   test "without JavaScript server revalidates changed addresses and keeps entered fields" do
     add_cart
     initial_orders = Order.count

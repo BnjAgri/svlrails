@@ -4,7 +4,7 @@ require "uri"
 # Simulation only. Every price, destination, fiscal rule and promotion state must
 # be supplied by a trusted server caller. No database, clock, jobs or network.
 class CalculateCommercialCheckout
-  VERSION = "21K-v1"
+  VERSION = "B10B-v1"
 
   class Invalid < StandardError
     attr_reader :code
@@ -31,10 +31,19 @@ class CalculateCommercialCheckout
     lines = validated_lines
     fiscal = validated_fiscal(lines)
     subtotal = CommercialMoney.cents!(lines.sum { |line| line.fetch("gross_cents") })
-    promotion = validated_promotion(subtotal)
-    discount = promotion ? CommercialMoney.discount_cents(subtotal_cents: subtotal,
+    lines.each do |line|
+      line["quantity_discount_cents"] = Product.quantity_discount_cents(
+        sku: line.fetch("sku"), quantity: line.fetch("quantity"), unit_price_cents: line.fetch("unit_price_cents"))
+    end
+    quantity_discount = lines.sum { |line| line.fetch("quantity_discount_cents") }
+    products_before_code = subtotal - quantity_discount
+    promotion = validated_promotion(products_before_code)
+    promotion_discount = promotion ? CommercialMoney.discount_cents(subtotal_cents: products_before_code,
       discount_percent: promotion.fetch("discount_percent"), fixed_amount_cents: promotion.fetch("fixed_amount_cents")) : 0
-    allocate_discount!(lines, subtotal, discount)
+    # Freeze the code's calculation basis for reservation, without rereading prices.
+    promotion["quantity_discount_cents"] = quantity_discount if promotion && quantity_discount.positive?
+    discount = quantity_discount + promotion_discount
+    allocate_discount!(lines, products_before_code, promotion_discount)
     lines.each { |line| apply_tax!(line, line.fetch("net_cents"), fiscal.fetch("products").fetch(line.fetch("sku"))) }
     delivery = calculated_delivery(subtotal - discount, fiscal.fetch("shipping"))
     total = CommercialMoney.cents!(subtotal - discount + delivery.fetch("net_cents"))
@@ -44,6 +53,7 @@ class CalculateCommercialCheckout
       "policy" => @policy.configuration, "fiscal" => fiscal, "promotion" => promotion,
       "lines" => lines, "delivery" => delivery, "tax_breakdown" => breakdown,
       "totals" => { "subtotal_cents" => subtotal, "discount_cents" => discount,
+        "quantity_discount_cents" => quantity_discount, "promotion_discount_cents" => promotion_discount,
         "products_after_discount_cents" => subtotal - discount, "shipping_cents" => delivery.fetch("net_cents"),
         "total_cents" => total, "total_excl_tax_cents" => breakdown.sum { |group| group.fetch("total_excl_tax_cents") },
         "tax_cents" => breakdown.sum { |group| group.fetch("tax_cents") } },
@@ -192,11 +202,12 @@ class CalculateCommercialCheckout
 
   def allocate_discount!(lines, subtotal, discount)
     shares = lines.map do |line|
-      floor, remainder = subtotal.zero? ? [ 0, 0 ] : (discount * line.fetch("gross_cents")).divmod(subtotal)
-      line["discount_cents"] = floor
+      quantity_discount = line.fetch("quantity_discount_cents")
+      floor, remainder = subtotal.zero? ? [ 0, 0 ] : (discount * (line.fetch("gross_cents") - quantity_discount)).divmod(subtotal)
+      line["discount_cents"] = quantity_discount + floor
       [ line, remainder ]
     end
-    remaining = discount - lines.sum { |line| line.fetch("discount_cents") }
+    remaining = discount - lines.sum { |line| line.fetch("discount_cents") - line.fetch("quantity_discount_cents") }
     shares.sort_by { |line, remainder| [ -remainder, line.fetch("product_id") ] }.first(remaining).each do |line, _remainder|
       line["discount_cents"] += 1
     end

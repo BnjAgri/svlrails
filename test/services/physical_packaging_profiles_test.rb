@@ -57,6 +57,26 @@ class PhysicalPackagingProfilesTest < ActiveSupport::TestCase
     end
   end
 
+  test "ten paillettes sachets fit carton M by owner confirmation with an estimated weight" do
+    result = select_lines([ line("SVL-PAIL-S100", 10) ])
+    assert_equal "CARTON_M", result.fetch("packaging_id")
+    assert_equal 1245, result.fetch("parcel_weight_grams")
+    assert_equal "physically_ready", result.fetch("code")
+    assert result.fetch("physical_capacity_validated")
+    assert_not result.fetch("manual_preparation_required")
+    assert_nil result.fetch("observed_reference_weight_grams")
+    draft = Delivery::SendcloudParcelPreparation.new.call(selection: result)
+    assert_equal 1250, draft.fetch("weight_grams")
+    assert_equal "1250", draft.dig("parcel", "weight", "value")
+    assert_equal %w[28 13 15], draft.dig("parcel", "dimensions").values_at("length", "width", "height")
+    assert_not draft.fetch("shipping_authorized")
+    [ 11, 20 ].each do |quantity|
+      result = select_lines([ line("SVL-PAIL-S100", quantity) ])
+      assert_not result.fetch("physical_capacity_validated")
+      assert result.fetch("manual_preparation_required")
+    end
+  end
+
   test "missing or changed product weights cannot borrow a family validation" do
     lines = [ line("SVL-PAIL-P250", 2).merge("shipping_weight_grams" => nil) ]
     result = select_lines(lines)
