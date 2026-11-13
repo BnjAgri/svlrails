@@ -12,5 +12,5 @@
     <%= form.submit "Ajouter au panier", class: "btn btn-primary svl-shop-button" %>
   <% end %>
 <% else %>
-  <%= button_to "Ajouter au panier", cart_items_path, params: { product_id: product.id, quantity: 1 }, class: "btn btn-primary svl-shop-button" %>
+  <%= button_to local_assigns.fetch(:button_label, "Ajouter au panier"), cart_items_path, params: { product_id: product.id, quantity: 1 }, class: "btn btn-primary svl-shop-button" %>
 <% end %>

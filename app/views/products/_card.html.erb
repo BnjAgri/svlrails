@@ -13,7 +13,8 @@
     <% end %>
     <p class="svl-catalogue-price"><%= shop_price(product.price_cents) %> <small>TTC</small></p>
     <div class="svl-catalogue-card__actions">
-      <%= render "products/purchase", product: product %>
+      <% unit = product.sku == "SVL-PAIL-P250" ? "pot" : (product.packaging_type.to_s.start_with?("Sachet") ? "sachet" : "unité") %>
+      <%= render "products/purchase", product: product, button_label: "Ajouter 1 #{unit}" %>
       <%= link_to "Découvrir le produit →", shop_product_path(slug: product.slug), class: "svl-catalogue-detail-link" %>
     </div>
   </div>

@@ -1,19 +1,20 @@
-<section class="svl-duo" aria-labelledby="duo-heading" id="duo-de-la-ferme">
-  <div>
-    <p class="svl-catalogue-eyebrow">À partager, tout simplement</p>
-    <h2 id="duo-heading">Le Duo de la Ferme</h2>
-    <p>Deux pots rigides de 250 g, soit 500 g de spiruline.</p>
-    <p>Deux unités du même produit, au prix habituel de chaque pot.</p>
-    <%= link_to "Découvrir le pot de 250 g →", shop_product_path(slug: product.slug), class: "svl-catalogue-detail-link" %>
-  </div>
+<section class="svl-duo svl-duo--featured" aria-labelledby="duo-heading" id="duo-de-la-ferme">
+  <%= link_to shop_product_path(slug: product.slug), class: "svl-duo__photo", aria: { label: "Découvrir les pots de spiruline en paillettes de 250 g" } do %>
+    <%= image_tag "products/duo-de-la-ferme.jpg", alt: "Les deux pots de 250 g du Duo de la ferme", width: 1254, height: 1254, fetchpriority: "high", decoding: "async" %>
+  <% end %>
   <div class="svl-duo__purchase">
+    <p class="svl-catalogue-eyebrow">À garder chez soi ou à partager</p>
+    <h2 id="duo-heading">Le Duo de la ferme</h2>
+    <p class="svl-duo__format">2 pots de 250 g <span>· 500 g de spiruline en paillettes</span></p>
+    <p>La spiruline de notre ferme, en deux pots rigides pour le quotidien.</p>
     <%= render "products/availability", product: product %>
     <p class="svl-catalogue-price"><%= shop_price(product.price_cents * 2) %> <small>TTC les deux pots</small></p>
-    <p class="svl-catalogue-shipping">Hors frais de livraison</p>
+    <p class="svl-duo__delivery">Livraison offerte en Point Relais ou Locker Mondial Relay.</p>
     <% if product.purchasable? %>
-      <%= button_to "Ajouter le Duo au panier", cart_items_path, params: { product_id: product.id, quantity: 2 }, class: "btn btn-primary svl-shop-button" %>
+      <%= button_to "Ajouter le Duo — 2 pots", cart_items_path, params: { product_id: product.id, quantity: 2 }, class: "btn btn-primary svl-shop-button" %>
     <% else %>
       <button type="button" class="btn btn-primary svl-shop-button" disabled>Temporairement indisponible</button>
     <% end %>
+    <%= link_to "Vous préférez un seul pot ? #{shop_price(product.price_cents)} TTC →", shop_product_path(slug: product.slug), class: "svl-catalogue-detail-link" %>
   </div>
 </section>

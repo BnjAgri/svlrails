@@ -1,24 +1,44 @@
 <% quantity = Product::PAILLETTES_LOT_QUANTITY; saving = product.quantity_discount_cents(quantity); price = product.price_cents * quantity - saving %>
-<section class="svl-duo" aria-labelledby="paillettes-lot-heading" id="lot-dix-sachets">
-  <div>
-    <p class="svl-catalogue-eyebrow">Notre meilleur prix au kilo</p>
-    <h2 id="paillettes-lot-heading">Le lot de 10 sachets de paillettes</h2>
-    <p>10 sachets de 100 g, soit 1 kg de spiruline en paillettes.</p>
-    <p><%= shop_price(price) %> le kilo. Économisez <%= shop_price(saving) %> par rapport à dix sachets achetés individuellement.</p>
-    <p>Tarif appliqué automatiquement par lot complet de dix sachets de paillettes 100 g. Les sachets restants sont au prix unitaire. Les autres références ne comptent pas dans le lot.</p>
-    <p>Les codes promotionnels valides s’appliquent ensuite au montant réduit.</p>
-    <%= link_to "Découvrir les paillettes 100 g →", shop_product_path(slug: product.slug), class: "svl-catalogue-detail-link" %>
+<section class="svl-sachet-formats" aria-labelledby="sachet-formats-heading" id="formats-paillettes">
+  <h2 id="sachet-formats-heading">Les paillettes en sachets</h2>
+  <p>La même spiruline, en sachets de 100 g. Choisissez votre quantité.</p>
+  <div class="svl-catalogue-grid">
+    <article class="svl-duo svl-sachet-format svl-sachet-format--best" aria-labelledby="paillettes-lot-heading" id="lot-dix-sachets">
+      <p class="svl-catalogue-eyebrow">Meilleur prix au kilo pour les paillettes</p>
+      <h3 id="paillettes-lot-heading">10 sachets de paillettes</h3>
+      <p>10 × 100 g <span aria-hidden="true">·</span> 1 kg au total</p>
+      <%= render "products/availability", product: product %>
+      <p class="svl-catalogue-price"><%= shop_price(price) %> <small>TTC les dix sachets</small></p>
+      <p class="svl-sachet-format__unit-price"><%= shop_price(price) %>/kg</p>
+      <p>Économisez <%= shop_price(saving) %> par rapport à dix sachets achetés individuellement. Le tarif du lot s’applique automatiquement au panier.</p>
+      <div class="svl-sachet-format__actions">
+        <% if local_assigns[:preview] %>
+          <button type="button" class="btn btn-primary svl-shop-button" disabled>Achat désactivé en prévisualisation</button>
+        <% elsif product.purchasable? %>
+          <%= button_to "Ajouter les 10 sachets au panier", cart_items_path, params: { product_id: product.id, quantity: quantity }, class: "btn btn-primary svl-shop-button" %>
+        <% else %>
+          <button type="button" class="btn btn-primary svl-shop-button" disabled>Temporairement indisponible</button>
+        <% end %>
+      </div>
+    </article>
+    <article class="svl-duo svl-sachet-format" aria-labelledby="paillettes-four-heading" id="format-quatre-sachets">
+      <p class="svl-catalogue-eyebrow">Le format intermédiaire</p>
+      <h3 id="paillettes-four-heading">4 sachets de paillettes</h3>
+      <p>4 × 100 g <span aria-hidden="true">·</span> 400 g au total</p>
+      <%= render "products/availability", product: product %>
+      <p class="svl-catalogue-price"><%= shop_price(product.price_cents * 4) %> <small>TTC les quatre sachets</small></p>
+      <p class="svl-sachet-format__unit-price"><%= shop_price(product.price_cents * 10) %>/kg</p>
+      <p>Quatre sachets au prix unitaire habituel, pour un format entre le sachet de 100 g et le kilo.</p>
+      <div class="svl-sachet-format__actions">
+        <% if local_assigns[:preview] %>
+          <button type="button" class="btn btn-primary svl-shop-button" disabled>Achat désactivé en prévisualisation</button>
+        <% elsif product.purchasable? %>
+          <%= button_to "Ajouter les 4 sachets au panier", cart_items_path, params: { product_id: product.id, quantity: 4 }, class: "btn btn-primary svl-shop-button" %>
+        <% else %>
+          <button type="button" class="btn btn-primary svl-shop-button" disabled>Temporairement indisponible</button>
+        <% end %>
+      </div>
+    </article>
   </div>
-  <div class="svl-duo__purchase">
-    <%= render "products/availability", product: product %>
-    <p class="svl-catalogue-price"><%= shop_price(price) %> <small>TTC les dix sachets</small></p>
-    <p class="svl-catalogue-shipping">Hors frais de livraison</p>
-    <% if local_assigns[:preview] %>
-      <button type="button" class="btn btn-primary svl-shop-button" disabled>Achat désactivé en prévisualisation</button>
-    <% elsif product.purchasable? %>
-      <%= button_to "Ajouter les 10 sachets au panier", cart_items_path, params: { product_id: product.id, quantity: quantity }, class: "btn btn-primary svl-shop-button" %>
-    <% else %>
-      <button type="button" class="btn btn-primary svl-shop-button" disabled>Temporairement indisponible</button>
-    <% end %>
-  </div>
+  <%= link_to "Un seul sachet ? #{shop_price(product.price_cents)} TTC les 100 g →", shop_product_path(slug: product.slug), class: "svl-catalogue-detail-link" %>
 </section>

@@ -151,8 +151,15 @@ class ProductsTest < ActionDispatch::IntegrationTest
     get shop_path
     assert_select "#lot-dix-sachets" do
       assert_select ".svl-catalogue-price", text: "150,00 € TTC les dix sachets"
-      assert_select "p", text: /150,00 € le kilo.*25,00 €/
+      assert_select ".svl-sachet-format__unit-price", text: "150,00 €/kg"
+      assert_select "p", text: /Économisez 25,00 €/
       assert_select "form[action=?] input[name=quantity][value='10']", cart_items_path
+    end
+    assert_select "#format-quatre-sachets" do
+      assert_select ".svl-catalogue-price", text: "70,00 € TTC les quatre sachets"
+      assert_select "form[action=?] input[name=quantity][value='4']", cart_items_path
+      assert_select ".svl-availability", count: 0
+      assert_select "p", text: /Économisez|remise|meilleur prix/i, count: 0
     end
     assert_select "#duo-de-la-ferme .svl-catalogue-price", text: "79,00 € TTC les deux pots"
     assert_no_difference [ "Product.count", "PricingRule.count" ] do
@@ -175,12 +182,17 @@ class ProductsTest < ActionDispatch::IntegrationTest
     get shop_path
     assert_select "#lot-dix-sachets button[disabled]"
     assert_select "#lot-dix-sachets form", count: 0
+    assert_select "#format-quatre-sachets button[disabled]"
+    assert_select "#format-quatre-sachets form", count: 0
     sign_in users(:admin)
     get preview_admin_product_path(@product)
     assert_select "#lot-dix-sachets button[disabled]", text: "Achat désactivé en prévisualisation"
     assert_select "#lot-dix-sachets form", count: 0
+    assert_select "#format-quatre-sachets button[disabled]", text: "Achat désactivé en prévisualisation"
+    assert_select "#format-quatre-sachets form", count: 0
     @product.update!(active: false)
     get shop_path
     assert_select "#lot-dix-sachets", count: 0
+    assert_select "#format-quatre-sachets", count: 0
   end
 end

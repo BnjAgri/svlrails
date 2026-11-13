@@ -22,7 +22,9 @@ class ShopTest < ApplicationSystemTestCase
       visit shop_url
       assert_selector "h1", count: 1
       assert_selector ".svl-catalogue-card", count: 4
-      assert_selector ".svl-catalogue-placeholder", count: 4
+      assert_selector ".svl-catalogue-placeholder", count: 3
+      assert_selector "#duo-de-la-ferme img[alt='Les deux pots de 250 g du Duo de la ferme']"
+      assert_selector "#shop-product-#{@pot.id} img[alt^='Un pot de spiruline']"
       assert_selector "#shop-product-#{@product.id} .svl-availability", text: "Temporairement indisponible"
       assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Shop overflow at #{width}px"
       page.save_screenshot("/tmp/svl21g-shop-#{width}.png") if [ 390, 1440 ].include?(width)
@@ -41,18 +43,43 @@ class ShopTest < ApplicationSystemTestCase
     page.current_window.resize_to(1400, 1000)
   end
 
-  test "product quantity and duo use the existing cart and database prices" do
-    visit shop_product_url(slug: @pot.slug)
-    fill_in "Quantité", with: 1
-    click_button "Ajouter au panier"
-    assert_selector "#cart-product-#{@pot.id} input[value='1']"
-    click_link "Continuer mes achats"
-    within "#duo-de-la-ferme" do
-      assert_text "79,00 €"
-      click_button "Ajouter le Duo au panier"
+  test "shop formats add the announced quantities and prices on mobile and desktop" do
+    assert_no_difference [ "Product.count", "Order.count", "StripeCheckoutAttempt.count" ] do
+      [ 390, 1440 ].each do |width|
+        page.current_window.resize_to(width, 1000)
+        visit shop_url
+        assert_selector "#duo-de-la-ferme", text: "Livraison offerte en Point Relais ou Locker Mondial Relay."
+        assert page.evaluate_script("document.querySelector('#duo-de-la-ferme').compareDocumentPosition(document.querySelector('#formats-paillettes')) & Node.DOCUMENT_POSITION_FOLLOWING") != 0
+        assert page.evaluate_script("document.querySelector('#formats-paillettes').compareDocumentPosition(document.querySelector('#produits-unite')) & Node.DOCUMENT_POSITION_FOLLOWING") != 0
+        page.execute_script("document.querySelectorAll('img[loading=lazy]').forEach(image => image.loading = 'eager')")
+        page.document.synchronize do
+          assert_equal 0, page.evaluate_script("Array.from(document.images).filter(image => !image.complete || image.naturalWidth === 0).length")
+        end
+        page.execute_script("return document.fonts.ready")
+        screenshot = page.driver.browser.execute_cdp("Page.captureScreenshot", captureBeyondViewport: true,
+          clip: { x: 0, y: 0, width: width, height: page.evaluate_script("document.documentElement.scrollHeight"), scale: 1 })
+        File.binwrite(Rails.root.join("docs/screenshots/boutique-b10/boutique-#{width}.png"), Base64.decode64(screenshot.fetch("data")))
+        [
+          [ "#duo-de-la-ferme", "Ajouter le Duo — 2 pots", @pot, 2, "79,00 €" ],
+          [ "#lot-dix-sachets", "Ajouter les 10 sachets au panier", @product, 10, "150,00 €" ],
+          [ "#format-quatre-sachets", "Ajouter les 4 sachets au panier", @product, 4, "70,00 €" ],
+          [ "#shop-product-#{@pot.id}", "Ajouter 1 pot", @pot, 1, "39,50 €" ],
+          [ "#shop-product-#{@product.id}", "Ajouter 1 sachet", @product, 1, "17,50 €" ]
+        ].each do |selector, button, product, quantity, price|
+          visit shop_url
+          within(selector) { click_button button }
+          assert_selector "#cart-product-#{product.id} input[name=quantity][value='#{quantity}']"
+          assert_selector "#cart-product-#{product.id} .line-total", text: price
+          assert_selector "#cart-subtotal", text: price
+          assert_button "Commander", disabled: true
+          assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Cart overflow at #{width}px"
+          click_button "Vider le panier"
+          assert_text "Votre panier est vide."
+        end
+      end
     end
-    assert_selector "#cart-product-#{@pot.id} input[value='3']"
-    assert_selector "#cart-subtotal", text: "118,50 €"
+  ensure
+    page.current_window.resize_to(1400, 1000)
   end
 
   test "inactive catalogue stays empty and administrator preview never offers purchase" do

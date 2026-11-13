@@ -9,13 +9,12 @@
     <div class="svl-home-width">
       <p class="svl-catalogue-eyebrow">Spiruline Ventoux Luberon</p>
       <h1>La boutique de la ferme</h1>
-      <p class="svl-decorative-heading">Du soin à la culture, du choix dans les formats.</p>
-      <p>Retrouvez nos références, leurs conditionnements et leurs prix.<br>Des informations simples pour choisir le format qui vous convient.</p>
+      <p class="svl-decorative-heading">La spiruline de chez nous, au format qui vous va.</p>
     </div>
   </header>
   <div class="svl-home-width svl-catalogue-content">
     <div class="svl-catalogue-intro">
-      <p>Prix TTC, hors frais de livraison.</p>
+      <p>Prix TTC. Livraison offerte en Point Relais ou Locker Mondial Relay dès 60 € de produits après remise.</p>
       <%= link_to "Voir mon panier →", cart_path, class: "svl-catalogue-detail-link" %>
     </div>
     <% if @products.empty? %>
@@ -25,15 +24,23 @@
         <%= link_to "Découvrir la ferme", farm_path, class: "btn svl-shop-link" %>
       </div>
     <% else %>
-      <div class="svl-catalogue-grid">
-        <%= render partial: "products/card", collection: @products, as: :product %>
-      </div>
-      <% if @lot_product %>
-        <%= render "products/paillettes_lot", product: @lot_product %>
-      <% end %>
       <% if @duo_product %>
         <%= render "products/duo", product: @duo_product %>
       <% end %>
+      <nav class="svl-catalogue-formats" aria-label="Choisir un format">
+        <% if @lot_product %><%= link_to "Les formats en sachets ↓", "#formats-paillettes", class: "svl-catalogue-detail-link" %><% end %>
+        <%= link_to "Acheter à l’unité ↓", "#produits-unite", class: "svl-catalogue-detail-link" %>
+      </nav>
+      <% if @lot_product %>
+        <%= render "products/paillettes_lot", product: @lot_product %>
+      <% end %>
+      <section class="svl-catalogue-units" id="produits-unite" aria-labelledby="units-heading">
+        <h2 id="units-heading">À l’unité, selon vos envies</h2>
+        <p>Un pot, un sachet ou un autre format de la ferme : choisissez librement.</p>
+        <div class="svl-catalogue-grid">
+          <%= render partial: "products/card", collection: @products, as: :product %>
+        </div>
+      </section>
     <% end %>
   </div>
 </div>
