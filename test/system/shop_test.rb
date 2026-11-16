@@ -22,7 +22,8 @@ class ShopTest < ApplicationSystemTestCase
       visit shop_url
       assert_selector "h1", count: 1
       assert_selector ".svl-catalogue-card", count: 4
-      assert_selector ".svl-catalogue-placeholder", count: 3
+      assert_no_selector ".svl-catalogue-placeholder"
+      assert_selector "#produits-unite .svl-catalogue-image img", count: 4
       assert_selector "#duo-de-la-ferme img[alt='Les deux pots de 250 g du Duo de la ferme']"
       assert_selector "#shop-product-#{@pot.id} img[alt^='Un pot de spiruline']"
       assert_selector "#shop-product-#{@product.id} .svl-availability", text: "Temporairement indisponible"
@@ -52,10 +53,16 @@ class ShopTest < ApplicationSystemTestCase
         assert page.evaluate_script("document.querySelector('#duo-de-la-ferme').compareDocumentPosition(document.querySelector('#formats-paillettes')) & Node.DOCUMENT_POSITION_FOLLOWING") != 0
         assert page.evaluate_script("document.querySelector('#formats-paillettes').compareDocumentPosition(document.querySelector('#produits-unite')) & Node.DOCUMENT_POSITION_FOLLOWING") != 0
         page.execute_script("document.querySelectorAll('img[loading=lazy]').forEach(image => image.loading = 'eager')")
+        page.evaluate_async_script("const done = arguments[arguments.length - 1]; Promise.all(Array.from(document.images).map(image => image.decode())).then(done)")
         page.document.synchronize do
           assert_equal 0, page.evaluate_script("Array.from(document.images).filter(image => !image.complete || image.naturalWidth === 0).length")
         end
         page.execute_script("return document.fonts.ready")
+        all("#produits-unite .svl-catalogue-image img").each do |image|
+          image.scroll_to(:center)
+        end
+        page.execute_script("window.scrollTo(0, 0)")
+        page.evaluate_async_script("const done = arguments[arguments.length - 1]; requestAnimationFrame(() => requestAnimationFrame(done))")
         screenshot = page.driver.browser.execute_cdp("Page.captureScreenshot", captureBeyondViewport: true,
           clip: { x: 0, y: 0, width: width, height: page.evaluate_script("document.documentElement.scrollHeight"), scale: 1 })
         File.binwrite(Rails.root.join("docs/screenshots/boutique-b10/boutique-#{width}.png"), Base64.decode64(screenshot.fetch("data")))

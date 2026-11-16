@@ -3,6 +3,12 @@
     <%= image_tag "products/paillettes-pot-250g.jpg", alt: "Un pot de spiruline en paillettes de 250 g — Ventoux Luberon", width: 1254, height: 1254, loading: "lazy", decoding: "async" %>
   <% elsif product.image_url.present? %>
     <%= image_tag product.image_url, alt: product.image_alt.presence || product.name, width: 640, height: 640, loading: "lazy", decoding: "async" %>
+  <% elsif product.sku == "SVL-PAIL-S100" %>
+    <%= image_tag "products/paillettes-sachet-100g.jpg", alt: "Un sachet de spiruline en paillettes de 100 g — Ventoux Luberon", width: 1254, height: 1254, loading: "lazy", decoding: "async" %>
+  <% elsif product.sku == "SVL-COMP-100" %>
+    <%= image_tag "products/comprimes-sachet-100g.jpg", alt: "Un sachet de spiruline en comprimés de 100 g — Ventoux Luberon", width: 1254, height: 1254, loading: "lazy", decoding: "async" %>
+  <% elsif product.sku == "SVL-SPIRATHLON-110" %>
+    <%= image_tag "products/spirathlon-sachet-110g.jpg", alt: "Un sachet de Spirathlon à l’acérola de 110 g — Ventoux Luberon", width: 1254, height: 1254, loading: "lazy", decoding: "async" %>
   <% else %>
     <div class="svl-catalogue-placeholder">
       <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true" focusable="false">
