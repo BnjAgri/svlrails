@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_22_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_16_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -66,6 +66,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_22_120000) do
     t.datetime "created_at", null: false
     t.string "currency"
     t.string "customer_email"
+    t.string "delivery_commitment"
     t.jsonb "delivery_snapshot"
     t.integer "discount_cents", default: 0, null: false
     t.jsonb "fiscal_snapshot"
@@ -89,6 +90,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_22_120000) do
     t.string "stripe_payment_intent_id"
     t.integer "subtotal_cents", default: 0, null: false
     t.jsonb "tax_breakdown"
+    t.datetime "terms_accepted_at"
+    t.text "terms_text"
+    t.string "terms_version"
     t.integer "total_cents", default: 0, null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id"
@@ -438,6 +442,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_22_120000) do
     t.datetime "remember_created_at"
     t.datetime "updated_at", null: false
     t.index "lower((email)::text)", name: "index_users_on_lower_email", unique: true
+  end
+
+  create_table "withdrawal_requests", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "email", null: false
+    t.string "name", null: false
+    t.datetime "notified_at"
+    t.text "purchase_details", null: false
+    t.string "submission_key", null: false
+    t.datetime "submitted_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["submission_key"], name: "index_withdrawal_requests_on_submission_key", unique: true
   end
 
   add_foreign_key "articles", "users"

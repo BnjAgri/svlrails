@@ -12,12 +12,6 @@
     <ul class="list-unstyled">
       <% @order.order_items.order(:id).each do |item| %><li><%= item.quantity %> × <%= item.product_name %></li><% end %>
     </ul>
-    <dl class="svl-checkout-totals">
-      <div><dt>Sous-total produits TTC</dt><dd><%= shop_price(@order.subtotal_cents) %></dd></div>
-      <div class="svl-checkout-discount"><dt>Remise totale<% if @order.promotion_snapshot %> (<%= "lots et code " if @order.promotion_snapshot.fetch("quantity_discount_cents", 0).positive? %><%= @order.promotion_snapshot["code"] %>)<% end %></dt><dd>− <%= shop_price(@order.discount_cents) %></dd></div>
-      <div class="svl-checkout-shipping"><dt><%= @order.delivery_snapshot["mode"] == "home" ? "Livraison à domicile" : "Livraison Point Relais / Locker" %></dt><dd><%= @order.shipping_cents.zero? ? "Offerte" : shop_price(@order.shipping_cents) %></dd></div>
-      <div class="svl-checkout-total"><dt>Total TTC</dt><dd id="checkout-total"><%= shop_price(@order.total_cents) %></dd></div>
-    </dl>
     <div class="svl-checkout-destinations">
       <section aria-labelledby="checkout-recipient-heading">
         <h3 id="checkout-recipient-heading" class="h6">Destinataire</h3>
@@ -29,6 +23,16 @@
         <p><strong><%= relay["name"] %></strong><br><%= relay["street"] %><br><%= relay["postcode"] %> <%= relay["city"] %></p>
       </section>
     </div>
+    <dl class="svl-checkout-totals">
+      <div><dt>Sous-total produits TTC</dt><dd><%= shop_price(@order.subtotal_cents) %></dd></div>
+      <div class="svl-checkout-discount"><dt>Remise totale<% if @order.promotion_snapshot %> (<%= "lots et code " if @order.promotion_snapshot.fetch("quantity_discount_cents", 0).positive? %><%= @order.promotion_snapshot["code"] %>)<% end %></dt><dd>− <%= shop_price(@order.discount_cents) %></dd></div>
+      <div class="svl-checkout-shipping"><dt><%= @order.delivery_snapshot["mode"] == "home" ? "Livraison à domicile" : "Livraison Point Relais / Locker" %></dt><dd><%= @order.shipping_cents.zero? ? "Offerte" : shop_price(@order.shipping_cents) %></dd></div>
+      <div class="svl-checkout-total"><dt>Total TTC</dt><dd id="checkout-total"><%= shop_price(@order.total_cents) %></dd></div>
+    </dl>
+    <% if @order.delivery_commitment.present? %>
+      <% commitment, details = @order.delivery_commitment.split(". ", 2) %>
+      <p class="svl-checkout-delivery-commitment" id="order-delivery-commitment"><strong><%= commitment %></strong><% if details %><br><small><%= details %></small><% end %></p>
+    <% end %>
     <%= link_to "Actualiser le suivi", status_commercial_checkout_path(attempt_token: @attempt.token), data: { turbo: false } %>
     <% if checkout_open? && @order.pending? && !@order.payment_review_required? %>
       <div class="svl-checkout-actions mt-3">
@@ -36,7 +40,7 @@
           <%= button_to @generation.configuration_snapshot["livemode"] ? "Continuer vers le paiement" : "Continuer vers le paiement de test", payment_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn svl-shop-button", form: { data: { turbo: false } } %>
         <% end %>
         <% if @generation.nil? || @generation.prepared? || @generation.creating? || @generation.open? %>
-          <%= button_to "Reprendre la préparation du paiement", prepare_payment_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn svl-shop-button", form: { data: { turbo: false } } %>
+          <%= button_to "Reprendre la préparation du paiement", prepare_payment_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn btn-outline-primary", form: { data: { turbo: false } } %>
         <% end %>
         <%= button_to "Vérifier et annuler la commande", cancel_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn btn-outline-primary", form: { data: { turbo: false } } %>
       </div>

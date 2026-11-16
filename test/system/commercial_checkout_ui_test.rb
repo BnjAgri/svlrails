@@ -90,7 +90,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
       assert_text "vérifiez à nouveau votre livraison"
       assert_no_selector "#checkout-total"
       assert_button "Actualiser le devis", disabled: true
-      assert_button "Confirmer ce devis", disabled: true
+      assert_button "Commander avec obligation de paiement", disabled: true
       click_button "Vérifier les possibilités de livraison"
       click_button "Choisir Relais fictif de test"
       assert_selector "#checkout-total", text: "63,89 €"

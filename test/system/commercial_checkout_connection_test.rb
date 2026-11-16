@@ -54,7 +54,8 @@ class CommercialCheckoutConnectionSystemTest < ApplicationSystemTestCase
       assert_selector "#checkout-total", text: "63,89 €"
       find("button", text: "Confirmer ce devis").send_keys(:enter)
       assert_selector "#checkout-confirmation:focus"
-      find("button", text: "Enregistrer ma commande").send_keys(:enter)
+      check "terms_accepted"
+      find("button", text: "Commander avec obligation de paiement").send_keys(:enter)
       assert_selector "h1", text: "Suivi de votre commande"
       assert_selector "#commercial-order-status:focus", text: "Commande enregistrée"
       assert_selector "#checkout-total", text: "63,89 €"

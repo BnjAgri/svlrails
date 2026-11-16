@@ -82,8 +82,15 @@ class CommercialCheckoutsController < ApplicationController
         accepted["quote_digest"].is_a?(String) && accepted["quote_digest"] == params[:quote_digest]
       raise CommercialCheckout::Invalid, "Ce devis a expiré ou a changé. Actualisez le devis avant de le confirmer."
     end
+    unless params[:terms_accepted] == "1" && params[:terms_version] == SalesTerms::VERSION
+      @quote = CommercialQuote.new(@attempt.commercial_quote_snapshot) if @attempt.commercial_quote_snapshot.is_a?(Hash)
+      @confirmed = @quote.present?
+      @error = "Veuillez lire et accepter la version actuelle des conditions générales de vente avant de commander."
+      return render_invalid_form
+    end
     @order = checkout_service.create!(quote_digest: accepted.fetch("quote_digest"),
-      request: @form.delivery_request, token: @selection_token, promotion_code: @form.promotion_code)
+      request: @form.delivery_request, token: @selection_token, promotion_code: @form.promotion_code,
+      terms_version: params[:terms_version])
     # Separate transaction, after order + reservation + notifications have committed.
     # prepare! persists a generation; it never calls Stripe.
     checkout_service.prepare!

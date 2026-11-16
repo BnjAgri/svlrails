@@ -1,0 +1,14 @@
+<% content_for :title, "Conditions générales de vente | Spiruline Ventoux Luberon" %>
+<article class="svl-legal mx-auto">
+  <h1 class="svl-editorial-heading">Conditions générales de vente</h1>
+  <p class="alert alert-warning">La commande en ligne reste fermée.</p>
+  <p>Version <%= SalesTerms::VERSION %> · <%= link_to "Télécharger les conditions et le formulaire (texte)", terms_path(format: :text) %></p>
+  <p><%= link_to "Nous contacter", contact_path %> · <%= link_to "Renoncer au contrat ici", withdrawal_path %></p>
+  <% @terms.split(/\n(?=\d+\. |ANNEXE |ENCADRÉ )/).drop(1).each do |section| %>
+    <% title, body = section.split("\n", 2) %>
+    <section class="<%= 'svl-legal-guarantees' if title.start_with?('ENCADRÉ') %>">
+      <h2><%= title %></h2>
+      <%= simple_format(body) %>
+    </section>
+  <% end %>
+</article>

@@ -1,0 +1,9 @@
+<% content_for :title, "Déclaration reçue | Spiruline Ventoux Luberon" %>
+<div class="svl-checkout mx-auto">
+  <h1 class="svl-editorial-heading">Votre déclaration de rétractation est reçue</h1>
+  <p role="status">Déclaration envoyée le <%= @withdrawal.submitted_at.utc.strftime("%d/%m/%Y à %H:%M:%S UTC") %>. Un accusé reprenant votre déclaration est adressé à <%= @withdrawal.email %>.</p>
+  <p><%= @withdrawal.name %></p>
+  <%= simple_format(h(@withdrawal.purchase_details)) %>
+  <p>Cette confirmation atteste de la réception de votre déclaration. Elle ne confirme pas qu’un remboursement a été effectué. SVL examinera votre demande.</p>
+  <p><%= link_to "Nous contacter", contact_path %></p>
+</div>

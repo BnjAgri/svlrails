@@ -1,4 +1,11 @@
 module CommercialCheckoutsHelper
+  def checkout_payment_label
+    # Card is the qualified B9 launch method; read overrides without changing Stripe.
+    methods = ENV.fetch("STRIPE_PAYMENT_METHOD_TYPES", "card").split(",")
+    names = methods.filter_map { |method| { "card" => "carte", "sepa_debit" => "prélèvement SEPA" }[method] }
+    "Paiement par #{names.join(' ou ')}" if names.any?
+  end
+
   # Presentation only: preserve service exceptions, internal codes and logs.
   DELIVERY_MESSAGES = {
     stale_selection: "Ce choix a expiré ou votre adresse a changé. Vérifiez et confirmez à nouveau votre livraison.",

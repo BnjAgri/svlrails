@@ -447,12 +447,22 @@
 .svl-public .svl-checkout .svl-shop-button { --bs-btn-color: #fff; --bs-btn-hover-color: #fff; --bs-btn-active-color: #fff; }
 
 /* Checkout ergonomics: scoped to the guest page, with no fixed or hidden steps. */
+.svl-public .svl-legal { max-width: 52rem; overflow-wrap: anywhere; }
+.svl-public .svl-legal h2 { font-size: 1.35rem; margin-top: 2rem; }
+.svl-public .svl-legal-guarantees { border: 2px solid #46594e; padding: 1.25rem; margin-block: 2rem; break-inside: auto; }
+.svl-public .svl-legal-guarantees h2 { margin-top: 0; }
+@media print {
+  .svl-public:has(.svl-legal) :is(.svl-header, .svl-footer, .svl-skip-link) { display: none; }
+  .svl-public .svl-legal { max-width: none; color: #000; font-size: 10pt; }
+  .svl-public .svl-legal h2 { break-after: avoid; }
+}
 html:has(.svl-checkout[data-controller="guest-checkout"]) { scroll-behavior: auto; }
 .svl-public .svl-checkout-totals { display: block; max-width: 42rem; }
 .svl-public .svl-checkout-totals > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; padding-block: .5rem; }
 .svl-public .svl-checkout-totals .svl-checkout-discount { color: #305b24; }
 .svl-public .svl-checkout-totals .svl-checkout-shipping { border-top: 1px solid #d2ddd3; margin-top: .25rem; }
 .svl-public .svl-checkout-totals .svl-checkout-total { margin-top: .5rem; padding: .875rem; background: #e4f39f; border-radius: .375rem; color: var(--svl-header); font-size: 1.35rem; font-weight: 700; }
+.svl-public .svl-checkout-delivery-commitment { padding: .75rem; border-left: 3px solid #88b022; color: var(--svl-header); }
 .svl-public .svl-checkout-destinations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-block: 1rem; }
 .svl-public .svl-checkout-destinations section { border-top: 1px solid #d2ddd3; padding-top: .75rem; }
 .svl-public .svl-checkout-destinations h3 { color: var(--svl-header); font-weight: 700; }

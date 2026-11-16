@@ -1,0 +1,8 @@
+Nouvelle demande de contact
+
+Nom : <%= @contact.name %>
+E-mail : <%= @contact.email %>
+Référence de commande : <%= @contact.order_reference.presence || "Non renseignée" %>
+
+Message :
+<%= @contact.message %>

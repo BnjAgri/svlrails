@@ -1,0 +1,12 @@
+<% if request_record.errors.any? || @delivery_error %>
+  <div class="alert alert-danger" role="alert" id="request-errors" tabindex="-1" autofocus>
+    <% if @delivery_error %><p><%= @delivery_error %></p><% end %>
+    <% if request_record.errors.any? %>
+      <p>Vérifiez les champs du formulaire.</p>
+      <% labels = { name: "Nom", email: "E-mail", message: "Message", order_reference: "Référence de commande", purchase_details: "Achat concerné" } %>
+      <ul><% request_record.errors.each do |error| %>
+        <li><%= labels.fetch(error.attribute, "Champ") %> : <%= { blank: "à renseigner", invalid: "à vérifier", too_long: "trop long" }.fetch(error.type, "à vérifier") %>.</li>
+      <% end %></ul>
+    <% end %>
+  </div>
+<% end %>

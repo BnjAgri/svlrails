@@ -1,6 +1,10 @@
 <%= @message %>
 
 Commande n°<%= @order.id %>
+<% if @order.terms_version.present? %>
+Conditions acceptées : version <%= @order.terms_version %>
+<%= @order.delivery_commitment %>
+<% end %>
 État actuel : <%= order_mail_status(@order) %>
 Client : <%= @order.shipping_first_name %> <%= @order.shipping_last_name %>
 E-mail : <%= @order.customer_email %>

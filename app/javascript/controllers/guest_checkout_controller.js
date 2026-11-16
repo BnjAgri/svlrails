@@ -5,6 +5,7 @@ export default class extends Controller {
   static targets = ["listing", "summary", "notice", "choose", "apply", "refresh", "confirm", "token", "promotion"]
 
   invalidate(event) {
+    if (event.target.name === "terms_accepted") return
     this.summaryTarget.hidden = true
     this.noticeTarget.hidden = false
     this.promotionTargets.forEach(message => { message.hidden = true })

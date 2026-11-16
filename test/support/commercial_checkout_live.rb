@@ -150,7 +150,8 @@ module CommercialCheckoutLive
 
   def create_live_order
     post commercial_checkout_path, params: { guest: @guest, selection_token: @token,
-      quote_digest: @digest, attempt_token: @attempt_token, livemode: false, status: "paid", total_cents: 1 }
+      quote_digest: @digest, attempt_token: @attempt_token, livemode: false, status: "paid", total_cents: 1,
+      terms_accepted: "1", terms_version: SalesTerms::VERSION }
     assert_response :see_other
     @order = CheckoutAttempt.find_by!(token: @attempt_token).order
   end

@@ -1,0 +1,15 @@
+<% content_for :title, "Nous contacter | Spiruline Ventoux Luberon" %>
+<div class="svl-checkout mx-auto">
+  <h1 class="svl-editorial-heading">Nous contacter</h1>
+  <p>Une question, une demande particulière ou un problème de commande ? Écrivez-nous sans créer de compte.</p>
+  <p>Pour exercer votre droit de rétractation, utilisez le formulaire distinct : <%= link_to "Renoncer au contrat ici", withdrawal_path %>.</p>
+  <%= render "shared/request_errors", request_record: @contact %>
+  <%= form_with model: @contact, url: contact_path, data: { turbo: false } do |form| %>
+    <div class="mb-3"><%= form.label :name, "Nom", class: "form-label" %><%= form.text_field :name, required: true, maxlength: 200, autocomplete: "name", class: "form-control" %></div>
+    <div class="mb-3"><%= form.label :email, "E-mail", class: "form-label" %><%= form.email_field :email, required: true, maxlength: 254, autocomplete: "email", class: "form-control" %></div>
+    <div class="mb-3"><%= form.label :order_reference, "Référence de commande (facultative)", class: "form-label" %><%= form.text_field :order_reference, maxlength: 120, class: "form-control" %></div>
+    <div class="mb-3"><%= form.label :message, "Message", class: "form-label" %><%= form.text_area :message, required: true, maxlength: 10000, rows: 7, class: "form-control" %></div>
+    <p class="small">Ces informations servent à répondre à votre demande. Vous pouvez aussi écrire à <%= mail_to "spirulineventoux@gmail.com" %>.</p>
+    <%= form.button "Envoyer mon message", class: "btn svl-shop-button" %>
+  <% end %>
+</div>

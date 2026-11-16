@@ -1,6 +1,7 @@
 <% content_for :title, "Votre panier | Spiruline Ventoux Luberon" %>
 <div class="svl-checkout mx-auto">
   <h1 class="svl-editorial-heading">Votre panier</h1>
+  <p><%= link_to "Conditions générales de vente et rétractation", terms_path, target: "_blank", rel: "noopener" %></p>
   <%= link_to "Continuer mes achats", shop_path, class: "d-inline-block mb-4" %>
   <% if @cart.items.empty? %>
     <p>Votre panier est vide.</p>

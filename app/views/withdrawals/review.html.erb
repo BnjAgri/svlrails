@@ -1,0 +1,19 @@
+<% content_for :title, "Confirmer la rétractation | Spiruline Ventoux Luberon" %>
+<div class="svl-checkout mx-auto">
+  <h1 class="svl-editorial-heading">Vérifiez votre déclaration</h1>
+  <%= render "shared/request_errors", request_record: @withdrawal %>
+  <p>Je déclare exercer mon droit de rétractation pour l’achat décrit ci-dessous.</p>
+  <dl><dt>Nom et prénom</dt><dd><%= @withdrawal.name %></dd><dt>E-mail pour l’accusé</dt><dd><%= @withdrawal.email %></dd><dt>Achat concerné</dt><dd><%= simple_format(h(@withdrawal.purchase_details)) %></dd></dl>
+  <%= form_with url: withdrawal_path, data: { turbo: false } do |form| %>
+    <%= hidden_field_tag :declaration_token, @declaration_token %>
+    <%= form.button "Confirmer la rétractation", class: "btn svl-shop-button" %>
+  <% end %>
+  <%= form_with url: review_withdrawal_path, method: :post, data: { turbo: false } do |form| %>
+    <details class="mt-3"><summary>Corriger ma déclaration</summary>
+      <div class="mb-3"><%= label_tag "correction_name", "Nom et prénom", class: "form-label" %><%= text_field_tag "withdrawal_request[name]", @withdrawal.name, id: "correction_name", required: true, maxlength: 200, class: "form-control" %></div>
+      <div class="mb-3"><%= label_tag "correction_email", "E-mail pour l’accusé", class: "form-label" %><%= email_field_tag "withdrawal_request[email]", @withdrawal.email, id: "correction_email", required: true, maxlength: 254, class: "form-control" %></div>
+      <div class="mb-3"><%= label_tag "correction_details", "Achat concerné", class: "form-label" %><%= text_area_tag "withdrawal_request[purchase_details]", @withdrawal.purchase_details, id: "correction_details", required: true, maxlength: 10000, rows: 5, class: "form-control" %></div>
+      <%= form.button "Vérifier mes corrections", class: "btn btn-outline-primary" %>
+    </details>
+  <% end %>
+</div>

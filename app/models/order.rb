@@ -10,7 +10,10 @@ class Order < ApplicationRecord
   has_many :stripe_checkout_attempts, dependent: :restrict_with_exception
 
   attr_readonly :commercial_version, :currency, :pricing_policy_version, :quote_digest,
-    :fiscal_snapshot, :promotion_snapshot, :delivery_snapshot, :tax_breakdown
+    :fiscal_snapshot, :promotion_snapshot, :delivery_snapshot, :tax_breakdown,
+    :terms_version, :terms_accepted_at, :terms_text, :delivery_commitment
+
+  validates :terms_accepted_at, :terms_text, :delivery_commitment, presence: true, if: -> { terms_version.present? }
 
   def payment_review_required?
     stripe_payment_incidents.unresolved.exists?

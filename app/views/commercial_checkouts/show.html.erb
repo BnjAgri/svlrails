@@ -4,6 +4,9 @@
   <p class="small text-uppercase fw-bold">Spiruline Ventoux Luberon</p>
   <h1 class="svl-editorial-heading">Votre commande</h1>
   <p>Commandez sans créer de compte.</p>
+  <p><%= checkout_payment_label %></p>
+  <p><%= link_to "Conditions générales de vente et formulaire de rétractation", terms_path, target: "_blank", rel: "noopener", id: "checkout-terms-link" %> <small>(nouvel onglet)</small></p>
+  <p><strong><%= SalesTerms::DELIVERY_COMMITMENT %></strong><br><%= SalesTerms::DELIVERY_NOTE %></p>
   <% unless CommercialCheckoutAccess.open? %>
     <p class="alert alert-warning">Aperçu de test : livraisons fictives, commande en ligne fermée et paiement indisponible.</p>
   <% end %>
@@ -112,23 +115,20 @@
       <% if @quote %>
         <%= hidden_field_tag :quote_digest, @quote.quote_digest %>
         <%= hidden_field_tag :attempt_token, @attempt.token %>
-        <%= button_tag "Confirmer ce devis", formaction: confirm_commercial_checkout_path, class: "btn svl-shop-button svl-checkout-confirm", disabled: @confirmed, data: { guest_checkout_target: "confirm" } %>
+        <% unless @confirmed %><%= button_tag "Confirmer ce devis", formaction: confirm_commercial_checkout_path, class: "btn svl-shop-button svl-checkout-confirm", data: { guest_checkout_target: "confirm" } %><% end %>
       <% end %>
       <% if @confirmed %>
-        <%= button_tag "Enregistrer ma commande", formaction: commercial_checkout_path, class: "btn svl-shop-button svl-checkout-confirm", data: { guest_checkout_target: "confirm" } %>
+        <div class="w-100 my-2">
+          <%= hidden_field_tag :terms_version, SalesTerms::VERSION %>
+          <%= check_box_tag :terms_accepted, "1", false, aria: { required: true } %>
+          <%= label_tag :terms_accepted do %>J’accepte les <%= link_to "conditions générales de vente", terms_path, target: "_blank", rel: "noopener", id: "checkout-accepted-terms-link", aria: { label: "Conditions générales de vente (nouvel onglet)" } %>.<% end %>
+        </div>
+        <%= button_tag "Commander avec obligation de paiement", formaction: commercial_checkout_path, class: "btn svl-shop-button svl-checkout-confirm", data: { guest_checkout_target: "confirm" } %>
       <% end %>
       <%= button_tag "Actualiser le devis", name: "quote_action", value: "refresh", formaction: quote_commercial_checkout_path, class: "btn btn-outline-primary", disabled: @selection_token.blank?, data: { guest_checkout_target: "refresh" } %>
       </div>
-      <p class="small mt-3">Les montants et la livraison seront vérifiés avant de passer commande.</p>
+      <% unless @confirmed %><p class="small mt-3">Les montants et la livraison seront vérifiés avant de passer commande.</p><% end %>
     </section>
   <% end %>
-  <section class="svl-checkout-section" aria-labelledby="checkout-payment-heading">
-    <h2 id="checkout-payment-heading" class="h4">5. Paiement sécurisé</h2>
-    <% if CommercialCheckoutAccess.open? %>
-      <p>Après l’enregistrement de votre commande, vous pourrez continuer vers Stripe Checkout pour régler le total indiqué.</p>
-    <% else %>
-      <p>Le paiement sera proposé sur Stripe Checkout lorsque la commande en ligne sera ouverte.</p>
-      <button type="button" class="btn svl-shop-button" disabled>Paiement Stripe bientôt disponible</button>
-    <% end %>
-  </section>
+  <% unless CommercialCheckoutAccess.open? %><p><button type="button" class="btn svl-shop-button" disabled>Paiement Stripe bientôt disponible</button></p><% end %>
 </div>

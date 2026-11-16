@@ -2,8 +2,12 @@ class OrderMailer < ApplicationMailer
   helper OrderMailerHelper
   self.delivery_job = OrderMailDeliveryJob
   self.deliver_later_queue_name = :mailers
+  SHOP_EMAIL = "spirulineventoux@gmail.com".freeze
 
   def order_created(order)
+    if order.terms_version.present?
+      attachments["cgv-#{order.terms_version}.txt"] = { mime_type: "text/plain; charset=UTF-8", content: order.terms_text }
+    end
     customer_message(order, "Commande enregistrée — paiement à confirmer",
       "Votre commande a été enregistrée en attente de paiement. Ce message ne confirme pas un encaissement. Si vous avez déjà réglé, attendez la confirmation de paiement avant toute nouvelle tentative.")
   end
@@ -11,8 +15,6 @@ class OrderMailer < ApplicationMailer
   def order_paid(order)
     verified_payment!(order)
     @payment_confirmation = true
-    # Attach owner-approved contractual documents here once their applicable
-    # version is established. No legal text/version is currently recorded.
     customer_message(order, "Paiement confirmé", "Votre paiement a été confirmé. Merci pour votre commande.")
   end
 
@@ -46,6 +48,23 @@ class OrderMailer < ApplicationMailer
     recipient = Rails.application.config.x.order_email.admin_email.presence ||
       raise(ArgumentError, "Configurez ADMIN_EMAIL ou les credentials email.admin")
     mail(to: recipient, subject: "Paiement à vérifier — Commande n°#{@order.id}")
+  end
+
+  def contact_requested(attributes)
+    @contact = ContactRequest.new(attributes)
+    raise ArgumentError, "Message invalide." unless @contact.valid?
+
+    mail(to: SHOP_EMAIL, reply_to: @contact.email, subject: "Demande de contact — Spiruline Ventoux Luberon")
+  end
+
+  def withdrawal_received(withdrawal)
+    @withdrawal = withdrawal
+    mail(to: withdrawal.email, subject: "Accusé de réception de votre rétractation", template_name: "withdrawal")
+  end
+
+  def withdrawal_requested(withdrawal)
+    @withdrawal = withdrawal
+    mail(to: SHOP_EMAIL, reply_to: withdrawal.email, subject: "Déclaration de rétractation reçue", template_name: "withdrawal")
   end
 
   private

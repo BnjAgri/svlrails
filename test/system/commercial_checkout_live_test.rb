@@ -45,6 +45,23 @@ class CommercialCheckoutLiveSystemTest < ApplicationSystemTestCase
       fill_in "Adresse de livraison ou de recherche des relais", with: @guest[:street]
       fill_in "Code postal", with: @guest[:postcode]
       fill_in "Commune", with: @guest[:city]
+      checkout_window = current_window
+      terms_window = window_opened_by { find("#checkout-terms-link").click }
+      within_window terms_window do
+        assert_selector "h1", text: "Conditions générales de vente"
+        assert_text "1784 chemin des Brunettes"
+      end
+      terms_window.close
+      assert_equal checkout_window, current_window
+      assert_current_path commercial_checkout_path
+      assert_field "guest_email", with: @guest[:email]
+      assert_field "guest_first_name", with: @guest[:first_name]
+      assert_field "guest_last_name", with: @guest[:last_name]
+      assert_field "guest_street", with: @guest[:street]
+      assert_field "guest_postcode", with: @guest[:postcode]
+      assert_field "guest_city", with: @guest[:city]
+      assert_selector "#checkout-cart", text: "2"
+      assert_selector "#checkout-cart", text: "79,00 €"
       choose "guest_mode_home" if home
       click_button "Vérifier les possibilités de livraison"
       fill_in "guest_phone", with: @guest[:phone]
@@ -53,13 +70,43 @@ class CommercialCheckoutLiveSystemTest < ApplicationSystemTestCase
       assert_selector "#checkout-total", text: home ? "87,90 €" : "79,00 €"
       click_button "Confirmer ce devis"
       assert_selector "#checkout-confirmation"
-      click_button "Enregistrer ma commande"
+      confirmed_path = page.current_path
+      terms_window = window_opened_by { find("#checkout-accepted-terms-link").click }
+      within_window terms_window do
+        assert_text "Livraison sous 7 jours ouvrés à compter de la confirmation du paiement"
+      end
+      terms_window.close
+      assert_current_path confirmed_path
+      assert_field "guest_phone", with: @guest[:phone]
+      assert_selector "#checkout-total", text: home ? "87,90 €" : "79,00 €"
+      check "terms_accepted"
+      assert_current_path confirmed_path
+      assert_selector "#checkout-confirmation"
+      assert_button "Commander avec obligation de paiement", disabled: false
+      assert_selector "#checkout-delivery-commitment", text: SalesTerms::DELIVERY_COMMITMENT
+      assert_no_text "À confirmer avant publication"
+      if home
+        focus_mobile_total
+        assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
+        assert page.evaluate_script("['.svl-checkout-total', '#checkout-delivery-commitment', 'button[formaction=\"/commande\"]'].every(selector => { const rect = document.querySelector(selector).getBoundingClientRect(); return rect.top >= 0 && rect.bottom <= window.innerHeight })")
+        page.save_screenshot("/tmp/svl-b10e2-mobile-validation.png")
+      end
+      click_button "Commander avec obligation de paiement"
       assert_selector "h1", text: "Suivi de votre commande"
       assert_button "Continuer vers le paiement"
       assert_text "paiement reste à confirmer"
       @order = CheckoutAttempt.where.not(id: @initial_attempts).sole.order
       assert @order.pending?
       assert_empty @sessions.creates
+      assert_selector "#order-delivery-commitment", text: SalesTerms::DELIVERY_COMMITMENT
+      assert_no_text "À confirmer avant publication"
+      if home
+        assert_selector "#commercial-order-status:focus"
+        focus_mobile_total
+        page.save_screenshot("/tmp/svl-b10e2-mobile-avant-stripe.png")
+        layout = page.evaluate_script("['.svl-checkout-total', '#order-delivery-commitment', 'form[action=\"/commande/payment\"] button'].map(selector => { const rect = document.querySelector(selector).getBoundingClientRect(); return { selector, top: rect.top, bottom: rect.bottom, viewport: window.innerHeight } })")
+        assert layout.all? { |rect| rect["top"] >= 0 && rect["bottom"] <= rect["viewport"] }, layout.inspect
+      end
       # Exercise the existing adapter with the SDK double; the browser stays on
       # the local app. Real payment-route redirection is covered by HTTP tests.
       settings = StripeCheckoutRequest::Settings.load(attempt_token: @order.checkout_attempt.token)
@@ -73,5 +120,11 @@ class CommercialCheckoutLiveSystemTest < ApplicationSystemTestCase
       assert_equal [ false ], @sessions.transactions
       assert_equal home ? 210 : 550, @order.order_items.sole.tax_rate_bps
     end
+  end
+
+  def focus_mobile_total
+    page.evaluate_async_script("const done = arguments[arguments.length - 1]; document.fonts.ready.then(done)")
+    page.execute_script("const row = document.querySelector('.svl-checkout-total'); window.scrollTo({ top: window.scrollY + row.getBoundingClientRect().top - 64, behavior: 'instant' })")
+    page.evaluate_async_script("const done = arguments[arguments.length - 1]; requestAnimationFrame(() => requestAnimationFrame(done))")
   end
 end

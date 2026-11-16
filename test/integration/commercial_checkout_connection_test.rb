@@ -14,6 +14,52 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
 
   teardown { cleanup_checkout_flow }
 
+  test "public order requires the displayed terms and preserves one durable copy without reattaching it at payment" do
+    config = Rails.application.config.x.order_email
+    previous_from = config.from
+    config.from = "spirulineventoux@gmail.com"
+    connected_checkout do
+      accept_quote
+      assert_select "a[href=?]", terms_path, minimum: 1
+      assert_select "input[name=terms_accepted]:not([checked])"
+      assert_includes response.body, SalesTerms::DELIVERY_COMMITMENT
+      attributes = { guest: @guest, selection_token: @token, quote_digest: @digest, attempt_token: @attempt_token }
+      assert_no_difference [ "Order.count", "SolidQueue::Job.count" ] do
+        post commercial_checkout_path, params: attributes
+        assert_response :unprocessable_content
+        post commercial_checkout_path, params: attributes.merge(terms_accepted: "1", terms_version: "obsolete")
+        assert_response :unprocessable_content
+      end
+      submit_order
+      assert_response :see_other
+      order = current_order.reload
+      assert_equal SalesTerms::VERSION, order.terms_version
+      assert_equal SalesTerms.text, order.terms_text
+      assert_equal Time.current, order.terms_accepted_at
+      assert_includes order.delivery_commitment, "Livraison sous 7 jours ouvrés"
+      assert_includes order.delivery_commitment, "à compter de la confirmation du paiement"
+      assert_includes order.delivery_commitment, "Préparation et transport compris"
+      assert_includes order.delivery_commitment, "Corse comprise"
+      assert_not_includes order.delivery_commitment, "À confirmer avant publication"
+      snapshot = order.terms_text
+      SalesTerms.stub(:text, "Conditions ultérieures différentes") do
+        email = OrderMailer.order_created(order)
+        assert_equal snapshot, email.attachments.sole.decoded
+        assert_includes email.text_part.body.decoded, order.terms_version
+        assert_includes email.text_part.body.decoded, order.delivery_commitment
+        assert_not_includes email.text_part.body.decoded, "À confirmer avant publication"
+        assert_not_includes email.attachments.sole.decoded, "à confirmer avant publication"
+      end
+      assert_raises(ActiveRecord::ReadonlyAttributeError) { order.terms_text = "Conditions réécrites" }
+      order.update!(status: :paid, paid_at: Time.current)
+      assert_empty OrderMailer.order_paid(order).attachments
+      assert_equal snapshot, order.reload.terms_text
+      assert_empty @sessions.creates
+    end
+  ensure
+    config.from = previous_from
+  end
+
   test "guest with promotion creates atomically prepares without network then only signed webhook confirms payment" do
     connected_checkout do
       accept_quote(promotion: true)
@@ -442,12 +488,13 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
     return unless confirm
     post confirm_commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_digest: @digest }
     assert_response :success
-    assert_select "button", text: "Enregistrer ma commande"
+    assert_select "button", text: "Commander avec obligation de paiement"
   end
 
   def submit_order
     post commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_digest: @digest,
-      attempt_token: @attempt_token, total_cents: 1, status: "paid", shipping_cents: 0 }
+      attempt_token: @attempt_token, total_cents: 1, status: "paid", shipping_cents: 0,
+      terms_accepted: "1", terms_version: SalesTerms::VERSION }
   end
 
   def assert_creation_refused

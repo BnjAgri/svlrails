@@ -1,0 +1,14 @@
+<% content_for :title, "Rétractation | Spiruline Ventoux Luberon" %>
+<div class="svl-checkout mx-auto">
+  <h1 class="svl-editorial-heading">Déclarer une rétractation</h1>
+  <p>Ce formulaire gratuit est accessible sans compte, même lorsque les ventes sont fermées. Vous pourrez relire et confirmer votre déclaration à l’étape suivante.</p>
+  <p><%= link_to "Lire les conditions et le formulaire type", terms_path %>. Pour une autre question : <%= link_to "Nous contacter", contact_path %>.</p>
+  <%= render "shared/request_errors", request_record: @withdrawal %>
+  <%= form_with model: @withdrawal, url: review_withdrawal_path, data: { turbo: false } do |form| %>
+    <div class="mb-3"><%= form.label :name, "Nom et prénom", class: "form-label" %><%= form.text_field :name, required: true, maxlength: 200, autocomplete: "name", class: "form-control" %></div>
+    <div class="mb-3"><%= form.label :email, "E-mail pour recevoir l’accusé de réception", class: "form-label" %><%= form.email_field :email, required: true, maxlength: 254, autocomplete: "email", class: "form-control" %></div>
+    <div class="mb-3"><%= form.label :purchase_details, "Achat dont vous souhaitez vous rétracter", class: "form-label" %><%= form.text_area :purchase_details, required: true, maxlength: 10000, rows: 7, class: "form-control", aria: { describedby: "purchase-help" } %>
+      <p class="small" id="purchase-help">Indiquez la référence de commande si vous la connaissez, les articles concernés et les éléments permettant d’identifier votre achat (par exemple sa date). Vous n’avez pas à justifier votre décision.</p></div>
+    <%= form.button "Vérifier ma déclaration", class: "btn svl-shop-button" %>
+  <% end %>
+</div>

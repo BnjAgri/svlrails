@@ -60,7 +60,7 @@ class CommercialCheckout
     end
   end
 
-  def create!(quote_digest:, request:, token:, promotion_code: nil)
+  def create!(quote_digest:, request:, token:, promotion_code: nil, terms_version: nil)
     CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox)
     attempt = owned_attempt
     # An existing result is returned before delivery, catalogue or promotion reads.
@@ -84,7 +84,8 @@ class CommercialCheckout
       selection = evidence.fetch(:selection)
       address = selection.fetch("search_address")
       recipient = selection.fetch("recipient")
-      order = Order.create!(quote.order_attributes.merge(
+      contractual_attributes = terms_version ? SalesTerms.order_attributes(terms_version) : {}
+      order = Order.create!(quote.order_attributes.merge(contractual_attributes).merge(
         "customer_email" => @email, "shipping_first_name" => recipient.fetch("first_name"),
         "shipping_last_name" => recipient.fetch("last_name"), "shipping_address" => address.fetch("street"),
         "shipping_postcode" => address.fetch("postcode"), "shipping_city" => address.fetch("city"),
