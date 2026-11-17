@@ -45,7 +45,7 @@ class CatalogueImportTest < ActiveSupport::TestCase
   end
 
   test "an explicit reviewed update preserves order lines totals and unlisted commercial data" do
-    demo = Product.create!(name: "Demo", slug: "demo", price_cents: 100, description: "Keep this text")
+    demo = Product.create!(name: "Demo", slug: "demo", price_cents: 100, short_description: "Keep this text")
     order = orders(:guest)
     item = order.order_items.create!(product: demo, quantity: 2, unit_price_cents: 100)
     original_order, original_item = order.attributes, item.attributes
@@ -57,7 +57,8 @@ class CatalogueImportTest < ActiveSupport::TestCase
     assert_difference "Product.count", 3 do
       @importer.apply!(plan)
     end
-    assert_equal "Keep this text", demo.reload.description
+    assert_equal "Keep this text", demo.reload.short_description
+    assert_equal @catalogue.first.fetch("description"), demo.description
     assert_equal 1750, demo.price_cents
     assert_equal original_order, order.reload.attributes
     assert_equal original_item, item.reload.attributes

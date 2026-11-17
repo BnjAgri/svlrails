@@ -64,7 +64,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
   end
 
   test "missing image description and optional details have clean fallbacks" do
-    @product.update!(sku: "SVL-WITHOUT-PHOTO")
+    @product.update!(sku: "SVL-WITHOUT-PHOTO", description: nil, ingredients: nil, storage_instructions: nil)
     get shop_product_path(slug: @product.slug)
     assert_response :success
     assert_select ".svl-catalogue-placeholder", text: /Photographie à venir/

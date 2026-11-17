@@ -4,7 +4,7 @@ require "yaml"
 class CatalogueImport
   class Conflict < StandardError; end
 
-  ATTRIBUTES = %w[name slug sku net_weight_grams packaging_type ingredients active price_cents].freeze
+  ATTRIBUTES = %w[name slug sku net_weight_grams packaging_type description ingredients active price_cents].freeze
   SKUS = %w[SVL-PAIL-S100 SVL-PAIL-P250 SVL-COMP-100 SVL-SPIRATHLON-110].freeze
   REQUIRED = %w[name slug sku net_weight_grams active price_cents].freeze
 
