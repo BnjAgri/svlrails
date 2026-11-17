@@ -91,10 +91,11 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
         create_live_order
       end
       assert_equal [ 7900, 100, 0, 7800 ], @order.attributes.values_at("subtotal_cents", "discount_cents", "shipping_cents", "total_cents")
-      assert_equal 0, @client_constructions
-      assert_empty @sessions.creates
+      assert_redirected_to "https://checkout.stripe.com/c/pay/test"
+      assert_equal 1, @client_constructions
+      assert_equal 1, @sessions.creates.size
       attempt = @order.stripe_checkout_attempts.sole
-      assert attempt.prepared?
+      assert attempt.open?
       assert_equal true, attempt.configuration_snapshot.fetch("livemode")
       assert_equal %w[card sepa_debit], attempt.request_payload.fetch("payment_method_types")
       assert_equal({ "enabled" => false }, attempt.request_payload.fetch("automatic_tax"))
@@ -114,7 +115,7 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
       assert_select "button", text: "Continuer vers le paiement"
       assert_not_includes response.body, "Aperçu de test"
       emit_live_payment
-      assert_equal [ false ], @sessions.transactions
+      assert_equal [ false, false ], @sessions.transactions
       event = live_event
       signed_live_request(event, signature: false)
       assert_response :bad_request
@@ -217,10 +218,9 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
   test "uncertain creation retries identical live request and key and refuses a changed configuration" do
     live_checkout do
       accept_live_quote(promotion: true)
-      create_live_order
       create = @sessions.on_create
       @sessions.on_create = ->(*) { raise Stripe::APIConnectionError, "Synthetic uncertainty" }
-      post payment_commercial_checkout_path, params: { attempt_token: @attempt_token }
+      create_live_order
       assert_response :see_other
       assert @order.stripe_checkout_attempts.sole.creating?
       @sessions.on_create = create
@@ -239,6 +239,7 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
     live_checkout do
       accept_live_quote
       create_live_order
+      initial_clients = @client_constructions
       other = open_session
       assert_no_difference [ "Order.count", "StripeCheckoutAttempt.count", "SolidQueue::Job.count" ] do
         other.get status_commercial_checkout_path, params: { attempt_token: @attempt_token }
@@ -249,7 +250,7 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
           other.assert_response :not_found
         end
       end
-      assert_equal 0, @client_constructions
+      assert_equal initial_clients, @client_constructions
     end
   end
 
@@ -289,7 +290,9 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
   test "concurrent public payment requests cannot emit a second live session or generation" do
     live_checkout do
       accept_live_quote
-      create_live_order
+      # Start with an order whose initial preparation failed, before any emission.
+      PrepareStripeCheckoutSession.stub(:new, ->(**) { raise StripeOrderLock::Busy }) { create_live_order }
+      assert_empty @order.stripe_checkout_attempts
       entered, release = Queue.new, Queue.new
       create = @sessions.on_create
       @sessions.on_create = lambda do |*args|

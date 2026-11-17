@@ -94,6 +94,8 @@ class CommercialCheckoutsController < ApplicationController
     # Separate transaction, after order + reservation + notifications have committed.
     # prepare! persists a generation; it never calls Stripe.
     checkout_service.prepare!
+    return redirect_to_stripe if stripe_redirect_enabled?
+
     redirect_to_order("Votre commande est enregistrée. Consultez ci-dessous l’état de votre paiement.")
   end
 
@@ -108,6 +110,17 @@ class CommercialCheckoutsController < ApplicationController
   end
 
   def payment
+    redirect_to_stripe
+  end
+
+  def cancel
+    checkout_service.cancel!
+    redirect_to_order("Annulation confirmée après vérification de l’absence de paiement.")
+  end
+
+  private
+
+  def redirect_to_stripe
     # A second, independent barrier: a UI capability never authorizes emission.
     CommercialCheckoutAccess.public! unless Rails.env.test?
     authorize_stripe_redirect!
@@ -123,13 +136,6 @@ class CommercialCheckoutsController < ApplicationController
   rescue URI::InvalidURIError
     payment_unavailable
   end
-
-  def cancel
-    checkout_service.cancel!
-    redirect_to_order("Annulation confirmée après vérification de l’absence de paiement.")
-  end
-
-  private
 
   def private_response
     response.headers["Cache-Control"] = "private, no-store"

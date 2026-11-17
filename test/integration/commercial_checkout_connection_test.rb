@@ -14,6 +14,30 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
 
   teardown { cleanup_checkout_flow }
 
+  test "payment rejects null and foreign origins even with a valid CSRF token" do
+    connected_checkout do
+      accept_quote
+      submit_order
+      @fixture.redirect_authorized = true
+      previous = ActionController::Base.allow_forgery_protection
+      ActionController::Base.allow_forgery_protection = true
+      assert ActionController::Base.forgery_protection_origin_check
+      get status_commercial_checkout_path, params: { attempt_token: @attempt_token }
+      assert_equal "same-origin", response.headers["Referrer-Policy"]
+      assert_select "meta[name=referrer]", count: 0
+      token = css_select("form[action='#{payment_commercial_checkout_path}'] input[name=authenticity_token]").sole["value"]
+      [ "null", "https://attacker.example" ].each do |origin|
+        post payment_commercial_checkout_path, params: { attempt_token: @attempt_token, authenticity_token: token },
+          headers: { "HTTP_ORIGIN" => origin }
+        assert_response :unprocessable_content
+        assert_empty @sessions.creates
+        assert current_order.stripe_checkout_attempts.sole.prepared?
+      end
+    ensure
+      ActionController::Base.allow_forgery_protection = previous
+    end
+  end
+
   test "public order requires the displayed terms and preserves one durable copy without reattaching it at payment" do
     config = Rails.application.config.x.order_email
     previous_from = config.from

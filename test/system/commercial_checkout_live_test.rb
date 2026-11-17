@@ -91,13 +91,19 @@ class CommercialCheckoutLiveSystemTest < ApplicationSystemTestCase
         assert page.evaluate_script("['.svl-checkout-total', '#checkout-delivery-commitment', 'button[formaction=\"/commande\"]'].every(selector => { const rect = document.querySelector(selector).getBoundingClientRect(); return rect.top >= 0 && rect.bottom <= window.innerHeight })")
         page.save_screenshot("/tmp/svl-b10e2-mobile-validation.png")
       end
+      # Keep this production-factory test on the local fallback page. Successful
+      # browser redirects are observed separately with Stripe navigation blocked.
+      create = @sessions.on_create
+      @sessions.on_create = ->(*) { raise Timeout::Error, "Synthetic Stripe timeout" }
       click_button "Commander avec obligation de paiement"
       assert_selector "h1", text: "Suivi de votre commande"
       assert_button "Continuer vers le paiement"
-      assert_text "paiement reste à confirmer"
+      assert_text "reprenez son suivi sans créer une autre commande"
       @order = CheckoutAttempt.where.not(id: @initial_attempts).sole.order
       assert @order.pending?
-      assert_empty @sessions.creates
+      assert_equal 1, @sessions.creates.size
+      assert @order.stripe_checkout_attempts.sole.creating?
+      @sessions.on_create = create
       assert_selector "#order-delivery-commitment", text: SalesTerms::DELIVERY_COMMITMENT
       assert_no_text "À confirmer avant publication"
       if home
@@ -117,7 +123,7 @@ class CommercialCheckoutLiveSystemTest < ApplicationSystemTestCase
       click_link "Actualiser le suivi"
       assert_selector "#commercial-order-status", text: "Paiement confirmé"
       assert @order.reload.paid?
-      assert_equal [ false ], @sessions.transactions
+      assert_equal [ false, false ], @sessions.transactions
       assert_equal home ? 210 : 550, @order.order_items.sole.tax_rate_bps
     end
   end
