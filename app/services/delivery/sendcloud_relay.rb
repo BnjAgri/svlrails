@@ -57,7 +57,7 @@ module Delivery
         begin
           normalize(point, address, contracts: contracts)
         rescue Preparation::Error => error
-          raise unless %i[service_unavailable not_found destination_not_allowed].include?(error.code)
+          raise unless %i[service_unavailable not_found destination_not_allowed invalid_address].include?(error.code)
           nil
         end
       end

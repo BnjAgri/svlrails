@@ -25,6 +25,46 @@ class SendcloudDeliveryTest < ActiveSupport::TestCase
     assert_equal 2, @requests.count { |http| http.method == "POST" && http.path.end_with?("check-availability") }
   end
 
+  test "search skips an IGN unrecognized point and preserves a following valid point" do
+    invalid_point = @point.deep_dup
+    invalid_point["id"] = "000041"
+    invalid_point["address"]["house_number"] = "99"
+    @handlers[[ "GET", "panel.sendcloud.sc", "/api/v3/service-points" ]] = lambda do |*|
+      Response.new(listing.deep_merge("data" => { "results" => [ invalid_point, @point ] }))
+    end
+    reject_ign_query_starting_with("99 ")
+
+    listing = @preparation.search(@request, owner: @owner)
+    choice = listing.fetch("choices").sole
+    assert_equal "000042", choice.fetch("reference")
+    assert_equal "2 rue Fictive", choice.fetch("street")
+    assert @requests.none? { |request| request.path.include?("000041") }
+    snapshot = @preparation.select(@request, token: choice.fetch("selection_token"), owner: @owner)
+    assert_equal "000042", snapshot.dig("service", "reference")
+  end
+
+  test "search returns an empty list when every point is IGN unrecognized" do
+    @point["address"]["house_number"] = "99"
+    second_point = @point.merge("id" => "000043")
+    @handlers[[ "GET", "panel.sendcloud.sc", "/api/v3/service-points" ]] = lambda do |*|
+      Response.new(listing.deep_merge("data" => { "results" => [ @point, second_point ] }))
+    end
+    reject_ign_query_starting_with("99 ")
+
+    listing = @preparation.search(@request, owner: @owner)
+    assert_empty listing.fetch("choices")
+    assert_equal 3, @requests.count { |request| request.uri.host == "data.geopf.fr" }
+    assert @requests.none? { |request| request.method == "POST" }
+  end
+
+  test "search still rejects an IGN unrecognized customer address before Sendcloud lookup" do
+    reject_ign_query_starting_with("1 ")
+
+    assert_delivery_error(:invalid_address) { @preparation.search(@request, owner: @owner) }
+    assert_equal 1, @requests.size
+    assert_equal "data.geopf.fr", @requests.sole.uri.host
+  end
+
   test "authentication stays server side and all requests have verified TLS and bounded transport" do
     listing = @preparation.search(@request, owner: @owner)
     @requests.each do |http|
@@ -277,5 +317,16 @@ class SendcloudDeliveryTest < ActiveSupport::TestCase
     query = URI.decode_www_form(@requests.last.uri.query).to_h
     assert_equal "MR-000042", query.fetch("carrier_service_point_id")
     assert_equal "true", query.fetch("use_integration_carriers")
+  end
+
+  private
+
+  def reject_ign_query_starting_with(prefix)
+    key = [ "GET", "data.geopf.fr", "/geocodage/search" ]
+    original = @handlers.fetch(key)
+    @handlers[key] = lambda do |request|
+      query = URI.decode_www_form(request.uri.query).to_h.fetch("q")
+      query.start_with?(prefix) ? Response.new("type" => "FeatureCollection", "features" => []) : original.call(request)
+    end
   end
 end
