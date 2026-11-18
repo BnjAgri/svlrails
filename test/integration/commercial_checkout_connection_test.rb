@@ -68,7 +68,11 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
       snapshot = order.terms_text
       SalesTerms.stub(:text, "Conditions ultérieures différentes") do
         email = OrderMailer.order_created(order)
-        assert_equal snapshot, email.attachments.sole.decoded
+        attachment = email.attachments.sole
+        assert_equal "cgv-#{order.terms_version}.txt", attachment.filename
+        assert_equal snapshot, attachment.decoded
+        assert_includes attachment.decoded, "SIREN 533 925 681"
+        assert_not_includes attachment.decoded, "Ouvrir le zip"
         assert_includes email.text_part.body.decoded, order.terms_version
         assert_includes email.text_part.body.decoded, order.delivery_commitment
         assert_not_includes email.text_part.body.decoded, "À confirmer avant publication"

@@ -8,7 +8,7 @@
     <% title, body = section.split("\n", 2) %>
     <section class="<%= 'svl-legal-guarantees' if title.start_with?('ENCADRÉ') %>">
       <h2><%= title %></h2>
-      <%= simple_format(body) %>
+      <%= simple_format(body.sub("Renoncer au contrat ici (/retractation)", link_to("Renoncer au contrat ici", withdrawal_path))) %>
     </section>
   <% end %>
 </article>
