@@ -4,11 +4,19 @@
   <p class="alert alert-warning">La commande en ligne reste fermée.</p>
   <p>Version <%= SalesTerms::VERSION %> · <%= link_to "Télécharger les conditions et le formulaire (texte)", terms_path(format: :text) %></p>
   <p><%= link_to "Nous contacter", contact_path %> · <%= link_to "Renoncer au contrat ici", withdrawal_path %></p>
-  <% @terms.split(/\n(?=\d+\. |ANNEXE |ENCADRÉ )/).drop(1).each do |section| %>
+  <% _, terms_body = @terms.split("\n\n", 2) %>
+  <% seller, *sections = terms_body.split(/\n(?=Article \d+ — |ANNEXE |ENCADRÉ )/) %>
+  <% seller_name, seller_details = seller.strip.split("\n", 2) %>
+  <% email = "spirulineventoux@gmail.com" %>
+  <% email_link = mail_to(email) %>
+  <%= simple_format("#{tag.strong(seller_name)}\n#{seller_details.sub(email, email_link)}") %>
+  <% sections.each do |section| %>
     <% title, body = section.split("\n", 2) %>
+    <% body = body.sub("Renoncer au contrat ici (/retractation)", link_to("Renoncer au contrat ici", withdrawal_path)).gsub(email, email_link) %>
+    <% body = body.gsub(/7 jours ouvrés à compter de la confirmation du paiement|14 jours(?: à compter de la réception)?/) { |duration| tag.strong(duration) } %>
     <section class="<%= 'svl-legal-guarantees' if title.start_with?('ENCADRÉ') %>">
       <h2><%= title %></h2>
-      <%= simple_format(body.sub("Renoncer au contrat ici (/retractation)", link_to("Renoncer au contrat ici", withdrawal_path))) %>
+      <%= simple_format(body) %>
     </section>
   <% end %>
 </article>

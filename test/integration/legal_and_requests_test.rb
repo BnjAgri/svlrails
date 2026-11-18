@@ -31,9 +31,11 @@ class LegalAndRequestsTest < ActionDispatch::IntegrationTest
     assert_select ".svl-legal-guarantees", text: /deux ans.*vices cachés/m
     assert_select ".svl-legal", text: /Formulaire type de rétractation/
     assert_select ".svl-legal", text: /Ouvrir le zip/i, count: 0
-    assert_select ".svl-legal", text: /Benjamin Masson, entrepreneur individuel \(EI\), exploitant agricole — Spiruline Ventoux Luberon.*1784 chemin des Brunettes, 84210 Pernes-les-Fontaines.*spirulineventoux@gmail\.com.*SIREN 533 925 681/m
+    assert_select ".svl-legal", text: /Benjamin Masson, entrepreneur individuel \(EI\), exploitant agricole — Spiruline Ventoux Luberon.*1784 chemin des Brunettes, 84210 Pernes-les-Fontaines.*SIREN 533 925 681.*spirulineventoux@gmail\.com/m
+    assert_select ".svl-legal > p a[href='mailto:spirulineventoux@gmail.com']"
+    assert_select ".svl-legal section h2", text: /\AArticle [1-6] — /, count: 6
     assert_select ".svl-legal section a[href=?]", withdrawal_path, text: "Renoncer au contrat ici"
-    assert_select ".svl-legal", text: /Les prix sont en euros TTC/
+    assert_select ".svl-legal", text: /Les prix sont indiqués en euros TTC/
     assert_select ".svl-legal", text: /À CONFIRMER/, count: 0
     assert_select ".svl-legal", text: /téléphone|médiateur/i, count: 0
     assert_includes response.body, SalesTerms::VERSION

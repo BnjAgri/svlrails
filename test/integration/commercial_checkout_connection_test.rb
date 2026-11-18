@@ -72,6 +72,7 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
         assert_equal "cgv-#{order.terms_version}.txt", attachment.filename
         assert_equal snapshot, attachment.decoded
         assert_includes attachment.decoded, "SIREN 533 925 681"
+        assert_includes attachment.decoded, "Article 6 — Service après-vente et garanties"
         assert_not_includes attachment.decoded, "Ouvrir le zip"
         assert_includes email.text_part.body.decoded, order.terms_version
         assert_includes email.text_part.body.decoded, order.delivery_commitment
