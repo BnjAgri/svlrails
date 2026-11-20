@@ -1,5 +1,5 @@
-<% content_for :title, "Spiruline | Source naturelle de protéines pour votre vitalité" %>
-<% content_for :meta_description, "Spiruline Ventoux Luberon : production artisanale de spiruline à Pernes-les-Fontaines et vente directe en ligne." %>
+<% content_for :title, "Spiruline artisanale à Pernes-les-Fontaines | Spiruline Ventoux Luberon" %>
+<% content_for :meta_description, "Spiruline Ventoux Luberon : production artisanale de spiruline à Pernes-les-Fontaines et vente directe au marché." %>
 <% content_for :full_width, "true" %>
 <% content_for :head do %>
   <%= tag.link rel: "canonical", href: "https://www.spiruline-ventoux-luberon.fr/" %>
@@ -8,20 +8,23 @@
 <section class="svl-home-hero" aria-labelledby="home-heading">
   <div class="svl-home-width svl-home-hero__content">
     <div class="svl-home-hero__introduction">
-      <h1 id="home-heading">Source naturelle de protéines pour votre vitalité</h1>
-      <p>Bienvenue sur le site de ma ferme, blottie à Pernes les Fontaines, dans le Vaucluse. Je suis Benjamin, artisan spirulinier depuis 2010. Passionné par cette petite algue et la vie qui l’accompagne, je vous propose de retrouver directement, chez vous, une spiruline artisanale, locale, de qualité, sans compromis, ni le moindre intermédiaire.</p>
+      <h1 id="home-heading">Spiruline artisanale à Pernes-les-Fontaines</h1>
+      <p>Je suis Benjamin, artisan spirulinier depuis 2010. Au pied du Ventoux, je cultive, récolte et sèche ma spiruline à la ferme et vous la propose en vente directe.</p>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <%= link_to "Voir la boutique", shop_path, class: "svl-home-cta" %>
+        <% if @duo_product %>
+          <%= link_to "Découvrir le Duo de la ferme", shop_path(anchor: "duo-de-la-ferme"), class: "svl-home-cta svl-home-cta--secondary" %>
+        <% end %>
+      </div>
     </div>
     <%= image_tag "legacy/Home_Benjamin-110.jpg", alt: "Benjamin, artisan spirulinier à Pernes-les-Fontaines", width: 110, height: 110, class: "svl-home-hero__portrait" %>
     <div class="svl-home-hero__products">
       <h2>Nos produits</h2>
       <p><strong>SPIRULINE 100% PURE, en paillettes, séchée à froid.</strong><br>Une spiruline artisanale, cultivée au pied du Ventoux, pour enrichir votre alimentation au quotidien. Sachet de 100 g.</p>
       <p><strong>SPIRATHLON : spiruline enrichie en acérola (vitamine C).</strong><br>Spirathlon® : l'association de ma spiruline et de l'acérola, au goût acidulé.</p>
-      <p><strong><span class="svl-home-hero__new">NOUVEAU /</span> SPIRULINE COMPRIMÉ : spiruline 100% pure, compressée</strong><br>Pratique et facile à utiliser.</p>
+      <p><strong>SPIRULINE EN COMPRIMÉS : spiruline 100 % pure, compressée.</strong><br>Pratique et facile à utiliser.</p>
     </div>
     <%= image_tag "legacy/Packaging12-228x185-1.png", alt: "Sachets de Spirathlon et de spiruline Ventoux Luberon", width: 228, height: 185, class: "svl-home-hero__packaging" %>
-    <div class="svl-home-hero__action">
-      <%= link_to "Commander", "#boutique", class: "svl-home-cta", data: { turbo: false } %>
-    </div>
   </div>
   <svg class="svl-home-divider" width="1280" height="100" viewBox="0 0 1280 140" preserveAspectRatio="none" aria-hidden="true" focusable="false">
     <g transform="translate(1280 0) scale(-1 1)"><path d="M0 70.35l320-49.24 640 98.49 320-49.25V140H0V70.35z" /></g>
@@ -52,19 +55,22 @@
       <div class="d-flex flex-wrap gap-2">
         <%= link_to "Toute la boutique →", shop_path, class: "svl-shop-secondary" %>
         <%= link_to "Connexion", new_user_session_path, class: "svl-shop-secondary" %>
-        <%= link_to "Blog", blog_path, class: "svl-shop-secondary" %>
         <%= link_to "Voir le panier", cart_path, class: "btn svl-shop-link" %>
       </div>
     </div>
-    <div class="svl-product-grid">
-      <% @products.each do |product| %>
-        <article class="svl-product-card">
-          <h3><%= link_to product.name, shop_product_path(slug: product.slug) %></h3>
-          <%= render "products/availability", product: product %>
-          <p class="svl-product-card__price"><%= cart_price(product.price_cents) %> € TTC</p>
-          <%= render "products/purchase", product: product %>
-        </article>
-      <% end %>
-    </div>
+    <% if @products.empty? %>
+      <p>Retrouvez ma spiruline le samedi matin sur le marché de Pernes-les-Fontaines.</p>
+    <% else %>
+      <div class="svl-product-grid">
+        <% @products.each do |product| %>
+          <article class="svl-product-card">
+            <h3><%= link_to product.name, shop_product_path(slug: product.slug) %></h3>
+            <%= render "products/availability", product: product %>
+            <p class="svl-product-card__price"><%= shop_price(product.price_cents) %> TTC</p>
+            <%= render "products/purchase", product: product %>
+          </article>
+        <% end %>
+      </div>
+    <% end %>
   </div>
 </section>

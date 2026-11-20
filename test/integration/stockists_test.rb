@@ -1,0 +1,115 @@
+require "test_helper"
+
+class StockistsTest < ActionDispatch::IntegrationTest
+  include Devise::Test::IntegrationHelpers
+
+  test "the public list groups visible points by commune and includes points without coordinates" do
+    market = Stockist.create!(name: "Marché", address: "2 rue de Test 84210", city: "Pernes-les-Fontaines", visible: true)
+    Stockist.create!(name: "Comptoir", address: "1 rue de Test 84400", city: "Apt", visible: true, website_url: "https://example.test")
+    Stockist.create!(name: "Épicerie", address: "3 rue de Test 84400", city: "APT", visible: true)
+    Stockist.create!(name: "Adresse privée", address: "4 rue de Test 84210", city: "Pernes-les-Fontaines")
+
+    get stockists_path
+    assert_response :success
+    assert_equal "/points-de-vente/", stockists_path
+    assert_select "h1", "Où trouver ma spiruline ?"
+    assert_equal [ "Apt", "Pernes-les-Fontaines" ], css_select("main h2").map(&:text)
+    assert_equal %w[Comptoir Épicerie Marché], css_select("main h3").map(&:text)
+    assert_select "main a[href='https://example.test']", text: "Site web"
+    assert_select "main a[aria-label='Itinéraire vers Marché']" do |links|
+      directions = URI.parse(links.first["href"])
+      assert_equal "www.google.com", directions.host
+      assert_equal market.full_address, URI.decode_www_form(directions.query).to_h.fetch("destination")
+    end
+    assert_select "main", text: /2 rue de Test 84210 Pernes-les-Fontaines/
+    assert_no_match "Adresse privée", response.body
+  end
+
+  test "only the stockists page can render a map and a secret token stays private" do
+    previous_token = ENV["MAPBOX_ACCESS_TOKEN"]
+    Stockist.create!(name: "Comptoir", address: "1 rue de Test 84400", city: "Apt",
+      latitude: 43.876, longitude: 5.396, visible: true)
+
+    ENV["MAPBOX_ACCESS_TOKEN"] = "sk.secret"
+    get stockists_path
+    assert_response :success
+    assert_select "[data-controller=stockist-map]", count: 0
+    assert_no_match "sk.secret", response.body
+
+    ENV["MAPBOX_ACCESS_TOKEN"] = "pk.recette"
+    get root_path
+    assert_select "[data-controller=stockist-map]", count: 0
+    get stockists_path
+    assert_select "[data-controller=stockist-map][hidden]"
+    assert_select "main h3", text: "Comptoir"
+  ensure
+    ENV["MAPBOX_ACCESS_TOKEN"] = previous_token
+  end
+
+  test "the homepage link and old URL follow the confirmation of the last visible point" do
+    stockist = Stockist.create!(name: "Comptoir", address: "1 rue de Test 84400", city: "Apt")
+    assert_not stockist.visible?
+    get stockists_path
+    assert_response :success
+    assert_select "main a", text: "marché de Pernes-les-Fontaines"
+
+    [ false, true, false ].each do |visible|
+      stockist.update!(visible:)
+      get root_path
+      assert_select "section[aria-labelledby=market-heading] a[href=?]", stockists_path,
+        text: "Trouver un point de vente", count: visible ? 1 : 0
+
+      get Article::STOCKISTS_PATH
+      assert_equal "no-store", response.headers["Cache-Control"]
+      if visible
+        assert_response :moved_permanently
+        assert_redirected_to stockists_path
+      else
+        assert_response :not_found
+        assert_nil response.headers["Location"]
+      end
+    end
+  end
+
+  test "the old reseller article stays a draft and its Rails URL stays private" do
+    admin = users(:admin)
+    archive = Article.create!(user: admin, title: "Où retrouver votre spiruline préférée ?", slug: "2420-2",
+      legacy_path: Article::STOCKISTS_PATH, wordpress_published_at: Time.utc(2023, 1, 16, 10, 25, 1))
+    stockist = Stockist.create!(name: "Comptoir", address: "1 rue de Test 84400", city: "Apt", visible: true)
+    sign_in admin
+
+    patch publish_admin_article_path(archive)
+    assert_redirected_to admin_article_path(archive)
+    patch admin_article_path(archive), params: { article: { published_at: Time.current } }
+    assert_response :unprocessable_entity
+    assert_nil archive.reload.published_at
+    assert_equal Time.utc(2023, 1, 16, 10, 25, 1), archive.wordpress_published_at
+
+    get blog_article_path(slug: archive.slug)
+    assert_response :not_found
+    get blog_path
+    assert_select "main a", text: archive.title, count: 0
+    get stockists_path
+    assert_select "main h3", text: stockist.name
+  end
+
+  test "only admins can manage points of sale and invalid coordinates and URLs are rejected" do
+    params = { stockist: { name: "Comptoir", address: "1 rue de Test 84400", city: "Apt" } }
+    get admin_stockists_path
+    assert_redirected_to new_user_session_path
+    sign_in users(:customer)
+    assert_no_difference "Stockist.count" do
+      post(admin_stockists_path, params:)
+      assert_response :forbidden
+    end
+
+    sign_in users(:admin)
+    [ { latitude: 44 }, { latitude: 91, longitude: 5 }, { latitude: "nord", longitude: 5 },
+      { website_url: "javascript:alert(1)" } ].each do |fields|
+      assert_no_difference "Stockist.count" do
+        post admin_stockists_path, params: { stockist: params[:stockist].merge(fields) }
+        assert_response :unprocessable_entity
+      end
+    end
+  end
+end

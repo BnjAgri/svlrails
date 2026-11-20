@@ -16,7 +16,7 @@
       <%= link_to "Commander", commercial_checkout_path, class: "btn svl-shop-button" %>
     <% else %>
       <button type="button" class="btn svl-shop-button" disabled aria-describedby="checkout-closed">Commander</button>
-      <p id="checkout-closed" class="mt-2" role="status">La commande en ligne se prépare. Le checkout commercial est actuellement fermé.</p>
+      <p id="checkout-closed" class="mt-2" role="status">Les commandes en ligne sont actuellement fermées.</p>
     <% end %>
     <%= button_to "Vider le panier", cart_path, method: :delete, class: "btn btn-outline-danger mt-2" %>
   <% end %>

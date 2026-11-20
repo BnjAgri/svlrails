@@ -34,7 +34,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     originals = Product.order(:id).map(&:attributes)
     get shop_path
     assert_response :success
-    assert_select ".svl-catalogue-empty", text: /Le catalogue se prépare/
+    assert_select ".svl-catalogue-empty", text: /Vente directe au marché/
     assert_select ".svl-catalogue-card, #duo-de-la-ferme", count: 0
     assert_select "form[action=?]", cart_items_path, count: 0
     assert_equal originals, Product.order(:id).map(&:attributes)
@@ -67,10 +67,8 @@ class ProductsTest < ActionDispatch::IntegrationTest
     @product.update!(sku: "SVL-WITHOUT-PHOTO", description: nil, ingredients: nil, storage_instructions: nil)
     get shop_product_path(slug: @product.slug)
     assert_response :success
-    assert_select ".svl-catalogue-placeholder", text: /Photographie à venir/
-    assert_select ".svl-catalogue-image img", count: 0
-    assert_select ".svl-product-details", text: /informations détaillées.*bientôt disponibles/
-    assert_select "#ingredients-heading, #storage-heading", count: 0
+    assert_select ".svl-catalogue-placeholder, .svl-catalogue-image", count: 0
+    assert_select "#description-heading, #ingredients-heading, #storage-heading", count: 0
     @product.update!(image_url: "https://example.com/photo.jpg", image_alt: "")
     get shop_product_path(slug: @product.slug)
     assert_select ".svl-catalogue-image img[alt=?]", @product.name

@@ -11,10 +11,15 @@ Rails.application.routes.draw do
   get "ferme-local/", to: "pages#farm", as: :farm, trailing_slash: true
   get "comment-la-consommer/", to: "pages#consumption", as: :consumption, trailing_slash: true
   get "composition/", to: "pages#composition", as: :composition, trailing_slash: true
+  get "points-de-vente/", to: "stockists#index", as: :stockists, trailing_slash: true
+  get Article::STOCKISTS_PATH, to: "stockists#legacy", format: false
   get "boutique/", to: "products#index", as: :shop, trailing_slash: true
   get "boutique/:slug/", to: "products#show", as: :shop_product, trailing_slash: true
   get "blog", to: "articles#index", as: :blog
   get "blog/:slug", to: "articles#show", as: :blog_article
+  Article::LEGACY_PATHS.excluding(Article::STOCKISTS_PATH).each do |path|
+    get path, to: "articles#legacy", defaults: { legacy_path: path }, format: false
+  end
 
   resource :cart, only: [ :show, :destroy ] do
     resources :items, only: [ :create, :update, :destroy ], controller: "cart_items", param: :product_id
@@ -42,6 +47,7 @@ Rails.application.routes.draw do
       post :select, on: :member
     end
     resources :promotion_codes, only: [ :index, :new, :create, :edit, :update ]
+    resources :stockists, path: "points-de-vente", only: [ :index, :new, :create, :edit, :update ]
     resources :products, only: [ :index, :new, :create, :edit, :update ] do
       get :preview, on: :member
     end

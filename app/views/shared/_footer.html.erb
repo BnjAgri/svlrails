@@ -6,9 +6,12 @@
         <h3 class="svl-footer-heading">Sur le marché</h3>
         <p>Chaque samedi de 8h à 12h30, sur le marché de Pernes-les-Fontaines, devant le 277 quai de Verdun, 84210.</p>
         <%= link_to "Pour y aller", "https://www.google.com/maps/search/?api=1&query=277+quai+de+Verdun+84210+Pernes-les-Fontaines" %>
+        <% if @show_stockists_link %>
+          <p class="mt-3 mb-0"><%= link_to "Trouver un point de vente", stockists_path %></p>
+        <% end %>
       </section>
       <section class="svl-footer-contact" aria-labelledby="contact-heading">
-        <p><%= link_to "Commande en ligne", shop_path %></p>
+        <p><%= link_to "Voir la boutique", shop_path %></p>
         <p><%= link_to "Conditions générales de vente", terms_path, target: "_blank", rel: "noopener", aria: { label: "Conditions générales de vente (nouvel onglet)" } %><br>
           <%= link_to "Nous contacter", contact_path %><br>
           <%= link_to "Renoncer au contrat ici", withdrawal_path %></p>

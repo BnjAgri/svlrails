@@ -20,7 +20,7 @@
       <%= link_to "Boutique", shop_path %> <span aria-hidden="true">/</span> <span aria-current="page"><%= @product.name %></span>
     </nav>
     <article class="svl-product-detail__grid">
-      <%= render "products/image", product: @product %>
+      <%= product_photo(@product) %>
       <div class="svl-product-detail__summary">
         <p class="svl-catalogue-eyebrow">Spiruline Ventoux Luberon</p>
         <%= render "products/availability", product: @product %>
@@ -45,14 +45,12 @@
       <%= render "products/paillettes_lot", product: @product, preview: @preview %>
     <% end %>
     <div class="svl-product-details">
-      <section aria-labelledby="description-heading">
-        <h2 id="description-heading">À propos de ce produit</h2>
-        <% if @product.description.present? %>
+      <% if @product.description.present? %>
+        <section aria-labelledby="description-heading">
+          <h2 id="description-heading">À propos de ce produit</h2>
           <%= simple_format(h(@product.description)) %>
-        <% else %>
-          <p>Les informations détaillées de ce produit seront bientôt disponibles.</p>
-        <% end %>
-      </section>
+        </section>
+      <% end %>
       <% if @product.ingredients.present? %>
         <section aria-labelledby="ingredients-heading">
           <h2 id="ingredients-heading">Composition</h2>

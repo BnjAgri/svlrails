@@ -9,7 +9,7 @@ class PublicLayoutTest < ActionDispatch::IntegrationTest
     assert_select "link[rel=canonical]", count: 1
     assert_select "link[rel=canonical][href='https://www.spiruline-ventoux-luberon.fr/']", count: 1
     assert_select "meta[name=description]", count: 1
-    assert_select "meta[name=description][content=?]", "Spiruline Ventoux Luberon : production artisanale de spiruline à Pernes-les-Fontaines et vente directe en ligne."
+    assert_select "meta[name=description][content=?]", "Spiruline Ventoux Luberon : production artisanale de spiruline à Pernes-les-Fontaines et vente directe au marché."
 
     assert_equal [
       "Fatigue et alimentation",

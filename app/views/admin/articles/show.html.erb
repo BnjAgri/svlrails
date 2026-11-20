@@ -1,9 +1,12 @@
 <% content_for :title, @article.title %>
 <p>Status: <%= article_publication_status(@article) %></p>
+<% if @article.stockists_archive? %>
+  <p>Ancien billet conservé en brouillon. La liste actuelle se gère dans <%= link_to "Points de vente", admin_stockists_path %>.</p>
+<% end %>
 <div class="d-flex gap-2 mb-4">
   <%= link_to "Edit article", edit_admin_article_path(@article), class: "btn btn-primary" %>
-  <% unless @article.published? %>
-    <%= button_to "Publish now", publish_admin_article_path(@article), method: :patch, class: "btn btn-success" %>
+  <% unless @article.published? || @article.stockists_archive? %>
+    <%= button_to (@article.wordpress_published_at ? "Publier à la date d’origine" : "Publish now"), publish_admin_article_path(@article), method: :patch, class: "btn btn-success" %>
   <% end %>
   <% if @article.published_at.present? %>
     <%= button_to "Unpublish", unpublish_admin_article_path(@article), method: :patch, class: "btn btn-warning" %>
@@ -12,6 +15,6 @@
 </div>
 <%= render "articles/article", article: @article %>
 <% if @article.published? %>
-  <%= link_to "View public article", blog_article_path(slug: @article.slug), class: "btn btn-outline-primary" %>
+  <%= link_to "View public article", public_article_path(@article), class: "btn btn-outline-primary" %>
 <% end %>
 <%= link_to "Back to articles", admin_articles_path, class: "btn btn-outline-secondary" %>

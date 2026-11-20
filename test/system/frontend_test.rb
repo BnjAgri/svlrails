@@ -46,7 +46,7 @@ class FrontendTest < ApplicationSystemTestCase
 
   test "Bootstrap and Stimulus work on the public homepage" do
     visit root_url
-    assert_selector "h1", text: "Source naturelle de protéines pour votre vitalité"
+    assert_selector "h1", text: "Spiruline artisanale à Pernes-les-Fontaines"
 
     # Exercise the real ES modules without adding demo controls to the homepage.
     page.execute_script <<~JS

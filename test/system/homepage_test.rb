@@ -54,17 +54,14 @@ class HomepageTest < ApplicationSystemTestCase
         clip: { x: 0, y: 0, width: width, height: page.evaluate_script("document.documentElement.scrollHeight"), scale: 1 })
       File.binwrite(screenshot_directory.join("homepage-#{width}.png"), Base64.decode64(screenshot.fetch("data")))
 
-      find("a[href='#boutique']").send_keys(:enter)
-      assert_selector "#boutique:target"
-      assert_equal "#boutique", page.evaluate_script("location.hash")
-      page.document.synchronize do
-        visible = page.evaluate_script('(() => { const rect = document.querySelector("#boutique").getBoundingClientRect(); return rect.top >= 0 && rect.top < window.innerHeight; })()')
-        raise Capybara::ExpectationNotMet, "Catalogue has not scrolled into view" unless visible
-      end
+      find(".svl-home-cta[href='#{shop_path}']").send_keys(:enter)
+      assert_current_path shop_path
+      assert_selector "h1", text: "La boutique de la ferme"
+      visit root_url(anchor: "boutique")
     end
 
     within "#boutique" do
-      assert_text "17.40"
+      assert_text "17,40"
       click_button "Ajouter au panier"
     end
     assert_selector "h1", text: "Votre panier"
@@ -74,8 +71,8 @@ class HomepageTest < ApplicationSystemTestCase
     product.update!(price_cents: 1850)
     visit root_url
     within "#boutique" do
-      assert_text "18.50"
-      assert_no_text "17.40"
+      assert_text "18,50"
+      assert_no_text "17,40"
     end
   ensure
     page.current_window.resize_to(1400, 1000)

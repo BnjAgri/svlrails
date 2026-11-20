@@ -1,6 +1,6 @@
 <article class="svl-catalogue-card" id="shop-product-<%= product.id %>">
-  <%= link_to shop_product_path(slug: product.slug), class: "svl-catalogue-card__image-link", aria: { label: "Voir #{product.name}" } do %>
-    <%= render "products/image", product: product %>
+  <% if (photo = product_photo(product)) %>
+    <%= link_to photo, shop_product_path(slug: product.slug), class: "svl-catalogue-card__image-link", aria: { label: "Voir #{product.name}" } %>
   <% end %>
   <div class="svl-catalogue-card__body">
     <%= render "products/availability", product: product %>

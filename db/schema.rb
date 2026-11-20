@@ -10,19 +10,23 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_16_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_20_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   create_table "articles", force: :cascade do |t|
     t.text "content"
     t.datetime "created_at", null: false
+    t.boolean "html_content", default: false, null: false
     t.string "image_url"
+    t.string "legacy_path"
     t.datetime "published_at"
     t.string "slug", null: false
     t.string "title", null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
+    t.datetime "wordpress_published_at"
+    t.index ["legacy_path"], name: "index_articles_on_legacy_path", unique: true
     t.index ["published_at"], name: "index_articles_on_published_at"
     t.index ["slug"], name: "index_articles_on_slug", unique: true
     t.index ["user_id"], name: "index_articles_on_user_id"
@@ -192,9 +196,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_16_170000) do
     t.datetime "reviewed_at"
     t.string "status", default: "held", null: false
     t.datetime "updated_at", null: false
-    t.index ["check_after"], name: "index_promotion_reservations_due_for_check", where: "((status)::text = ANY ((ARRAY['held'::character varying, 'review'::character varying])::text[]))"
+    t.index ["check_after"], name: "index_promotion_reservations_due_for_check", where: "((status)::text = ANY (ARRAY[('held'::character varying)::text, ('review'::character varying)::text]))"
     t.index ["order_id"], name: "index_promotion_reservations_on_order_id", unique: true
-    t.index ["promotion_code_id", "customer_email"], name: "index_promotion_reservations_on_blocking_email", where: "((status)::text = ANY ((ARRAY['held'::character varying, 'review'::character varying])::text[]))"
+    t.index ["promotion_code_id", "customer_email"], name: "index_promotion_reservations_on_blocking_email", where: "((status)::text = ANY (ARRAY[('held'::character varying)::text, ('review'::character varying)::text]))"
     t.index ["promotion_code_id"], name: "index_promotion_reservations_on_promotion_code_id"
     t.index ["promotion_code_redemption_id"], name: "index_promotion_reservations_on_promotion_code_redemption_id", unique: true
     t.check_constraint "(confirmed_at IS NULL OR confirmed_at >= held_at) AND (released_at IS NULL OR released_at >= held_at) AND (reviewed_at IS NULL OR reviewed_at >= held_at)", name: "promotion_reservations_transition_dates"
@@ -342,6 +346,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_16_170000) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
+  create_table "stockists", force: :cascade do |t|
+    t.string "address", null: false
+    t.string "city", null: false
+    t.datetime "created_at", null: false
+    t.decimal "latitude", precision: 10, scale: 7
+    t.decimal "longitude", precision: 10, scale: 7
+    t.string "name", null: false
+    t.datetime "updated_at", null: false
+    t.boolean "visible", default: false, null: false
+    t.string "website_url"
+    t.check_constraint "(latitude IS NULL) = (longitude IS NULL)", name: "stockists_coordinate_pair"
+    t.check_constraint "latitude >= '-90'::integer::numeric AND latitude <= 90::numeric AND longitude >= '-180'::integer::numeric AND longitude <= 180::numeric", name: "stockists_coordinate_bounds"
+  end
+
   create_table "stripe_checkout_attempts", force: :cascade do |t|
     t.string "api_version", null: false
     t.string "builder_version", null: false
@@ -379,7 +397,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_16_170000) do
     t.check_constraint "generation = 1 AND previous_attempt_id IS NULL OR generation > 1 AND previous_attempt_id IS NOT NULL AND previous_attempt_id <> id", name: "stripe_checkout_attempts_generation"
     t.check_constraint "jsonb_typeof(request_payload) = 'object'::text AND request_payload <> '{}'::jsonb AND jsonb_typeof(configuration_snapshot) = 'object'::text AND configuration_snapshot <> '{}'::jsonb", name: "stripe_checkout_attempts_objects"
     t.check_constraint "request_digest::text ~ '^[a-f0-9]{64}$'::text AND quote_digest::text ~ '^[a-f0-9]{64}$'::text", name: "stripe_checkout_attempts_digests"
-    t.check_constraint "status::text = 'prepared'::text AND first_sent_at IS NULL AND stripe_session_id IS NULL OR status::text = 'creating'::text AND first_sent_at IS NOT NULL AND stripe_session_id IS NULL OR (status::text = ANY (ARRAY['open'::character varying, 'completed'::character varying]::text[])) AND first_sent_at IS NOT NULL AND stripe_session_id IS NOT NULL AND session_recorded_at IS NOT NULL OR status::text = 'nonpayable'::text AND first_sent_at IS NOT NULL AND stripe_session_id IS NOT NULL AND nonpayable_at IS NOT NULL AND nonpayment_proof IS NOT NULL AND jsonb_typeof(nonpayment_proof) = 'object'::text AND nonpayment_proof <> '{}'::jsonb OR status::text = 'review'::text AND reviewed_at IS NOT NULL AND last_error_code IS NOT NULL", name: "stripe_checkout_attempts_state"
+    t.check_constraint "status::text = 'prepared'::text AND first_sent_at IS NULL AND stripe_session_id IS NULL OR status::text = 'creating'::text AND first_sent_at IS NOT NULL AND stripe_session_id IS NULL OR (status::text = ANY (ARRAY['open'::character varying::text, 'completed'::character varying::text])) AND first_sent_at IS NOT NULL AND stripe_session_id IS NOT NULL AND session_recorded_at IS NOT NULL OR status::text = 'nonpayable'::text AND first_sent_at IS NOT NULL AND stripe_session_id IS NOT NULL AND nonpayable_at IS NOT NULL AND nonpayment_proof IS NOT NULL AND jsonb_typeof(nonpayment_proof) = 'object'::text AND nonpayment_proof <> '{}'::jsonb OR status::text = 'review'::text AND reviewed_at IS NOT NULL AND last_error_code IS NOT NULL", name: "stripe_checkout_attempts_state"
     t.check_constraint "total_cents > 0 AND currency::text = 'EUR'::text", name: "stripe_checkout_attempts_money"
   end
 

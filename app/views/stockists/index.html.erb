@@ -1,0 +1,36 @@
+<% content_for :title, "Où trouver ma spiruline ? | Spiruline Ventoux Luberon" %>
+<div class="svl-stockists mx-auto">
+  <h1 class="svl-editorial-heading mb-4">Où trouver ma spiruline ?</h1>
+  <% if @map_points.any? && @mapbox_token.start_with?("pk.") %>
+    <% content_for :head do %>
+      <%= stylesheet_link_tag "https://api.mapbox.com/mapbox-gl-js/v3.35.0/mapbox-gl.css", data: { turbo_track: "dynamic" } %>
+    <% end %>
+    <div class="svl-stockists-map mb-4 rounded" role="region" aria-label="Carte des points de vente"
+      data-controller="stockist-map" data-action="turbo:before-cache@document->stockist-map#removeMap"
+      data-stockist-map-token-value="<%= @mapbox_token %>"
+      data-stockist-map-points-value="<%= @map_points.to_json %>" hidden></div>
+  <% end %>
+  <% if @stockists_by_city.empty? %>
+    <p>Retrouvez-moi le samedi matin au <%= link_to "marché de Pernes-les-Fontaines", root_path(anchor: "market-heading") %>.</p>
+  <% else %>
+    <% @stockists_by_city.each_value do |stockists| %>
+      <section class="mb-4">
+        <h2 class="svl-editorial-heading h4 mb-3"><%= stockists.first.city %></h2>
+        <ul class="list-unstyled">
+          <% stockists.each do |stockist| %>
+            <li class="svl-stockist border rounded p-3 mb-2">
+              <h3 class="h6 fw-semibold mb-2"><%= stockist.name %></h3>
+              <address class="mb-2"><%= stockist.full_address %></address>
+              <div class="d-flex flex-wrap gap-3">
+                <%= link_to "Itinéraire", stockist_directions_url(stockist), aria: { label: "Itinéraire vers #{stockist.name}" } %>
+                <% if stockist.website_url %>
+                  <%= link_to "Site web", stockist.website_url, aria: { label: "Site web de #{stockist.name}" } %>
+                <% end %>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  <% end %>
+</div>

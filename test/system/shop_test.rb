@@ -92,7 +92,7 @@ class ShopTest < ApplicationSystemTestCase
   test "inactive catalogue stays empty and administrator preview never offers purchase" do
     Product.update_all(active: false)
     visit shop_url
-    assert_text "Le catalogue se prépare"
+    assert_text "Vente directe au marché"
     assert_no_selector ".svl-catalogue-card"
     sign_in users(:admin)
     visit admin_products_url
