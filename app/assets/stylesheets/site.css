@@ -194,7 +194,7 @@
 .svl-public .svl-composition-banner h1 { font-family: var(--svl-editorial-font); font-size: 26px; font-weight: 400; line-height: 1.4; margin: 0; }
 .svl-public .svl-composition-subtitle { font-family: var(--svl-decorative-font); font-size: 42px; line-height: 1.15; text-align: right; margin: 0 0 10px; }
 .svl-public .svl-composition-divider { display: block; width: 100%; height: 100px; fill: var(--svl-accent); pointer-events: none; }
-.svl-public .svl-composition-content { background: var(--svl-accent); border-top: 1px solid #fff; padding-bottom: 54px; }
+.svl-public .svl-composition-content { background: var(--svl-accent); border-top: 1px solid transparent; padding-bottom: 54px; }
 .svl-public .svl-composition-illustration { height: 190px; display: flex; align-items: flex-start; justify-content: center; padding-top: 10px; }
 .svl-public .svl-composition img { max-width: 100%; height: auto; }
 .svl-public .svl-composition-card { background: #fff; border-top: 5px solid var(--svl-secondary); box-shadow: 0 12px 14px -10px rgb(0 0 0 / 30%); }
