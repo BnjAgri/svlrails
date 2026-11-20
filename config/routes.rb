@@ -15,6 +15,9 @@ Rails.application.routes.draw do
   get "boutique/:slug/", to: "products#show", as: :shop_product, trailing_slash: true
   get "blog", to: "articles#index", as: :blog
   get "blog/:slug", to: "articles#show", as: :blog_article
+  Article::LEGACY_PATHS.each do |path|
+    get path, to: "articles#legacy", defaults: { legacy_path: path }, format: false
+  end
 
   resource :cart, only: [ :show, :destroy ] do
     resources :items, only: [ :create, :update, :destroy ], controller: "cart_items", param: :product_id

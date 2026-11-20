@@ -10,7 +10,7 @@
       <div class="collapse navbar-collapse" id="public-navigation">
         <ul class="navbar-nav ms-auto align-items-xl-center">
           <% [["Accueil", root_path], ["C'est quoi ?", composition_path], ["Comment la consommer ?", consumption_path], ["Ma ferme", farm_path], ["Des questions ?", questions_path], ["Blog", blog_path], ["Boutique", shop_path], ["Panier", cart_path]].each do |label, path| %>
-            <% active = current_page?(path) || (path == shop_path && controller_path == "products") %>
+            <% active = current_page?(path) || (path == shop_path && controller_path == "products") || (path == blog_path && controller_path == "articles") %>
             <li class="nav-item">
               <%= link_to label, path, class: ["nav-link", ("active" if active)], aria: { current: ("page" if active) } %>
             </li>

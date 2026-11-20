@@ -1,4 +1,8 @@
 class Article < ApplicationRecord
+  MEDIA_PATH = "/dans-les-medias/"
+  LEGACY_PATHS = [ MEDIA_PATH, "/spiruline-et-trail/", "/spiruline-et-cyclisme/",
+    "/proteines-que-vous-apporte-vraiment-la-spiruline/", "/2420-2/" ].freeze
+
   belongs_to :user
 
   normalizes :slug, with: ->(slug) { slug.strip.downcase }
@@ -6,11 +10,19 @@ class Article < ApplicationRecord
   validates :title, :slug, presence: true
   validates :slug, uniqueness: true, format: { with: /\A[a-z0-9]+(?:-[a-z0-9]+)*\z/,
     message: "must use lowercase letters, numbers, and hyphens" }
-  validates :image_url, format: { with: /\Ahttps?:\/\/[^\s]+\z/, message: "must be an HTTP or HTTPS URL" }, allow_blank: true
+  validates :legacy_path, uniqueness: true, inclusion: { in: LEGACY_PATHS }, allow_nil: true
+  validates :image_url, format: {
+    with: %r{\A(?:https?://[^\s]+|/wp-content/uploads/\d{4}/\d{2}/[\w.-]+\.jpg)\z},
+    message: "must be an HTTP or HTTPS URL or a local WordPress image"
+  }, allow_blank: true
 
   scope :published, -> { where("published_at <= ?", Time.current) }
 
   def published?
     published_at.present? && published_at <= Time.current
+  end
+
+  def media_roundup?
+    legacy_path == MEDIA_PATH
   end
 end

@@ -2,8 +2,12 @@
   <%= form.error_notification %>
   <%= form.input :title %>
   <%= form.input :slug, hint: "Unique URL name, using lowercase letters, numbers, and hyphens." %>
-  <%= form.input :content, as: :text, input_html: { rows: 14 }, hint: "Plain text. Paragraphs and line breaks are preserved; HTML is displayed as text." %>
-  <%= form.input :image_url, as: :url, hint: "Optional HTTP or HTTPS image URL." %>
+  <%= form.input :html_content, label: "Contenu mis en forme (HTML)", hint: "Les titres, paragraphes, listes et liens sont autorisés." %>
+  <%= form.input :content, as: :text, input_html: { rows: 14 } %>
+  <%= form.input :image_url, as: :string, hint: "URL HTTP(S) ou chemin de l’image WordPress importée." %>
+  <% if article.wordpress_published_at %>
+    <p class="form-text">Publication d’origine le <%= article.wordpress_published_at.to_date.strftime("%d/%m/%Y") %>.</p>
+  <% end %>
   <%= form.input :published_at, as: :datetime, html5: true, hint: "Leave blank for a draft. A future date schedules publication." %>
   <%= form.button :submit, class: "btn btn-primary" %>
   <%= link_to "Back to articles", admin_articles_path, class: "btn btn-outline-secondary" %>

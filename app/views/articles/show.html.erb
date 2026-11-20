@@ -1,3 +1,5 @@
 <% content_for :title, @article.title %>
-<%= render "article", article: @article %>
-<%= link_to "Back to blog", blog_path, class: "btn btn-outline-secondary" %>
+<div class="svl-blog mx-auto">
+  <%= render "article", article: @article %>
+  <%= link_to "← Retour au blog", blog_path, class: "svl-catalogue-detail-link mt-4" %>
+</div>

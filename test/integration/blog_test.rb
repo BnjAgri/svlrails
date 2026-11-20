@@ -30,7 +30,7 @@ class BlogTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "title", @published.title
     assert_select "h1", @published.title
-    assert_select "p.text-muted", text: /By Admin/
+    assert_select "p.text-muted", text: /Par Admin/
     assert_select "img[src=?]", @published.image_url
     assert_select ".article-content p", text: "First paragraph"
     assert_select ".article-content p", text: "Second paragraph"
@@ -74,6 +74,56 @@ class BlogTest < ActionDispatch::IntegrationTest
     @published.update!(published_at: nil)
     get blog_path
     assert_response :success
-    assert_select "p", "No published articles yet."
+    assert_select "p", "Il n’y a aucun article publié."
+  end
+
+  test "WordPress import preserves the media URL, pins one publication and keeps the review queue private" do
+    importer = WordpressBlogImport.new
+    admin = users(:admin)
+    assert_difference "Article.count", 5 do
+      assert_difference "Article.published.count", 1 do
+        importer.import!(admin:)
+      end
+    end
+
+    media = Article.find_by!(legacy_path: Article::MEDIA_PATH)
+    get blog_path
+    assert_select "article:first-of-type h2 a[href=?]", Article::MEDIA_PATH, text: media.title
+    assert_select "article", count: 2
+
+    get Article::MEDIA_PATH
+    assert_response :success
+    assert_select "article > p time", text: "07/12/2021"
+    assert_select "img[src=?]", media.image_url
+    assert_select ".article-content h2", count: 3
+    assert_select ".article-content a[href^='https://']", count: 3
+    assert_equal %w[2017-08-12 2015-10-10 2019-08-13], css_select(".article-content time").map { |node| node["datetime"] }
+    get blog_article_path(slug: media.slug)
+    assert_redirected_to Article::MEDIA_PATH
+    assert_response :moved_permanently
+
+    review = Article.find_by!(legacy_path: "/spiruline-et-trail/")
+    get review.legacy_path
+    assert_response :not_found
+    get blog_article_path(slug: review.slug)
+    assert_response :not_found
+
+    sign_in admin
+    patch admin_article_path(media), params: { article: {
+      slug: "reportages-sur-la-ferme", content: '<p><a href="javascript:alert(1)" onclick="alert(2)">Archive</a></p>'
+    } }
+    assert_redirected_to admin_article_path(media)
+    assert_no_difference "Article.count" do
+      importer.import!(admin:)
+    end
+    get Article::MEDIA_PATH
+    assert_select ".article-content a", text: "Archive"
+    assert_select ".article-content a[href], .article-content [onclick]", count: 0
+
+    patch publish_admin_article_path(review)
+    assert_equal review.wordpress_published_at, review.reload.published_at
+    get review.legacy_path
+    assert_redirected_to blog_article_path(slug: review.slug)
+    assert_response :moved_permanently
   end
 end

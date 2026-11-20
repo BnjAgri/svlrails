@@ -1,0 +1,8 @@
+<% author = article_author(article) %>
+<% if author || article.published_at %>
+  <p class="text-muted small">
+    <% if author %>Par <%= author %><% end %>
+    <% if author && article.published_at %> · <% end %>
+    <% if article.published_at %><%= time_tag article.published_at, format: "%d/%m/%Y" %><% end %>
+  </p>
+<% end %>

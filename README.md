@@ -5,24 +5,37 @@ Authentication, the core business models, a public session cart, guest checkout 
 
 ## Blog
 
-`GET /blog` lists published articles, newest first. `GET /blog/:slug` looks up
-an article by its slug. Both queries require `published_at <= Time.current`;
-drafts (`published_at: nil`) and scheduled articles return 404 on public detail
-pages, including for signed-in admins.
+`GET /blog` features the media roundup first, then lists published articles
+newest first. `GET /blog/:slug` looks up an article by its slug. Both queries
+require `published_at <= Time.current`. Drafts and scheduled articles return
+404 on public detail pages, including for signed-in admins.
 
 `/admin/articles` provides index, show, new, create, edit, update and delete
 actions behind Devise authentication and `current_user.admin?` authorization.
-`PATCH /admin/articles/:id/publish` publishes immediately;
+`PATCH /admin/articles/:id/publish` publishes immediately and uses the original date for WordPress articles.
 `PATCH /admin/articles/:id/unpublish` clears the publication date. The Simple
 Form editor can also set a future publication date or clear it for a draft.
 Scheduled articles become visible automatically through the public query.
 
 Articles belong to the admin who creates them. Title, slug and author are
 required; slugs are normalized to lowercase and uniquely indexed in PostgreSQL.
-Content is escaped plain text with paragraphs and line breaks preserved.
-Optional images use HTTP/HTTPS URLs. Public article page titles use the article
-title; the application layout accepts `content_for :meta_description` for future
-SEO additions. Apply the article migration with `bin/rails db:migrate`.
+Content defaults to escaped plain text. The editor can enable a limited set of
+HTML tags for headings, paragraphs, lists and links. Images can use HTTP/HTTPS
+URLs or an imported WordPress image path.
+
+The blog snapshot comes from `spiruline.WordPress.2026-10-08.xml` and its uploads
+archive. [Reviewed blog snapshot](db/blog_wordpress_2026_10_08.json)
+
+To reproduce the import after migrating the intended database, run
+`bin/rails blog:wordpress_preview`, then
+`ARTICLE_ADMIN_ID=<admin-id> bin/rails blog:wordpress_import`.
+Repeated imports preserve edits made in the back office. A matching Rails title,
+slug or legacy URL that does not match an imported article stops the import for review.
+
+« Dans les médias... » (WordPress ID 1782) is published at `/dans-les-medias/`.
+The other four entries are private and retain their original dates for review.
+Their old WordPress paths return 404 while private and permanently redirect to
+the Rails article once published.
 
 ## Stack
 

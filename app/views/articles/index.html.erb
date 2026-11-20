@@ -1,14 +1,11 @@
-<% content_for :title, "Blog | Svlrails" %>
-<h1>Blog</h1>
-<% @articles.each do |article| %>
-  <article class="card mb-4">
-    <div class="card-body">
-      <h2 class="h4"><%= link_to article.title, blog_article_path(slug: article.slug) %></h2>
-      <p class="text-muted">By <%= article.user.first_name.presence || article.user.email %> · <%= article.published_at.to_fs(:long) %></p>
-      <p><%= truncate(article.content.to_s, length: 240) %></p>
-    </div>
-  </article>
-<% end %>
-<% if @articles.empty? %>
-  <p>No published articles yet.</p>
-<% end %>
+<% content_for :title, "Blog | Spiruline Ventoux Luberon" %>
+<div class="svl-blog mx-auto">
+  <h1 class="svl-editorial-heading mb-4">Blog</h1>
+  <% if @media_roundup %>
+    <%= render "articles/summary", article: @media_roundup, featured: true %>
+  <% end %>
+  <%= render partial: "articles/summary", collection: @articles, as: :article, locals: { featured: false } %>
+  <% if @articles.empty? && !@media_roundup %>
+    <p>Il n’y a aucun article publié.</p>
+  <% end %>
+</div>

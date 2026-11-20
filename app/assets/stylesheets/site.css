@@ -27,6 +27,12 @@
 .svl-public .navbar .nav-link:hover { color: var(--svl-accent); text-decoration: underline; text-underline-offset: 0.2em; }
 .svl-public .navbar .nav-link:focus-visible { outline: 2px solid var(--svl-accent); outline-offset: 4px; }
 .svl-public .svl-editorial-heading { font-family: var(--svl-editorial-font); }
+.svl-public .svl-blog { max-width: 760px; overflow-wrap: anywhere; }
+.svl-public .svl-blog-card { border-color: #dce2d4; }
+.svl-public .svl-blog-card--featured { background: var(--svl-accent); border-top: 4px solid var(--svl-hero); }
+.svl-public .svl-blog :is(h1, h2, a) { color: var(--svl-header); }
+.svl-public .svl-blog .article-content { line-height: 1.8; }
+.svl-public .svl-blog .article-content h2 { font-family: var(--svl-editorial-font); font-size: 1.25rem; line-height: 1.5; margin-top: 1.5rem; }
 .svl-public .svl-decorative-heading { font-family: var(--svl-decorative-font); font-size: 2.25rem; }
 .svl-public .svl-footer { background-color: var(--svl-hero); color: #fff; padding-block: 56px; font-size: 14px; line-height: 1.8; }
 .svl-public .svl-footer a { color: var(--svl-accent); text-underline-offset: 0.2em; }
