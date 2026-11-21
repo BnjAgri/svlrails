@@ -5,6 +5,9 @@
   <%= tag.link rel: "canonical", href: shop_canonical_url(@product) %>
   <% if @preview %>
     <meta name="robots" content="noindex, nofollow">
+  <% else %>
+    <%= json_ld product_structured_data(@product) %>
+    <%= json_ld product_breadcrumb_structured_data(@product) %>
   <% end %>
 <% end %>
 <div class="svl-catalogue svl-product-detail">

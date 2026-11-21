@@ -3,6 +3,7 @@
 <% content_for :full_width, "true" %>
 <% content_for :head do %>
   <%= tag.link rel: "canonical", href: "https://www.spiruline-ventoux-luberon.fr/" %>
+  <%= json_ld organization_structured_data %>
 <% end %>
 
 <section class="svl-home-hero" aria-labelledby="home-heading">

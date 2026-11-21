@@ -23,6 +23,7 @@ class BlogTest < ActionDispatch::IntegrationTest
     get blog_path
     assert_response :success
     assert_select "link[rel=canonical][href='https://www.spiruline-ventoux-luberon.fr/blog/']", count: 1
+    assert_select "meta[name=description][content]", count: 1
     assert_select "h1", "Blog"
     assert_select "article", count: 1
     assert_select "a[href=?]", blog_article_path(slug: @published.slug), text: @published.title
@@ -45,6 +46,14 @@ class BlogTest < ActionDispatch::IntegrationTest
     assert_select ".article-content p", text: "First paragraph"
     assert_select ".article-content p", text: "Second paragraph"
     assert_select "a[href=?]", blog_path
+    data = JSON.parse(css_select("script[type='application/ld+json']").sole.text)
+    assert_equal "BlogPosting", data["@type"]
+    assert_equal css_select("h1").sole.text, data["headline"]
+    assert_equal css_select("link[rel=canonical]").sole["href"], data["url"]
+    assert_equal css_select("article time").sole["datetime"], data["datePublished"]
+    assert_equal @published.image_url, data["image"]
+    assert_equal({ "@type" => "Person", "name" => @published.user.first_name }, data["author"])
+    assert_select "meta[name=description][content=?]", data["description"]
 
     get blog_article_path(slug: @published.id)
     assert_response :not_found
@@ -76,6 +85,8 @@ class BlogTest < ActionDispatch::IntegrationTest
     assert_select "h1 script", count: 0
     assert_select ".article-content script, .article-content img", count: 0
     assert_select ".article-content p", text: "<script>alert(2)</script>"
+    data = JSON.parse(css_select("script[type='application/ld+json']").sole.text)
+    assert_equal @published.title, data["headline"]
     get blog_path
     assert_select "article script, article img", count: 0
   end
@@ -109,6 +120,10 @@ class BlogTest < ActionDispatch::IntegrationTest
     assert_select ".article-content h2", count: 3
     assert_select ".article-content a[href^='https://']", count: 3
     assert_equal %w[2017-08-12 2015-10-10 2019-08-13], css_select(".article-content time").map { |node| node["datetime"] }
+    data = JSON.parse(css_select("script[type='application/ld+json']").sole.text)
+    assert_equal({ "@type" => "Organization", "name" => "Spiruline Ventoux Luberon" }, data["author"])
+    assert_equal "https://www.spiruline-ventoux-luberon.fr#{media.image_url}", data["image"]
+    assert_select "meta[name=description][content=?]", data["description"]
     get blog_article_path(slug: media.slug)
     assert_redirected_to Article::MEDIA_PATH
     assert_response :moved_permanently

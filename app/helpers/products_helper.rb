@@ -7,17 +7,17 @@ module ProductsHelper
   }.freeze
 
   def product_photo(product)
-    if product.sku != "SVL-PAIL-P250" && product.image_url.present?
-      source, alt, size = product.image_url, product.image_alt.presence || product.name, 640
-    elsif (photo = PRODUCT_PHOTOS[product.sku])
-      source, alt, size = "products/#{photo.first}", photo.last, 1254
-    else
-      return
-    end
+    source, alt, size = product_photo_attributes(product)
+    return unless source
 
     tag.div class: "svl-catalogue-image" do
       image_tag source, alt:, width: size, height: size, loading: "lazy", decoding: "async"
     end
+  end
+
+  def product_photo_url(product)
+    source, = product_photo_attributes(product)
+    canonical_image_url(source) if source
   end
 
   def shop_price(cents)
@@ -33,5 +33,15 @@ module ProductsHelper
   def shop_canonical_url(product = nil)
     path = product ? shop_product_path(slug: product.slug) : shop_path
     canonical_site_url(path)
+  end
+
+  private
+
+  def product_photo_attributes(product)
+    if product.sku != "SVL-PAIL-P250" && product.image_url.present?
+      [ product.image_url, product.image_alt.presence || product.name, 640 ]
+    elsif (photo = PRODUCT_PHOTOS[product.sku])
+      [ "products/#{photo.first}", photo.last, 1254 ]
+    end
   end
 end

@@ -95,6 +95,7 @@ class AdminProductsTest < ActionDispatch::IntegrationTest
     assert_select "body.svl-public"
     assert_select "h1", @product.name
     assert_select "meta[name=robots][content='noindex, nofollow']"
+    assert_select "script[type='application/ld+json']", count: 0
     assert_includes response.headers["Cache-Control"], "no-store"
     assert_equal "noindex, nofollow", response.headers["X-Robots-Tag"]
     assert_select "form[action=?]", cart_items_path, count: 0

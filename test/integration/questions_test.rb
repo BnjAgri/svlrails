@@ -20,8 +20,7 @@ class QuestionsTest < ActionDispatch::IntegrationTest
     ], css_select(".svl-questions h2").map(&:text)
     assert_select ".svl-questions-answer", count: 5
     assert_select ".svl-questions-answer p", count: 7
-    assert_select ".svl-questions-answer strong", count: 3
-    assert_select ".svl-questions-answer strong", text: "cette température va fortement altérer les vitamines et protéines que vous êtes en droit d’attendre"
+    assert_select "#question-1 + .svl-questions-answer", text: /paillettes et en comprimés.*contiennent uniquement de la spiruline/
     assert_select ".svl-questions-answer strong", text: "Deux boulangeries ne produiront jamais le même pain."
     assert_select ".svl-questions a[href=?]", composition_path, text: "composition spiruline"
     assert_select ".svl-questions a[href=?]", farm_path, text: "ma ferme"

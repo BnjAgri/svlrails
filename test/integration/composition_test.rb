@@ -11,7 +11,6 @@ class CompositionTest < ActionDispatch::IntegrationTest
     assert_select "nav a[href=?][aria-current=page]", composition_path, text: "C'est quoi ?"
     assert_select "h1", count: 1, text: "La spiruline, c'est quoi ?"
     assert_select ".svl-composition h2", count: 4
-    assert_select ".svl-composition-card__body p", count: 8
     assert_select "#cible-vitamines", count: 1
     assert_select "#cible-spirathlon", count: 1
     assert_select "#cible-composition", count: 1
@@ -19,8 +18,9 @@ class CompositionTest < ActionDispatch::IntegrationTest
     assert_select ".svl-composition-order[href=?]", root_path(anchor: "boutique"), text: "Commander"
     assert_select ".svl-composition a[href=?]", consumption_path, text: "COMMENT LA CONSOMMER ?"
     assert_select ".svl-composition a[href=?]", farm_path, text: "le site de production"
-    assert_select ".svl-composition-card__body strong", text: "Sa richesse face aux cocktails de synthèse est donc exceptionnelle."
-    assert_select ".svl-composition-card__body strong", text: "vous aidera à tenir un rythme d’entrainement soutenu"
+    assert_select "#cible-vitamines + .svl-composition-card__body", text: /basse température.*paillettes.*comprimés/
+    assert_select "#cible-spirathlon + .svl-composition-card__body", text: /100 g de spiruline.*10 g d’acérola/
+    assert_no_match(/combler une grande partie des carences|garantit.*toutes les vitamines|dose conseillée/i, css_select(".svl-composition").first.text)
     assert_select "title", text: "C'est quoi ? | Spiruline Ventoux Luberon"
     assert_select "meta[name=description]", count: 1
     assert_select "link[rel=canonical]", count: 1

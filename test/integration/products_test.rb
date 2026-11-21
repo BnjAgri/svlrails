@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 
 class ProductsTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
@@ -61,6 +62,36 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "&lt;script&gt;"
     assert_select "input[name=quantity][min='1'][step='1'][max='2147483647']"
     assert_select ".svl-catalogue-price", text: "17,50 € TTC"
+    data = JSON.parse(css_select("script[type='application/ld+json']").first.text)
+    assert_equal @product.image_url, data["image"]
+    assert_equal @product.description, data["description"]
+    assert_not data.key?("offers")
+  end
+
+  test "the four public products and breadcrumbs describe the visible prices and photos when checkout is open" do
+    CommercialCheckoutAccess.stub(:open?, true) do
+      @products.each do |product|
+        get shop_product_path(slug: product.slug)
+        assert_response :success
+        data, breadcrumb = css_select("script[type='application/ld+json']").map { |node| JSON.parse(node.text) }
+        canonical = css_select("link[rel=canonical]").sole["href"]
+        photo = css_select(".svl-product-detail__grid img").sole["src"]
+        assert_equal "Product", data["@type"]
+        assert_equal product.sku, data["sku"]
+        assert_equal css_select("h1").sole.text, data["name"]
+        assert_equal canonical, data["url"]
+        assert_equal "https://www.spiruline-ventoux-luberon.fr#{photo}", data["image"]
+        assert_equal css_select("#description-heading + p").sole.text, data["description"]
+        assert_equal "BreadcrumbList", breadcrumb["@type"]
+        assert_equal css_select(".svl-catalogue-breadcrumb a, .svl-catalogue-breadcrumb [aria-current]").map(&:text),
+          breadcrumb["itemListElement"].map { |item| item["name"] }
+        assert_equal [ "https://www.spiruline-ventoux-luberon.fr/boutique/", canonical ],
+          breadcrumb["itemListElement"].map { |item| item["item"] }
+        offer = data.fetch("offers")
+        assert_equal [ "Offer", canonical, "EUR", "https://schema.org/InStock" ], offer.values_at("@type", "url", "priceCurrency", "availability")
+        assert_select ".svl-product-detail__summary .svl-catalogue-price", text: "#{offer.fetch('price').tr('.', ',')} € TTC"
+      end
+    end
   end
 
   test "missing image description and optional details have clean fallbacks" do
@@ -94,9 +125,11 @@ class ProductsTest < ActionDispatch::IntegrationTest
       assert_select "button[disabled]", text: "Temporairement indisponible"
       assert_select "form", count: 0
     end
-    get shop_product_path(slug: @product.slug)
+    CommercialCheckoutAccess.stub(:open?, true) { get shop_product_path(slug: @product.slug) }
     assert_response :success
     assert_select ".svl-availability", text: /Temporairement indisponible/
+    data = JSON.parse(css_select("script[type='application/ld+json']").first.text)
+    assert_equal "https://schema.org/OutOfStock", data.dig("offers", "availability")
     assert_select "button[disabled]", text: "Temporairement indisponible"
     assert_select "form[action=?]", cart_items_path, count: 0
     get root_path
