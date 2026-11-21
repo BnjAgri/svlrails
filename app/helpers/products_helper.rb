@@ -32,6 +32,6 @@ module ProductsHelper
 
   def shop_canonical_url(product = nil)
     path = product ? shop_product_path(slug: product.slug) : shop_path
-    "https://www.spiruline-ventoux-luberon.fr#{path}"
+    canonical_site_url(path)
   end
 end

@@ -16,8 +16,13 @@ class BlogTest < ActionDispatch::IntegrationTest
   end
 
   test "public blog shows only published articles with slug links" do
+    get "/blog"
+    assert_response :moved_permanently
+    assert_redirected_to "/blog/"
+
     get blog_path
     assert_response :success
+    assert_select "link[rel=canonical][href='https://www.spiruline-ventoux-luberon.fr/blog/']", count: 1
     assert_select "h1", "Blog"
     assert_select "article", count: 1
     assert_select "a[href=?]", blog_article_path(slug: @published.slug), text: @published.title
@@ -26,8 +31,13 @@ class BlogTest < ActionDispatch::IntegrationTest
   end
 
   test "public show looks up slug and sets title author image and plain text paragraphs" do
+    get "/blog/public-article/"
+    assert_response :moved_permanently
+    assert_redirected_to "/blog/public-article"
+
     get blog_article_path(slug: @published.slug)
     assert_response :success
+    assert_select "link[rel=canonical][href='https://www.spiruline-ventoux-luberon.fr/blog/public-article']", count: 1
     assert_select "title", @published.title
     assert_select "h1", @published.title
     assert_select "p.text-muted", text: /Par Admin/
@@ -93,6 +103,7 @@ class BlogTest < ActionDispatch::IntegrationTest
 
     get Article::MEDIA_PATH
     assert_response :success
+    assert_select "link[rel=canonical][href='https://www.spiruline-ventoux-luberon.fr/dans-les-medias/']", count: 1
     assert_select "article > p time", text: "07/12/2021"
     assert_select "img[src=?]", media.image_url
     assert_select ".article-content h2", count: 3

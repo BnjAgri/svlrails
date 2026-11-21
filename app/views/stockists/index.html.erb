@@ -1,4 +1,7 @@
 <% content_for :title, "Où trouver ma spiruline ? | Spiruline Ventoux Luberon" %>
+<% content_for :head do %>
+  <%= tag.link rel: "canonical", href: canonical_site_url(stockists_path) %>
+<% end %>
 <div class="svl-stockists mx-auto">
   <h1 class="svl-editorial-heading mb-4">Où trouver ma spiruline ?</h1>
   <% if @map_points.any? && @mapbox_token.start_with?("pk.") %>

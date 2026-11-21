@@ -1,6 +1,35 @@
 Rails.application.routes.draw do
   devise_for :users
+
+  {
+    "/produit/spiruline-pure/" => "/boutique/spiruline-paillettes-sachet-100g/",
+    "/produit/spiruline-comprimes/" => "/boutique/spiruline-comprimes-100g/",
+    "/produit/spirathlon/" => "/boutique/spirathlon-sachet-110g/",
+    "/categorie-produit/non-classe/" => "/boutique/",
+    "/etiquette-produit/100g-de-spiruline-pure/" => "/boutique/spiruline-paillettes-sachet-100g/",
+    "/etiquette-produit/100g-de-spiruline-pure-10g-dacerola-vitamine-c/" => "/boutique/spirathlon-sachet-110g/",
+    "/spiruline-proteine/" => "/",
+    "/wp-sitemap.xml" => "/sitemap.xml"
+  }.each do |from, to|
+    get from, to: redirect(to), format: false
+  end
+
+  get "/", to: redirect("/blog/"), constraints: ->(request) { request.query_parameters["page_id"] == "1776" }, format: false
+  {
+    "1782" => Article::MEDIA_PATH,
+    "2026" => "/spiruline-et-trail/",
+    "2037" => "/spiruline-et-cyclisme/",
+    "2107" => "/proteines-que-vous-apporte-vraiment-la-spiruline/"
+  }.each do |id, path|
+    get "/", to: "articles#legacy", constraints: ->(request) { request.query_parameters["p"] == id },
+      defaults: { legacy_path: path }, format: false
+  end
+  get "/category/media/", to: "articles#legacy", defaults: { legacy_path: Article::MEDIA_PATH }, format: false
+  get "/category/alimentation/", to: "articles#legacy",
+    defaults: { legacy_path: "/proteines-que-vous-apporte-vraiment-la-spiruline/" }, format: false
+
   root "home#index"
+  get "sitemap.xml", to: "sitemaps#show", defaults: { format: :xml }, format: false
   get "cgv", to: "pages#terms", as: :terms
   get "nous-contacter", to: "contacts#new", as: :contact
   post "nous-contacter", to: "contacts#create"
@@ -15,8 +44,8 @@ Rails.application.routes.draw do
   get Article::STOCKISTS_PATH, to: "stockists#legacy", format: false
   get "boutique/", to: "products#index", as: :shop, trailing_slash: true
   get "boutique/:slug/", to: "products#show", as: :shop_product, trailing_slash: true
-  get "blog", to: "articles#index", as: :blog
-  get "blog/:slug", to: "articles#show", as: :blog_article
+  get "blog/", to: "articles#index", as: :blog, trailing_slash: true, format: false
+  get "blog/:slug", to: "articles#show", as: :blog_article, format: false
   Article::LEGACY_PATHS.excluding(Article::STOCKISTS_PATH).each do |path|
     get path, to: "articles#legacy", defaults: { legacy_path: path }, format: false
   end

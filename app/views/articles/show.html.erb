@@ -1,4 +1,7 @@
 <% content_for :title, @article.title %>
+<% content_for :head do %>
+  <%= tag.link rel: "canonical", href: canonical_site_url(public_article_path(@article)) %>
+<% end %>
 <div class="svl-blog mx-auto">
   <%= render "article", article: @article %>
   <%= link_to "← Retour au blog", blog_path, class: "svl-catalogue-detail-link mt-4" %>

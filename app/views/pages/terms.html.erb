@@ -1,4 +1,7 @@
 <% content_for :title, "Conditions générales de vente | Spiruline Ventoux Luberon" %>
+<% content_for :head do %>
+  <%= tag.link rel: "canonical", href: canonical_site_url(terms_path) %>
+<% end %>
 <article class="svl-legal mx-auto">
   <h1 class="svl-editorial-heading">Conditions générales de vente</h1>
   <p class="alert alert-warning">La commande en ligne reste fermée.</p>

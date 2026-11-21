@@ -1,5 +1,6 @@
 class CartsController < ApplicationController
   def show
+    response.headers["X-Robots-Tag"] = "noindex"
     @cart = SessionCart.new(session)
   end
 

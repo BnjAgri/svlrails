@@ -2,6 +2,9 @@
     <% if content_for?(:meta_description) %>
       <meta name="description" content="<%= content_for(:meta_description) %>">
     <% end %>
+    <% if devise_controller? %>
+      <meta name="robots" content="noindex">
+    <% end %>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Svlrails">

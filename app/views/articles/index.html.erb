@@ -1,4 +1,7 @@
 <% content_for :title, "Blog | Spiruline Ventoux Luberon" %>
+<% content_for :head do %>
+  <%= tag.link rel: "canonical", href: canonical_site_url(blog_path) %>
+<% end %>
 <div class="svl-blog mx-auto">
   <h1 class="svl-editorial-heading mb-4">Blog</h1>
   <% if @media_roundup %>

@@ -2,6 +2,7 @@ class OrdersController < ApplicationController
   before_action :load_order
 
   def show
+    response.headers["X-Robots-Tag"] = "noindex"
     @items = @order.order_items.includes(:product).order(:id)
   end
 
