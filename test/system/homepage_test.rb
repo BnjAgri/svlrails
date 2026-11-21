@@ -3,10 +3,11 @@ require "application_system_test_case"
 class HomepageTest < ApplicationSystemTestCase
   test "homepage adapts to desktop tablet and mobile and keeps a working guest catalogue" do
     product = Product.create!(name: "Spiruline test", slug: "spiruline-test", price_cents: 1740)
+    Product.create!(name: "Pot de spiruline 250 g", slug: "pot-de-spiruline", sku: "SVL-PAIL-P250", price_cents: 3950)
     Product.create!(name: "Produit inactif", slug: "inactive-test", price_cents: 100, active: false)
 
     [ 1440, 768, 390 ].each do |width|
-      page.current_window.resize_to(width, 1400)
+      page.current_window.resize_to(width, width == 390 ? 844 : 900)
       visit root_url
       assert_selector "h1", count: 1
       assert_selector ".svl-editorial-card", count: 3
@@ -15,7 +16,7 @@ class HomepageTest < ApplicationSystemTestCase
       assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Horizontal overflow at #{width}px"
 
       positions = page.evaluate_script(<<~JS)
-        [".svl-home-hero__introduction", ".svl-home-hero__portrait", ".svl-home-hero__products", ".svl-home-hero__packaging"].map(selector => {
+        [".svl-home-hero__introduction", ".svl-home-hero__portrait"].map(selector => {
           const rect = document.querySelector(selector).getBoundingClientRect();
           return {top: rect.top, bottom: rect.bottom, left: rect.left};
         })
@@ -25,8 +26,15 @@ class HomepageTest < ApplicationSystemTestCase
         assert_in_delta positions[0]["top"], positions[1]["top"], 1
       else
         assert_operator positions[1]["top"], :>=, positions[0]["bottom"]
-        assert_operator positions[2]["top"], :>, positions[1]["top"]
-        assert_operator positions[3]["top"], :>, positions[2]["top"]
+      end
+
+      cta = find(".svl-home-cta[href='#{shop_path}']")
+      assert_operator cta.evaluate_script("this.getBoundingClientRect().bottom"), :<=, page.evaluate_script("window.innerHeight")
+      assert page.evaluate_script("document.querySelector('#boutique').nextElementSibling.matches('.svl-editorial-section')")
+      within ".svl-home-duo" do
+        assert_text "2 × 250 g · 79,00 € TTC"
+        assert_text "Livraison offerte en Point Relais"
+        assert_link "Voir le Duo →", href: shop_path(anchor: "duo-de-la-ferme")
       end
 
       all("img[loading='lazy']").each do |image|
@@ -57,12 +65,17 @@ class HomepageTest < ApplicationSystemTestCase
       find(".svl-home-cta[href='#{shop_path}']").send_keys(:enter)
       assert_current_path shop_path
       assert_selector "h1", text: "La boutique de la ferme"
+      visit root_url
+      within(".svl-home-duo") { click_link "Voir le Duo →" }
+      assert_current_path shop_path
+      assert_selector "#duo-de-la-ferme", text: "Le Duo de la ferme"
+      assert_equal "#duo-de-la-ferme", page.evaluate_script("location.hash")
       visit root_url(anchor: "boutique")
     end
 
     within "#boutique" do
       assert_text "17,40"
-      click_button "Ajouter au panier"
+      find("form:has(input[name='product_id'][value='#{product.id}'])").click_button "Ajouter au panier"
     end
     assert_selector "h1", text: "Votre panier"
     assert_selector "#cart-product-#{product.id}", text: product.name
