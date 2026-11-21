@@ -1,0 +1,52 @@
+# Revendeurs confirmés par le producteur le 21 novembre 2026.
+# address contient le code postal, city la commune. source_url garde le lien communiqué.
+# Coordonnées de l’enseigne ou de l’office de tourisme, sauf Maison et Gare (adresses IGN).
+- name: La Maison des Agriculteurs
+  address: 68 place du Foirail, ZAC quartier Beaulieu, 84170
+  city: Monteux
+  latitude: 44.025088
+  longitude: 4.970618
+  website_url: https://www.lamaisondesagriculteurs.fr/contact/
+  source_url: https://share.google/NyUGnbp55wzbUhOKk
+- name: La Banaste
+  address: 226 chemin de la Muscadelle, 84800
+  city: L'Isle-sur-la-Sorgue
+  latitude: 43.912059
+  longitude: 5.062823
+  reference_url: https://www.provenceguide.com/commerces-et-services/isle-sur-la-sorgues/la-banaste/provence-5441456-1.html
+  source_url: https://share.google/rxoXc1eVoMdqebGnK
+- name: La Source Paysanne - Magasin de producteurs
+  address: 20 avenue Louis Boudin, 84800
+  city: L'Isle-sur-la-Sorgue
+  latitude: 43.9197
+  longitude: 5.03469
+  reference_url: https://islesurlasorguetourisme.com/produits-terroir/la-source-paysanne
+  source_url: https://share.google/mGkrxWuUvJ3YKmNyM
+- name: MyBioShop Pernes-les-Fontaines
+  address: 603 avenue Charles de Gaulle, 84210
+  city: Pernes-les-Fontaines
+  latitude: 44.0053798
+  longitude: 5.049572
+  website_url: https://mybioshop.fr/pernes
+  source_url: https://share.google/fvJpgHkHlHKMsbhyh
+- name: MyBioShop Carpentras
+  address: 1550 avenue du Mont Ventoux, 84200
+  city: Carpentras
+  latitude: 44.059165
+  longitude: 5.071483
+  website_url: https://mybioshop.fr/carpentras
+  source_url: https://share.google/w4udreLWdEgpgSwk0
+- name: Le Marché de la Gare
+  address: 217 avenue de la Gare, 84210
+  city: Pernes-les-Fontaines
+  latitude: 43.998776
+  longitude: 5.051517
+  reference_url: https://www.perneslesfontaines.fr/uploads/media/divers/BD-PernesPlan-2013.pdf
+  source_url: https://share.google/7c9MN1jTaQNUYgWrQ
+- name: MyBioShop Monteux
+  address: Centre commercial Horizon Provence, avenue de Beaulieu, 84170
+  city: Monteux
+  latitude: 44.0264024
+  longitude: 4.9687351
+  website_url: https://mybioshop.fr/monteux
+  source_url: https://share.google/OwQYpoHUTodEWNVET

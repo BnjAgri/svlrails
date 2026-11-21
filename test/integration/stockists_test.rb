@@ -4,7 +4,7 @@ class StockistsTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
   test "the public list groups visible points by commune and includes points without coordinates" do
-    market = Stockist.create!(name: "Marché", address: "2 rue de Test 84210", city: "Pernes-les-Fontaines", visible: true)
+    shop = Stockist.create!(name: "Épicerie de Pernes", address: "2 rue de Test 84210", city: "Pernes-les-Fontaines", visible: true)
     Stockist.create!(name: "Comptoir", address: "1 rue de Test 84400", city: "Apt", visible: true, website_url: "https://example.test")
     Stockist.create!(name: "Épicerie", address: "3 rue de Test 84400", city: "APT", visible: true)
     Stockist.create!(name: "Adresse privée", address: "4 rue de Test 84210", city: "Pernes-les-Fontaines")
@@ -13,13 +13,18 @@ class StockistsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "/points-de-vente/", stockists_path
     assert_select "h1", "Où trouver ma spiruline ?"
-    assert_equal [ "Apt", "Pernes-les-Fontaines" ], css_select("main h2").map(&:text)
-    assert_equal %w[Comptoir Épicerie Marché], css_select("main h3").map(&:text)
+    assert_equal [ "Spiruline Ventoux Luberon — Marché de Pernes-les-Fontaines", "Apt", "Pernes-les-Fontaines",
+      "Envie de proposer ma spiruline dans votre boutique ?" ], css_select("main h2").map(&:text)
+    assert_equal [ "Comptoir", "Épicerie", shop.name ], css_select("main h3").map(&:text)
     assert_select "main a[href='https://example.test']", text: "Site web"
-    assert_select "main a[aria-label='Itinéraire vers Marché']" do |links|
+    assert_select "main a[aria-label='Itinéraire vers Épicerie de Pernes']" do |links|
       directions = URI.parse(links.first["href"])
       assert_equal "www.google.com", directions.host
-      assert_equal market.full_address, URI.decode_www_form(directions.query).to_h.fetch("destination")
+      assert_equal shop.full_address, URI.decode_www_form(directions.query).to_h.fetch("destination")
+    end
+    assert_select "main a[href^='mailto:spirulineventoux@gmail.com?']", text: "Devenir revendeur" do |links|
+      query = links.first["href"].split("?", 2).last
+      assert_equal "Devenir revendeur Spiruline Ventoux Luberon", URI.decode_www_form(query).to_h.fetch("subject")
     end
     assert_select "main", text: /2 rue de Test 84210 Pernes-les-Fontaines/
     assert_no_match "Adresse privée", response.body
@@ -51,7 +56,8 @@ class StockistsTest < ActionDispatch::IntegrationTest
     assert_not stockist.visible?
     get stockists_path
     assert_response :success
-    assert_select "main a", text: "marché de Pernes-les-Fontaines"
+    assert_select "section[aria-labelledby=stockist-market-heading] address", "287 quai de Verdun, 84210 Pernes-les-Fontaines"
+    assert_select "section[aria-labelledby=stockist-market-heading] p", "Tous les samedis de 8 h à 12 h 30"
 
     [ false, true, false ].each do |visible|
       stockist.update!(visible:)
@@ -69,6 +75,21 @@ class StockistsTest < ActionDispatch::IntegrationTest
         assert_nil response.headers["Location"]
       end
     end
+  end
+
+  test "the published reseller archive stays reachable until a confirmed reseller is visible" do
+    archive = Article.create!(user: users(:admin), title: "Archive des revendeurs", slug: "2420-2", legacy_path: Article::STOCKISTS_PATH)
+    archive.update_column(:published_at, 1.day.ago)
+    get Article::STOCKISTS_PATH
+    assert_response :moved_permanently
+    assert_redirected_to blog_article_path(slug: archive.slug)
+    follow_redirect!
+    assert_response :ok
+
+    Stockist.create!(name: "Comptoir", address: "1 rue de Test 84400", city: "Apt", visible: true)
+    get Article::STOCKISTS_PATH
+    assert_redirected_to stockists_path
+    assert archive.reload.published?
   end
 
   test "the old reseller article stays a draft and its Rails URL stays private" do

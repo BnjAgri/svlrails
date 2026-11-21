@@ -46,9 +46,10 @@ export default class extends Controller {
         this.element.dataset.ready = ""
       })
 
-      for (const { coordinates, name } of this.pointsValue) {
-        const marker = new mapbox.Marker({ color: "#005553" }).setLngLat(coordinates).addTo(map)
-        marker.getElement().setAttribute("aria-label", name)
+      for (const point of this.pointsValue) {
+        const marker = point.market ? this.marketMarker(mapbox, point) : new mapbox.Marker({ color: "#005553" })
+        marker.setLngLat(point.coordinates).addTo(map)
+        marker.getElement().setAttribute("aria-label", point.name)
       }
 
       const fitMarkers = () => {
@@ -62,6 +63,26 @@ export default class extends Controller {
     } catch {
       if (this.connection === connection) this.removeMap()
     }
+  }
+
+  marketMarker(mapbox, point) {
+    const element = document.createElement("button")
+    element.type = "button"
+    element.className = "svl-market-marker"
+
+    const content = document.createElement("div")
+    for (const [tag, text] of [["strong", point.name], ["p", point.address], ["p", point.hours], ["p", "Repère du marché"]]) {
+      const line = document.createElement(tag)
+      line.textContent = text
+      content.append(line)
+    }
+    const link = document.createElement("a")
+    link.href = point.directions_url
+    link.textContent = "Itinéraire vers le marché"
+    content.append(link)
+
+    const popup = new mapbox.Popup({ anchor: "center" }).setDOMContent(content)
+    return new mapbox.Marker({ element }).setPopup(popup)
   }
 
   disconnect() {

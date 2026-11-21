@@ -37,16 +37,20 @@ The other four entries are imported as drafts and retain their original dates.
 The three editorial articles return 404 at their WordPress paths while private,
 then permanently redirect to the Rails article once published.
 
-The old reseller article stays a draft. Admins manage confirmed locations under
-`/admin/points-de-vente`, with visibility off by default. The first visible
-location activates the homepage link and the redirect from `/2420-2/` to
-`/points-de-vente/`. With every location hidden, the homepage link disappears
-and the old URL returns 404.
+Admins manage confirmed locations under `/admin/points-de-vente`, with visibility
+off by default. The first visible reseller activates the homepage link and the
+redirect from `/2420-2/` to `/points-de-vente/`. Until then, the old URL still
+leads to the reseller article if it is published.
+
+After preparing the intended database, `bin/rails runner script/import_confirmed_stockists.rb`
+creates the seven entries in `db/stockists_confirmed.yml` as visible points.
+Repeated runs retain existing records and their visibility. After verifying the
+new public list and redirect, unpublish the old reseller article in the admin.
 
 Set `MAPBOX_ACCESS_TOKEN` to a public Mapbox token (`pk.`) to enable the map
-on the stockists page. The map fits every visible point with coordinates.
-The list is always rendered by Rails and also includes locations without
-coordinates.
+on the stockists page. The map fits the market and every visible reseller with
+coordinates. The market and reseller list are rendered by Rails even without
+Mapbox.
 
 ## Stack
 

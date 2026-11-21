@@ -1,11 +1,18 @@
 <% content_for :title, "Où trouver ma spiruline ? | Spiruline Ventoux Luberon" %>
-<% content_for :meta_description, "Où trouver la spiruline artisanale de la ferme ? Retrouvez les informations de vente directe au marché de Pernes-les-Fontaines." %>
+<% content_for :meta_description, "Retrouvez les revendeurs de la ferme et les horaires de vente directe au marché de Pernes-les-Fontaines." %>
 <% content_for :head do %>
   <%= tag.link rel: "canonical", href: canonical_site_url(stockists_path) %>
 <% end %>
 <div class="svl-stockists mx-auto">
   <h1 class="svl-editorial-heading mb-4">Où trouver ma spiruline ?</h1>
-  <% if @map_points.any? && @mapbox_token.start_with?("pk.") %>
+  <section class="svl-stockist border rounded p-3 mb-4" aria-labelledby="stockist-market-heading">
+    <p class="small fw-semibold mb-1">Vente directe</p>
+    <h2 id="stockist-market-heading" class="svl-editorial-heading h4 mb-2"><%= @market.fetch(:name) %></h2>
+    <address class="mb-1"><%= @market.fetch(:address) %></address>
+    <p class="mb-2"><%= @market.fetch(:hours) %></p>
+    <%= link_to "Itinéraire vers le marché", @market.fetch(:directions_url) %>
+  </section>
+  <% if @mapbox_token.start_with?("pk.") %>
     <% content_for :head do %>
       <%= stylesheet_link_tag "https://api.mapbox.com/mapbox-gl-js/v3.35.0/mapbox-gl.css", data: { turbo_track: "dynamic" } %>
     <% end %>
@@ -14,27 +21,28 @@
       data-stockist-map-token-value="<%= @mapbox_token %>"
       data-stockist-map-points-value="<%= @map_points.to_json %>" hidden></div>
   <% end %>
-  <% if @stockists_by_city.empty? %>
-    <p>Retrouvez-moi le samedi matin au <%= link_to "marché de Pernes-les-Fontaines", root_path(anchor: "market-heading") %>.</p>
-  <% else %>
-    <% @stockists_by_city.each_value do |stockists| %>
-      <section class="mb-4">
-        <h2 class="svl-editorial-heading h4 mb-3"><%= stockists.first.city %></h2>
-        <ul class="list-unstyled">
-          <% stockists.each do |stockist| %>
-            <li class="svl-stockist border rounded p-3 mb-2">
-              <h3 class="h6 fw-semibold mb-2"><%= stockist.name %></h3>
-              <address class="mb-2"><%= stockist.full_address %></address>
-              <div class="d-flex flex-wrap gap-3">
-                <%= link_to "Itinéraire", stockist_directions_url(stockist), aria: { label: "Itinéraire vers #{stockist.name}" } %>
-                <% if stockist.website_url %>
-                  <%= link_to "Site web", stockist.website_url, aria: { label: "Site web de #{stockist.name}" } %>
-                <% end %>
-              </div>
-            </li>
-          <% end %>
-        </ul>
-      </section>
-    <% end %>
+  <% @stockists_by_city.each_value do |stockists| %>
+    <section class="mb-4">
+      <h2 class="svl-editorial-heading h4 mb-3"><%= stockists.first.city %></h2>
+      <ul class="list-unstyled">
+        <% stockists.each do |stockist| %>
+          <li class="svl-stockist border rounded p-3 mb-2">
+            <h3 class="h6 fw-semibold mb-2"><%= stockist.name %></h3>
+            <address class="mb-2"><%= stockist.full_address %></address>
+            <div class="d-flex flex-wrap gap-3">
+              <%= link_to "Itinéraire", stockist_directions_url(stockist.full_address), aria: { label: "Itinéraire vers #{stockist.name}" } %>
+              <% if stockist.website_url %>
+                <%= link_to "Site web", stockist.website_url, aria: { label: "Site web de #{stockist.name}" } %>
+              <% end %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    </section>
   <% end %>
+  <section class="svl-stockist border rounded p-3 mt-4" aria-labelledby="stockist-recruitment-heading">
+    <h2 id="stockist-recruitment-heading" class="svl-editorial-heading h5 mb-2">Envie de proposer ma spiruline dans votre boutique ?</h2>
+    <p>Je travaille en direct avec des commerces qui privilégient les produits artisanaux et les producteurs locaux. Si vous souhaitez proposer ma spiruline à vos clients, parlons-en !</p>
+    <%= mail_to "spirulineventoux@gmail.com", "Devenir revendeur", subject: "Devenir revendeur Spiruline Ventoux Luberon", class: "btn svl-shop-link" %>
+  </section>
 </div>

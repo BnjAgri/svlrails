@@ -32,9 +32,14 @@ class StockistsSystemTest < ApplicationSystemTestCase
     assert_selector "main h3", text: "Comptoir de démonstration"
     assert_selector "main h3", text: "Point sans coordonnées"
     assert_text "12 rue de l’Exemple 84210 Pernes-les-Fontaines"
-    assert_selector ".mapboxgl-marker", count: 2
+    assert_selector ".mapboxgl-marker", count: 3
     assert_selector ".mapboxgl-marker[aria-label='Épicerie de démonstration']"
-    assert_selector ".svl-stockists-map[data-fitted-bounds='[[5.396,43.876],[5.0505,43.9968]]']"
+    assert_selector ".svl-stockists-map[data-fitted-bounds='[[5.055401,43.998402],[5.396,43.876],[5.0505,43.9968]]']"
+    find(".svl-market-marker").click
+    within ".mapboxgl-popup" do
+      assert_text "Tous les samedis de 8 h à 12 h 30"
+      assert_link "Itinéraire vers le marché"
+    end
     assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
 
     visit admin_stockists_url
@@ -55,12 +60,13 @@ class StockistsSystemTest < ApplicationSystemTestCase
     assert_selector "main h3", text: "Comptoir de démonstration"
     assert_selector ".mapboxgl-marker[aria-label='Comptoir de démonstration']", count: 1
     assert_no_selector ".mapboxgl-marker[aria-label='Épicerie de démonstration']"
-    assert_selector ".svl-stockists-map[data-fitted-bounds='[[5.396,43.876]]']"
+    assert_selector ".svl-stockists-map[data-fitted-bounds='[[5.055401,43.998402],[5.396,43.876]]']"
 
     page.driver.browser.execute_cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: mapbox_script)
     mapbox_script = nil
     visit stockists_url
     assert_selector "main h3", text: "Point sans coordonnées"
+    assert_selector "main h2", text: "Spiruline Ventoux Luberon — Marché de Pernes-les-Fontaines"
     assert_no_selector ".svl-stockists-map"
   ensure
     ENV["MAPBOX_ACCESS_TOKEN"] = previous_token
@@ -89,15 +95,26 @@ class StockistsSystemTest < ApplicationSystemTestCase
           remove() { this.container.replaceChildren(); }
         },
         Marker: class {
-          element = document.createElement("span");
+          constructor({ element }) {
+            this.element = element || document.createElement("span");
+            if (!element) this.element.style.cssText = "display:inline-block;width:1em;height:1em";
+          }
           setLngLat() { return this; }
+          setPopup(popup) { this.popup = popup; return this; }
           addTo(map) {
-            this.element.className = "mapboxgl-marker";
-            this.element.style.cssText = "display:inline-block;width:1em;height:1em";
+            this.element.classList.add("mapboxgl-marker");
+            if (this.popup) this.element.addEventListener("click", () => map.container.append(this.popup.element));
             map.container.append(this.element);
             return this;
           }
           getElement() { return this.element; }
+        },
+        Popup: class {
+          setDOMContent(content) {
+            this.element = content;
+            this.element.classList.add("mapboxgl-popup");
+            return this;
+          }
         }
       };
     JS

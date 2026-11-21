@@ -25,6 +25,9 @@
         <p><%= link_to "… en partageant sur votre Facebook !", "https://www.facebook.com/sharer/sharer.php?u=#{ERB::Util.url_encode(root_url)}" %></p>
       </div>
     </div>
-    <p class="small text-center mt-4 mb-0">Site conçu et développé par <%= link_to "Silicon Vallis", "https://silicon-vallis.fr" %></p>
+    <p class="small text-center mt-4 mb-0">
+      <%= image_tag "silicon-vallis.svg", alt: "", width: 64, height: 64, loading: "lazy", class: "d-block mx-auto mb-2" %>
+      Site conçu et développé par <%= link_to "Silicon Vallis", "https://silicon-vallis.fr/" %>
+    </p>
   </div>
 </footer>
