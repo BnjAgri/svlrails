@@ -4,5 +4,8 @@
   <% if article.image_url.present? %>
     <%= image_tag article.image_url, alt: article.title, class: "img-fluid rounded mb-4" %>
   <% end %>
+  <% if (attribution = historical_interview_attribution(article)) %>
+    <p class="small text-muted"><%= attribution %></p>
+  <% end %>
   <div class="article-content"><%= render_article_content(article) %></div>
 </article>
