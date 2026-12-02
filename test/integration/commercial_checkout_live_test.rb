@@ -88,7 +88,9 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
       accept_live_quote(promotion: true)
       assert_equal 0, @client_constructions
       assert_difference [ "Order.count", "PromotionReservation.count", "StripeCheckoutAttempt.count" ], 1 do
-        create_live_order
+        assert_no_difference "SolidQueue::Job.count" do
+          create_live_order
+        end
       end
       assert_equal [ 7900, 100, 0, 7800 ], @order.attributes.values_at("subtotal_cents", "discount_cents", "shipping_cents", "total_cents")
       assert_redirected_to "https://checkout.stripe.com/c/pay/test"
@@ -99,6 +101,8 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
       assert_equal true, attempt.configuration_snapshot.fetch("livemode")
       assert_equal %w[card sepa_debit], attempt.request_payload.fetch("payment_method_types")
       assert_equal({ "enabled" => false }, attempt.request_payload.fetch("automatic_tax"))
+      assert_equal "Nous avons bien reçu votre commande n°#{@order.id}. Votre paiement reste à effectuer.",
+        @sessions.creates.sole.first.dig("custom_text", "submit", "message")
       assert_equal "620", @order.delivery_snapshot.dig("parcel", "parcel", "weight", "value")
       assert_equal false, @order.delivery_snapshot.dig("selection", "test_data")
       [ @stripe_config.secret_key, @stripe_config.publishable_key, @stripe_config.webhook_secret ].each do |secret|

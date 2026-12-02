@@ -17,7 +17,7 @@ class CommercialCheckoutConcurrencyTest < ActiveSupport::TestCase
     assert_equal :quota_reached, second.code
     assert_equal 1, @promotion.reservations.count
     assert_equal 1, CheckoutAttempt.where(token: @browser_sessions.map { |session| session[:checkout_cart_token] }).where.not(order_id: nil).count
-    assert_equal 2, SolidQueue::Job.where.not(id: @initial_jobs).count
+    assert_empty SolidQueue::Job.where.not(id: @initial_jobs)
   end
 
   test "same checkout attempt replay waits and returns the one committed order" do
@@ -25,7 +25,7 @@ class CommercialCheckoutConcurrencyTest < ActiveSupport::TestCase
     assert_kind_of Order, first
     assert_equal first.id, second.id
     assert_equal 1, @promotion.reservations.count
-    assert_equal 2, SolidQueue::Job.where.not(id: @initial_jobs).count
+    assert_empty SolidQueue::Job.where.not(id: @initial_jobs)
   end
 
   test "rollback of first integrated transaction leaves capacity for its waiting competitor" do
@@ -33,7 +33,7 @@ class CommercialCheckoutConcurrencyTest < ActiveSupport::TestCase
     assert_kind_of RuntimeError, first
     assert_kind_of Order, second
     assert_equal second.id, @promotion.reservations.sole.order_id
-    assert_equal 2, SolidQueue::Job.where.not(id: @initial_jobs).count
+    assert_empty SolidQueue::Job.where.not(id: @initial_jobs)
     assert_nil CheckoutAttempt.find_by!(token: @browser[:checkout_cart_token]).order_id
   end
 
@@ -62,7 +62,7 @@ class CommercialCheckoutConcurrencyTest < ActiveSupport::TestCase
     assert @order.reload.paid?
     assert @order.promotion_reservation.reload.confirmed?
     assert_equal 1, @promotion.redemptions.count
-    assert_equal 4, SolidQueue::Job.where.not(id: @initial_jobs).count
+    assert_equal 2, SolidQueue::Job.where.not(id: @initial_jobs).count
   ensure
     release << true
     worker&.join(5)
@@ -93,7 +93,7 @@ class CommercialCheckoutConcurrencyTest < ActiveSupport::TestCase
     assert @order.reload.paid?
     assert @order.promotion_reservation.reload.confirmed?
     assert_equal 1, @order.stripe_checkout_attempts.count
-    assert_equal 4, SolidQueue::Job.where.not(id: @initial_jobs).count
+    assert_equal 2, SolidQueue::Job.where.not(id: @initial_jobs).count
   ensure
     release << true
     worker&.join(5)
@@ -110,17 +110,18 @@ class CommercialCheckoutConcurrencyTest < ActiveSupport::TestCase
     first_quote = first_service.quote!(request: @request, token: first_token, promotion_code: @promotion.code)
     second_quote = same_attempt ? first_quote : second_service.quote!(request: @request, token: second_token, promotion_code: @promotion.code)
     entered, release, second_ready = Queue.new, Queue.new, Queue.new
-    original = OrderMailer.method(:new_order)
+    original = StripeCheckoutRequest.method(:build)
     workers = []
-    block_first_notification = lambda do |order|
+    hold_first_order = lambda do |order:, **settings|
+      request = original.call(order: order, **settings)
       if order.customer_email == "guest@example.test"
         entered << Order.connection.select_value("SELECT pg_backend_pid()")
         release.pop
         raise "Synthetic rollback" if rollback
       end
-      original.call(order)
+      request
     end
-    OrderMailer.stub(:new_order, block_first_notification) do
+    StripeCheckoutRequest.stub(:build, hold_first_order) do
       workers << creation_worker(first_service, first_quote, first_token)
       first_pid = Timeout.timeout(5) { entered.pop }
       workers << creation_worker(second_service, second_quote, second_token, ready: second_ready)

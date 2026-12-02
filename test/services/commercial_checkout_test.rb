@@ -16,7 +16,7 @@ class CommercialCheckoutTest < ActiveSupport::TestCase
     assert_equal [ 3500, 0, 390, 3890 ], @order.attributes.values_at("subtotal_cents", "discount_cents", "shipping_cents", "total_cents")
     assert_equal "000042", @order.delivery_snapshot.dig("selection", "service", "reference")
     assert @order.delivery_snapshot["checked_at"]
-    assert_equal 2, SolidQueue::Job.where.not(id: @initial_jobs).count
+    assert_empty SolidQueue::Job.where.not(id: @initial_jobs)
     checkout.pay!
     assert_equal [ false ], @sessions.transactions
     assert_equal 3890, @order.stripe_checkout_attempts.sole.total_cents
@@ -29,7 +29,7 @@ class CommercialCheckoutTest < ActiveSupport::TestCase
       event["id"] = "evt_repeat_other_id"
       webhook(event)
     end
-    assert_equal 4, SolidQueue::Job.where.not(id: @initial_jobs).count
+    assert_equal %w[admin_order_paid order_paid], SolidQueue::Job.where.not(id: @initial_jobs).map { |job| job.arguments.fetch("arguments")[1] }.sort
   end
 
   test "promotion reservation is atomically confirmed from its frozen terms" do
@@ -296,11 +296,13 @@ class CommercialCheckoutTest < ActiveSupport::TestCase
     assert @order.reload.paid?
   end
 
-  test "failed order notification leaves no order reservation items or consumed attempt" do
+  test "failed promotion reservation leaves no order items or consumed attempt" do
     selection = token
     quote = checkout.quote!(request: @request, token: selection, promotion_code: @promotion.code)
+    failed_reservation = Object.new
+    failed_reservation.define_singleton_method(:reserve!) { |**| raise "Synthetic reservation failure" }
     assert_no_difference [ "Order.count", "OrderItem.count", "PromotionReservation.count", "SolidQueue::Job.count" ] do
-      OrderMailer.stub(:new_order, ->(*) { broken_delivery }) do
+      PromotionReservations.stub(:new, failed_reservation) do
         assert_raises(RuntimeError) do
           checkout.create!(quote_digest: quote.quote_digest, request: @request, token: selection, promotion_code: @promotion.code)
         end

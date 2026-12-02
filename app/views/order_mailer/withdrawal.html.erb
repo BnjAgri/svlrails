@@ -1,0 +1,16 @@
+<p style="margin:0 0 8px;">Bonjour <%= @withdrawal.name %>,</p>
+<p style="margin:0 0 16px;">Nous avons reçu votre déclaration de rétractation. Nous vous répondrons par e-mail après examen de votre demande.</p>
+
+<h2 style="margin:0 0 8px; color:#004442; font-size:19px;">Votre déclaration</h2>
+<p style="margin:0 0 12px;">
+  Envoyée le <%= @withdrawal.submitted_at.utc.strftime("%d/%m/%Y à %H:%M:%S UTC") %><br>
+  Nom et prénom : <%= @withdrawal.name %><br>
+  E-mail pour l’accusé de réception : <%= @withdrawal.email %>
+</p>
+<p style="margin:0 0 12px; overflow-wrap:anywhere;">
+  <strong>Achat concerné</strong><br>
+  <% @withdrawal.purchase_details.lines.each do |line| %>
+    <%= line.chomp %><br>
+  <% end %>
+</p>
+<p style="margin:0;">Cet accusé atteste de la réception de votre déclaration. Il ne confirme pas un remboursement.</p>

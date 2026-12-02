@@ -113,6 +113,7 @@ class StripeCheckoutRequest
       "mode" => "payment", "currency" => "eur", "customer_email" => order.customer_email,
       "client_reference_id" => order.id.to_s, "metadata" => metadata,
       "payment_intent_data" => { "metadata" => metadata.deep_dup }, "line_items" => lines,
+      "custom_text" => { "submit" => { "message" => "Nous avons bien reçu votre commande n°#{order.id}. Votre paiement reste à effectuer." } },
       "automatic_tax" => { "enabled" => false }, "allow_promotion_codes" => false,
       "adaptive_pricing" => { "enabled" => false },
       "after_expiration" => { "recovery" => { "enabled" => false } },

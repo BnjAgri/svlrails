@@ -3,7 +3,9 @@ class OrderMailer < ApplicationMailer
   self.delivery_job = OrderMailDeliveryJob
   self.deliver_later_queue_name = :mailers
   SHOP_EMAIL = "spirulineventoux@gmail.com".freeze
+  LOGO_FILENAME = "Logo_footer.png".freeze
 
+  # Kept for mail jobs already serialized by previous releases.
   def order_created(order)
     attach_accepted_terms(order)
     customer_message(order, "Commande enregistrée — paiement à confirmer",
@@ -14,7 +16,8 @@ class OrderMailer < ApplicationMailer
     verified_payment!(order)
     attach_accepted_terms(order)
     @payment_confirmation = true
-    customer_message(order, "Paiement confirmé", "Votre paiement a été confirmé. Merci pour votre commande.")
+    @withdrawal_url = withdrawal_url(host: "www.spiruline-ventoux-luberon.fr", protocol: "https")
+    customer_message(order, "Commande payée", "Votre paiement a été confirmé. Merci pour votre commande !", html: true)
   end
 
   def order_sent(order)
@@ -26,9 +29,10 @@ class OrderMailer < ApplicationMailer
   end
 
   def order_cancelled(order)
-    customer_message(order, "Commande annulée", "Votre commande a été annulée. Ce message ne vaut pas confirmation de remboursement. Contactez-nous pour toute question.")
+    customer_message(order, "Commande annulée", "Votre commande a été annulée. Ce message ne vaut pas confirmation de remboursement. Contactez-nous pour toute question.", html: true)
   end
 
+  # Kept for mail jobs already serialized by previous releases.
   def new_order(order)
     admin_message(order, "Nouvelle commande — paiement à confirmer",
       "Une commande a été enregistrée en attente de paiement. Ne la préparez pas avant confirmation du paiement et vérification des éventuels incidents.")
@@ -36,8 +40,9 @@ class OrderMailer < ApplicationMailer
 
   def admin_order_paid(order)
     verified_payment!(order)
-    @payment_confirmation = true
-    admin_message(order, "Paiement confirmé", "Le paiement de cette commande a été confirmé. Vous pouvez organiser sa préparation après les contrôles habituels.")
+    @admin_order_url = admin_order_url(order) if default_url_options[:host].present?
+    admin_message(order, "Nouvelle commande payée à préparer", "Le paiement de cette commande a été confirmé. Vous pouvez préparer le colis.",
+      template_name: "admin_order_paid")
   end
 
   def payment_review_required(incident)
@@ -58,12 +63,14 @@ class OrderMailer < ApplicationMailer
 
   def withdrawal_received(withdrawal)
     @withdrawal = withdrawal
-    mail(to: withdrawal.email, subject: "Accusé de réception de votre rétractation", template_name: "withdrawal")
+    buyer_message(to: withdrawal.email, subject: "Accusé de réception de votre rétractation", template_name: "withdrawal")
   end
 
   def withdrawal_requested(withdrawal)
     @withdrawal = withdrawal
-    mail(to: SHOP_EMAIL, reply_to: withdrawal.email, subject: "Déclaration de rétractation reçue", template_name: "withdrawal")
+    mail(to: SHOP_EMAIL, reply_to: withdrawal.email, subject: "Déclaration de rétractation reçue") do |format|
+      format.text { render "withdrawal" }
+    end
   end
 
   private
@@ -85,17 +92,17 @@ class OrderMailer < ApplicationMailer
     raise ArgumentError, "Les notifications sandbox sont exclusivement simulées." if order.stripe_sandbox_run
   end
 
-  def customer_message(order, subject, message)
-    order_message(order, order.customer_email, subject, message)
+  def customer_message(order, subject, message, html: false)
+    order_message(order, order.customer_email, subject, message, html: html)
   end
 
-  def admin_message(order, subject, message)
+  def admin_message(order, subject, message, template_name: "notification")
     recipient = Rails.application.config.x.order_email.admin_email.presence ||
       raise(ArgumentError, "Configurez ADMIN_EMAIL ou les credentials email.admin")
-    order_message(order, recipient, subject, message)
+    order_message(order, recipient, subject, message, template_name: template_name)
   end
 
-  def order_message(order, recipient, subject, message)
+  def order_message(order, recipient, title, message, template_name: "notification", html: false)
     reject_sandbox!(order)
     @order = order
     @items = order.order_items.includes(:product).order(:id)
@@ -103,6 +110,21 @@ class OrderMailer < ApplicationMailer
     @delivery = order.delivery_snapshot || {}
     @selection = @delivery["selection"] || {}
     @service = @selection["service"] || {}
-    mail(to: recipient, subject: "#{subject} — Commande n°#{order.id}", template_name: "notification")
+    subject = "#{title} — Commande n°#{order.id}"
+    if html
+      buyer_message(to: recipient, subject: subject, title: title, template_name: template_name)
+    else
+      mail(to: recipient, subject: subject) { |format| format.text { render template_name } }
+    end
+  end
+
+  def buyer_message(to:, subject:, template_name:, title: subject)
+    @title = title
+    attachments.inline[LOGO_FILENAME] = File.binread(Rails.root.join("app/assets/images/legacy", LOGO_FILENAME))
+    @logo_url = attachments[LOGO_FILENAME].url
+    mail(to: to, subject: subject) do |format|
+      format.text { render template_name }
+      format.html { render template_name, layout: "buyer_mailer" }
+    end
   end
 end

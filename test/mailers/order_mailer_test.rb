@@ -27,9 +27,19 @@ class OrderMailerTest < ActionMailer::TestCase
       assert_equal [ "shop@example.test" ], email.from
       assert_equal [ "shop@example.test" ], email.reply_to
       assert_includes email.subject, "Commande n°#{@order.id}"
-      assert_includes email.body.decoded, "Commande n°#{@order.id}"
-      assert_includes email.body.decoded, "25,00 €"
-      assert_includes email.body.decoded, message
+      body = email.text_part&.body&.decoded || email.body.decoded
+      assert_includes body, "Commande n°#{@order.id}"
+      assert_includes body, "25,00 €"
+      assert_includes body, message
+      if %i[order_paid order_cancelled].include?(method)
+        assert_includes email.html_part.body.decoded, message
+        assert_includes email.html_part.body.decoded, "25,00 €"
+        logo = email.attachments.sole
+        assert logo.inline?
+        assert_equal "image/png", logo.mime_type
+        assert_equal File.binread(Rails.root.join("app/assets/images/legacy/Logo_footer.png")), logo.decoded.b
+        assert_includes email.html_part.body.decoded, "src=\"#{logo.url}\""
+      end
     end
   end
 
@@ -48,6 +58,9 @@ class OrderMailerTest < ActionMailer::TestCase
     { new_order: "en attente de paiement", admin_order_paid: "Le paiement de cette commande a été confirmé" }.each do |method, message|
       email = OrderMailer.public_send(method, @order)
       assert_equal [ "admin@example.test" ], email.to
+      assert_equal "text/plain", email.mime_type
+      assert_nil email.html_part
+      assert_empty email.attachments
       assert_includes email.body.decoded, message
       assert_includes email.body.decoded, @order.customer_email
       assert_includes email.body.decoded, "Commande n°#{@order.id}"
@@ -92,7 +105,8 @@ class OrderMailerTest < ActionMailer::TestCase
     original = @order.attributes
     item.product.update!(name: "Changed product", active: false, price_cents: 100)
     %i[order_created order_paid order_sent order_done order_cancelled new_order admin_order_paid].each do |method|
-      body = OrderMailer.public_send(method, @order).body.decoded
+      email = OrderMailer.public_send(method, @order)
+      body = email.text_part&.body&.decoded || email.body.decoded
       assert_includes body, "Mail sample : 2 × 12,50 € TTC"
       assert_not_includes body, "Changed product"
     end

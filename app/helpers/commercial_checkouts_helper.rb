@@ -22,7 +22,7 @@ module CommercialCheckoutsHelper
     cancelled: [ "Commande annulée", "Votre commande a été annulée après vérification financière." ],
     reconciling: [ "Paiement en cours de confirmation", "Nous vérifions la situation financière de votre commande. N’effectuez pas un nouveau paiement." ],
     awaiting_confirmation: [ "Paiement en cours de vérification", "Nous attendons la confirmation de Stripe. Votre commande est enregistrée. Patientez avant de réessayer de payer." ],
-    preparing: [ "Préparation du paiement en attente", "La préparation est en attente ou son résultat est incertain. Votre commande est conservée ; reprenez son suivi sans créer une autre commande." ],
+    preparing: [ "Préparation du paiement en attente", "Votre commande est enregistrée. La préparation du paiement est en attente ou son résultat est incertain. Si nécessaire, reprenez son suivi sans créer une autre commande." ],
     recorded: [ "Commande enregistrée", "Votre commande est conservée. Le paiement reste à confirmer par notre service de paiement. Le retour du navigateur ne vaut pas confirmation." ]
   }.freeze
 

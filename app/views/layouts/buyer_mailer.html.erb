@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= @title %></title>
+  </head>
+  <body style="margin:0; padding:0; background:#f3f5f1; color:#202827; font-family:Arial, Helvetica, sans-serif; font-size:16px; line-height:1.5;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f3f5f1;">
+      <tr>
+        <td align="center" style="padding:16px 8px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px; background:#ffffff;">
+            <tr>
+              <td bgcolor="#004442" style="background:#004442; padding:16px 24px; border-bottom:4px solid #88B022; color:#ffffff;">
+                <%= image_tag @logo_url, alt: "Spiruline Ventoux Luberon", width: 114, height: 74,
+                  style: "display:block; border:0; color:#ffffff; font-size:14px;" %>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:22px 24px;">
+                <h1 style="margin:0 0 16px; color:#004442; font-size:26px; line-height:1.2;"><%= @title %></h1>
+                <%= yield %>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 24px; border-top:1px solid #dde4de; color:#384744; font-size:14px;">
+                Spiruline Ventoux Luberon<br>
+                <%= mail_to OrderMailer::SHOP_EMAIL, style: "color:#004442; text-decoration:underline;" %>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

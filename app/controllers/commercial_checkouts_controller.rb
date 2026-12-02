@@ -91,7 +91,7 @@ class CommercialCheckoutsController < ApplicationController
     @order = checkout_service.create!(quote_digest: accepted.fetch("quote_digest"),
       request: @form.delivery_request, token: @selection_token, promotion_code: @form.promotion_code,
       terms_version: params[:terms_version])
-    # Separate transaction, after order + reservation + notifications have committed.
+    # Separate transaction, after the order and any reservation have committed.
     # prepare! persists a generation; it never calls Stripe.
     checkout_service.prepare!
     return redirect_to_stripe if stripe_redirect_enabled?
