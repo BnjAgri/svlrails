@@ -32,8 +32,18 @@ class HomepageTest < ApplicationSystemTestCase
       assert_operator cta.evaluate_script("this.getBoundingClientRect().bottom"), :<=, page.evaluate_script("window.innerHeight")
       assert_selector ".svl-editorial-section + #boutique"
       assert_selector "#boutique .svl-product-card .svl-catalogue-image img", count: 4
-      assert_selector "#boutique .svl-product-card__format", text: "Pot · 250 g"
-      assert_selector "#boutique .svl-product-card__format", text: "Spiruline et acérola · Sachet · 110 g"
+      [
+        ["pot-de-spiruline", "Paillettes 250 g", "Pot rigide"],
+        ["sachet-de-spiruline", "Paillettes 100 g", "Sachet souple"],
+        ["spiruline-comprimes", "Comprimés 100 g", "Sachet"],
+        ["spirathlon", "Spirathlon® 110 g", "Spiruline et acérola"]
+      ].each do |slug, title, format|
+        product_path = shop_product_path(slug: slug)
+        within(".svl-product-card:has(h3 a[href='#{product_path}'])") do
+          assert_link title, href: product_path, exact: true
+          assert_selector ".svl-product-card__format", exact_text: format
+        end
+      end
       within ".svl-home-duo" do
         assert_text "Le pack malin"
         assert_text "2 pots de spiruline en paillettes de 250 g"

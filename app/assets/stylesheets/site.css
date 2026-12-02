@@ -175,19 +175,19 @@
 .svl-public .svl-product-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 1fr auto;
+  grid-template-rows: 1fr auto auto;
   align-items: start;
-  gap: 10px;
+  gap: 6px 10px;
   padding: 12px;
   border: 1px solid #dce2d4;
   border-radius: 6px;
   background: #fff;
 }
 .svl-public .svl-product-card:has(> .svl-catalogue-image) { grid-template-columns: 76px minmax(0, 1fr); }
-.svl-public .svl-product-card > .svl-catalogue-image { aspect-ratio: 1; border-radius: 4px; }
+.svl-public .svl-product-card > .svl-catalogue-image { grid-row: span 2; aspect-ratio: 1; border-radius: 4px; }
 .svl-public .svl-product-card__info { min-width: 0; overflow-wrap: anywhere; }
 .svl-public .svl-product-card h3 { margin: 0 0 4px; font: 700 15px/1.35 var(--svl-editorial-font); }
-.svl-public .svl-product-card__format { margin: 0 0 4px; color: #47564f; font-size: 12px; }
+.svl-public .svl-product-card__format { margin: 0; color: #47564f; font-size: 12px; }
 .svl-public .svl-product-card__price { margin: 0; color: var(--svl-hero); font-size: 18px; font-weight: 600; }
 .svl-public .svl-product-card__price small { font-size: 11px; }
 .svl-public .svl-product-card > .button_to,

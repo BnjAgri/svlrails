@@ -64,18 +64,27 @@
           <%= link_to "Voir le Duo →", shop_path(anchor: "duo-de-la-ferme"), class: "svl-home-duo__link svl-catalogue-detail-link" %>
         </article>
       <% end %>
+      <% product_card_labels = {
+        "SVL-PAIL-P250" => ["Paillettes 250 g", "Pot rigide"],
+        "SVL-PAIL-S100" => ["Paillettes 100 g", "Sachet souple"],
+        "SVL-COMP-100" => ["Comprimés 100 g", "Sachet"],
+        "SVL-SPIRATHLON-110" => ["Spirathlon® 110 g", "Spiruline et acérola"]
+      } %>
       <div class="svl-product-grid">
         <% @products.each do |product| %>
+          <% title, format = product_card_labels.fetch(product.sku) do
+            [product.name, [product.packaging_type.presence, ("#{product.net_weight_grams} g" if product.net_weight_grams)].compact.join(" · ")]
+          end %>
           <article class="svl-product-card">
             <%= product_photo(product) %>
             <div class="svl-product-card__info">
-              <h3><%= link_to product.name, shop_product_path(slug: product.slug) %></h3>
-              <% if product.packaging_type.present? || product.net_weight_grams.present? %>
-                <p class="svl-product-card__format"><%= "Spiruline et acérola · " if product.sku == "SVL-SPIRATHLON-110" %><%= [product.packaging_type.presence, ("#{product.net_weight_grams} g" if product.net_weight_grams)].compact.join(" · ") %></p>
+              <h3><%= link_to title, shop_product_path(slug: product.slug) %></h3>
+              <% if format.present? %>
+                <p class="svl-product-card__format"><%= format %></p>
               <% end %>
-              <p class="svl-product-card__price"><%= shop_price(product.price_cents) %> <small>TTC</small></p>
               <%= render "products/availability", product: product %>
             </div>
+            <p class="svl-product-card__price"><%= shop_price(product.price_cents) %> <small>TTC</small></p>
             <%= render "products/purchase", product: product %>
           </article>
         <% end %>
