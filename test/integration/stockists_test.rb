@@ -51,7 +51,7 @@ class StockistsTest < ActionDispatch::IntegrationTest
     ENV["MAPBOX_ACCESS_TOKEN"] = previous_token
   end
 
-  test "the homepage link and old URL follow the confirmation of the last visible point" do
+  test "the public market link stays available and the old URL follows the last visible reseller" do
     stockist = Stockist.create!(name: "Comptoir", address: "1 rue de Test 84400", city: "Apt")
     assert_not stockist.visible?
     get stockists_path
@@ -63,7 +63,7 @@ class StockistsTest < ActionDispatch::IntegrationTest
       stockist.update!(visible:)
       get root_path
       assert_select "section[aria-labelledby=market-heading] a[href=?]", stockists_path,
-        text: "Trouver un point de vente", count: visible ? 1 : 0
+        text: "Points de vente", count: 1
 
       get Article::STOCKISTS_PATH
       assert_equal "no-store", response.headers["Cache-Control"]

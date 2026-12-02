@@ -4,6 +4,5 @@ class HomeController < ApplicationController
   def index
     @products = Product.publicly_visible.in_order_of(:sku, QUICK_SHOP_SKUS, filter: false).order(:name, :id).to_a
     @duo_product = @products.find { |product| product.sku == "SVL-PAIL-P250" }
-    @show_stockists_link = Stockist.visible.exists?
   end
 end
