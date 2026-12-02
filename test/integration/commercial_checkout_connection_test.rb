@@ -80,8 +80,13 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
         assert_includes email.text_part.body.decoded, order.delivery_commitment
         assert_includes email.html_part.body.decoded, order.delivery_commitment
         assert_includes email.text_part.body.decoded, "Votre paiement a été confirmé"
-        assert_includes email.text_part.body.decoded, "https://www.spiruline-ventoux-luberon.fr/retractation"
-        assert_includes email.html_part.body.decoded, 'href="https://www.spiruline-ventoux-luberon.fr/retractation"'
+        [ email.text_part, email.html_part ].each do |part|
+          body = part.body.decoded
+          assert_includes body, "Les conditions générales de vente acceptées et le formulaire de rétractation sont joints à cet e-mail."
+          assert_includes body, config.from
+          assert_not_includes body, "/retractation"
+          assert_no_match(/exercer votre droit de rétractation/i, body)
+        end
       end
       assert_equal snapshot, order.reload.terms_text
       assert_empty @sessions.creates

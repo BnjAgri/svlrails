@@ -53,6 +53,5 @@
 <% end %>
 
 <% if @payment_confirmation && @order.terms_version.present? %>
-  <p style="margin:0;">Les conditions générales de vente acceptées et le formulaire de rétractation sont joints à cet e-mail.
-    <br><%= link_to "Exercer votre droit de rétractation", @withdrawal_url, style: "color:#004442; text-decoration:underline;" %></p>
+  <p style="margin:0;">Les conditions générales de vente acceptées et le formulaire de rétractation sont joints à cet e-mail.</p>
 <% end %>

@@ -16,7 +16,6 @@ class OrderMailer < ApplicationMailer
     verified_payment!(order)
     attach_accepted_terms(order)
     @payment_confirmation = true
-    @withdrawal_url = withdrawal_url(host: "www.spiruline-ventoux-luberon.fr", protocol: "https")
     customer_message(order, "Commande payée", "Votre paiement a été confirmé. Merci pour votre commande !", html: true)
   end
 
