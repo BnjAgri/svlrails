@@ -3,7 +3,10 @@ require "application_system_test_case"
 class HomepageTest < ApplicationSystemTestCase
   test "homepage adapts to desktop tablet and mobile and keeps a working guest catalogue" do
     product = Product.create!(name: "Spiruline test", slug: "spiruline-test", price_cents: 1740)
-    Product.create!(name: "Pot de spiruline 250 g", slug: "pot-de-spiruline", sku: "SVL-PAIL-P250", price_cents: 3950)
+    Product.create!(name: "Spiruline en paillettes", slug: "pot-de-spiruline", sku: "SVL-PAIL-P250", price_cents: 3950, packaging_type: "Pot", net_weight_grams: 250)
+    Product.create!(name: "Spiruline en paillettes", slug: "sachet-de-spiruline", sku: "SVL-PAIL-S100", price_cents: 1750, packaging_type: "Sachet", net_weight_grams: 100)
+    Product.create!(name: "Spiruline en comprimés", slug: "spiruline-comprimes", sku: "SVL-COMP-100", price_cents: 2250, packaging_type: "Sachet", net_weight_grams: 100)
+    Product.create!(name: "Spirathlon®", slug: "spirathlon", sku: "SVL-SPIRATHLON-110", price_cents: 2500, packaging_type: "Sachet", net_weight_grams: 110)
     Product.create!(name: "Produit inactif", slug: "inactive-test", price_cents: 100, active: false)
 
     [ 1440, 768, 390 ].each do |width|
@@ -16,23 +19,35 @@ class HomepageTest < ApplicationSystemTestCase
       assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Horizontal overflow at #{width}px"
 
       positions = page.evaluate_script(<<~JS)
-        [".svl-home-hero__introduction", ".svl-home-hero__portrait"].map(selector => {
+        [".svl-home-hero h1", ".svl-home-hero__portrait", ".svl-home-hero__introduction"].map(selector => {
           const rect = document.querySelector(selector).getBoundingClientRect();
           return {top: rect.top, bottom: rect.bottom, left: rect.left};
         })
       JS
-      if width == 1440
-        assert_operator positions[1]["left"], :>, positions[0]["left"]
-        assert_in_delta positions[0]["top"], positions[1]["top"], 1
-      else
-        assert_operator positions[1]["top"], :>=, positions[0]["bottom"]
-      end
+      assert_operator positions[1]["left"], :>, positions[0]["left"]
+      assert_operator positions[1]["top"], :>=, positions[0]["top"]
+      assert_operator positions[1]["bottom"], :<=, positions[2]["top"] if width == 390
 
-      cta = find(".svl-home-cta[href='#{shop_path}']")
+      cta = find(".svl-home-cta[href='#boutique']")
       assert_operator cta.evaluate_script("this.getBoundingClientRect().bottom"), :<=, page.evaluate_script("window.innerHeight")
-      assert page.evaluate_script("document.querySelector('#boutique').nextElementSibling.matches('.svl-editorial-section')")
+      assert_selector ".svl-editorial-section + #boutique"
+      assert_selector "#boutique .svl-product-card .svl-catalogue-image img", count: 4
+      [
+        ["pot-de-spiruline", "Paillettes 250 g", "Pot rigide"],
+        ["sachet-de-spiruline", "Paillettes 100 g", "Sachet souple"],
+        ["spiruline-comprimes", "Comprimés 100 g", "Sachet"],
+        ["spirathlon", "Spirathlon® 110 g", "Spiruline et acérola"]
+      ].each do |slug, title, format|
+        product_path = shop_product_path(slug: slug)
+        within(".svl-product-card:has(h3 a[href='#{product_path}'])") do
+          assert_link title, href: product_path, exact: true
+          assert_selector ".svl-product-card__format", exact_text: format
+        end
+      end
       within ".svl-home-duo" do
-        assert_text "2 × 250 g · 79,00 € TTC"
+        assert_text "Le pack malin"
+        assert_text "2 pots de spiruline en paillettes de 250 g"
+        assert_text "79,00 € TTC"
         assert_text "Livraison offerte en Point Relais"
         assert_link "Voir le Duo →", href: shop_path(anchor: "duo-de-la-ferme")
       end
@@ -62,10 +77,9 @@ class HomepageTest < ApplicationSystemTestCase
         clip: { x: 0, y: 0, width: width, height: page.evaluate_script("document.documentElement.scrollHeight"), scale: 1 })
       File.binwrite(screenshot_directory.join("homepage-#{width}.png"), Base64.decode64(screenshot.fetch("data")))
 
-      find(".svl-home-cta[href='#{shop_path}']").send_keys(:enter)
-      assert_current_path shop_path
-      assert_selector "h1", text: "La boutique de la ferme"
-      visit root_url
+      cta.send_keys(:enter)
+      assert_current_path root_path
+      assert_equal "#boutique", page.evaluate_script("location.hash")
       within(".svl-home-duo") { click_link "Voir le Duo →" }
       assert_current_path shop_path
       assert_selector "#duo-de-la-ferme", text: "Le Duo de la ferme"
