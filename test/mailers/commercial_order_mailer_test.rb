@@ -30,33 +30,43 @@ class CommercialOrderMailerTest < ActiveSupport::TestCase
     assert_equal [ "guest@example.test" ], email.to
     assert_equal [ "spirulineventoux@gmail.com" ], email.from
     assert_equal [ "spirulineventoux@gmail.com" ], email.reply_to
-    assert_equal "Paiement confirmé — Commande n°#{@order.id}", email.subject
-    body = email.body.decoded
+    assert_equal "Commande payée — Commande n°#{@order.id}", email.subject
+    body = email.text_part.body.decoded
     [ "Produit fictif 21O-A", sku, "2 × 17,50 € TTC", "34,00 €", "35,00 €", "−1,00 €", @promotion.code,
       "Frais de livraison TTC : 3,90 €", "Total TTC encaissé : 37,90 €", "Point Relais / Locker",
       "000042", "Relais fictif de test", "2 place Fictive", "1 rue Fictive", "0600000000",
       "Nous allons préparer votre commande", "spirulineventoux@gmail.com" ].each { |value| assert_includes body, value }
     refute_includes body, "Autre nom catalogue"
     refute_includes body, "99,00 €"
+    html = email.html_part.body.decoded
+    [ "2 × 17,50 € TTC", "−1,00 €", @promotion.code, "Frais de livraison TTC : 3,90 €", "Total TTC encaissé : 37,90 €",
+      "Relais fictif de test", "000042", "2 place Fictive" ].each { |value| assert_includes html, value }
     assert_equal original, @order.reload.attributes
     admin = OrderMailer.admin_order_paid(@order)
     assert_equal [ "spirulineventoux@gmail.com" ], admin.to
+    assert_equal "Nouvelle commande payée à préparer — Commande n°#{@order.id}", admin.subject
+    assert_equal "text/plain", admin.mime_type
     assert_includes admin.body.decoded, "Total TTC encaissé : 37,90 €"
+    assert_includes admin.body.decoded, "Relais fictif de test"
+    assert_includes admin.body.decoded, "0600000000"
   end
 
   test "free delivery is read from the recorded command even after catalogue changes" do
     @product.update!(price_cents: 3950)
     pay_order
     @product.update!(price_cents: 100)
-    body = OrderMailer.order_paid(@order).body.decoded
+    email = OrderMailer.order_paid(@order)
+    body = email.text_part.body.decoded
     assert_includes body, "Frais de livraison TTC : Offerts (0,00 €)"
     assert_includes body, "Total TTC encaissé : 79,00 €"
+    assert_includes email.html_part.body.decoded, "Frais de livraison TTC : Offerts"
   end
 
   test "home content uses the existing simulated delivery contract without enabling the public flow" do
     @request = Delivery::Request.new(DeliveryFakes.attributes.merge(mode: "home"))
     pay_order
-    body = OrderMailer.order_paid(@order).body.decoded
+    email = OrderMailer.order_paid(@order)
+    body = email.text_part.body.decoded
     assert_includes body, "Livraison : À domicile"
     assert_includes body, "Adresse de livraison :"
     assert_includes body, "1 rue Fictive"
@@ -64,6 +74,11 @@ class CommercialOrderMailerTest < ActiveSupport::TestCase
     assert_includes body, "Total TTC encaissé : 43,90 €"
     refute_includes body, "Point choisi"
     refute_includes body, "Point Relais / Locker"
+    html = email.html_part.body.decoded
+    [ "À domicile", "1 rue Fictive", "Frais de livraison TTC : 8,90 €", "Total TTC encaissé : 43,90 €" ].each do |value|
+      assert_includes html, value
+    end
+    refute_includes html, "Référence du point"
     assert_raises(CommercialCheckoutAccess::Closed) { CommercialCheckoutAccess.public! }
   end
 

@@ -54,6 +54,11 @@ Adresse enregistrée :
 
 Nous allons préparer votre commande pour sa remise au transporteur. Les informations d’acheminement seront communiquées lorsqu’elles seront disponibles.
 <% end %>
+<% if @payment_confirmation && @order.terms_version.present? %>
+
+Les conditions générales de vente acceptées et le formulaire de rétractation sont joints à cet e-mail.
+Pour exercer votre droit de rétractation : <%= @withdrawal_url %>
+<% end %>
 
 Spiruline Ventoux Luberon
 Pour toute question, répondez à ce message ou écrivez à <%= Rails.application.config.x.order_email.from %> en indiquant votre référence de commande.

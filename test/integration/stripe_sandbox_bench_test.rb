@@ -82,7 +82,7 @@ class StripeSandboxBenchTest < ActionDispatch::IntegrationTest
       assert_equal @bench.run.reference, order.order_items.sole.product_sku
       assert_equal true, order.delivery_snapshot.dig("selection", "test_data")
       assert_equal 2, order.order_items.sole.quantity
-      assert_equal 2, @bench.run.stripe_sandbox_notifications.count
+      assert_empty @bench.run.stripe_sandbox_notifications
       assert_equal 0, Order.commercial_sales.where(id: order.id).count
       assert order.promotion_reservation.held?
       assert order.stripe_checkout_attempts.sole.prepared?
@@ -111,6 +111,7 @@ class StripeSandboxBenchTest < ActionDispatch::IntegrationTest
       assert_equal "false", params["adaptive_pricing[enabled]"]
       assert_equal "false", params["automatic_tax[enabled]"]
       assert_equal "false", params["allow_promotion_codes"]
+      assert_equal "Nous avons bien reçu votre commande n°#{attempt.order_id}. Votre paiement reste à effectuer.", params["custom_text[submit][message]"]
       assert_equal attempt.order_id.to_s, params["metadata[order_id]"]
       assert_equal "1", params["metadata[payment_generation]"]
       assert_equal attempt.request_payload, Stripe::Checkout::SessionCreateParams.coerce_params(attempt.request_payload.deep_dup).to_h
@@ -170,7 +171,7 @@ class StripeSandboxBenchTest < ActionDispatch::IntegrationTest
       assert_response :unprocessable_content
       @bench.run.update_columns(order_id: event.dig("data", "object", "metadata", "order_id").to_i)
       assert @bench.run.order.reload.pending?
-      assert_equal 2, @bench.run.stripe_sandbox_notifications.count
+      assert_empty @bench.run.stripe_sandbox_notifications
     end
   end
 
@@ -280,7 +281,7 @@ class StripeSandboxBenchTest < ActionDispatch::IntegrationTest
       assert @bench.run.order.reload.paid?
       assert @bench.run.order.promotion_reservation.reload.confirmed?
       assert_equal 1, @bench.run.order.stripe_checkout_attempts.count
-      assert_equal 4, @bench.run.stripe_sandbox_notifications.count
+      assert_equal 2, @bench.run.stripe_sandbox_notifications.count
     ensure
       release&.push(true)
       worker&.join(5)
@@ -310,7 +311,7 @@ class StripeSandboxBenchTest < ActionDispatch::IntegrationTest
       signed_request(paid_event)
       assert_response :ok
       assert order.reload.paid?
-      assert_equal 4, @bench.run.stripe_sandbox_notifications.count
+      assert_equal 2, @bench.run.stripe_sandbox_notifications.count
     end
   end
 

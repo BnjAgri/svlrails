@@ -98,8 +98,6 @@ class CommercialCheckout
       PromotionReservations.new.reserve!(order_id: order.id, promotion_code_id: promotion.id) if promotion
       attempt.update!(order: order)
       @sandbox&.attach!(order)
-      CommercialCheckoutNotifications.enqueue(:order_created, order)
-      CommercialCheckoutNotifications.enqueue(:new_order, order)
       order
     end
   end

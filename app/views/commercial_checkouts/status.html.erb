@@ -1,14 +1,21 @@
-<% content_for :title, "Suivi de votre commande | Spiruline Ventoux Luberon" %>
+<% stripe_success_return = params[:return] == "success" %>
+<% state = checkout_order_state(@order, @generation, stripe_success_return: stripe_success_return) %>
+<% heading, message = checkout_order_status_copy(state) %>
+<% page_heading = { confirmed: "Merci pour votre commande !", awaiting_confirmation: "Nous vérifions votre paiement" }.fetch(state, "Suivi de votre commande") %>
+<% content_for :title, "#{page_heading} | Spiruline Ventoux Luberon" %>
 <% content_for :head do %><meta name="robots" content="noindex, nofollow"><% end %>
 <div class="svl-checkout mx-auto">
-  <h1 class="svl-editorial-heading">Suivi de votre commande</h1>
+  <h1 class="svl-editorial-heading"><%= page_heading %></h1>
   <% if @order.delivery_snapshot.dig("selection", "test_data") == true %>
     <p class="alert alert-warning">Parcours de test : commande en ligne fermée. Aucune expédition réelle.</p>
   <% end %>
   <section class="svl-checkout-section" aria-labelledby="commercial-order-status">
-    <%= tag.h2 checkout_order_heading(@order, @generation), id: "commercial-order-status", class: "h4", tabindex: -1, autofocus: flash.any? %>
-    <p role="status"><%= checkout_order_message(@order, @generation) %></p>
-    <p>Commande n° <%= @order.id %></p>
+    <%= tag.h2 heading, id: "commercial-order-status", class: "h4", tabindex: -1, autofocus: flash.any? %>
+    <p id="commercial-order-number"><strong>Commande n° <%= @order.id %></strong></p>
+    <p role="status"><%= message %></p>
+    <% if state == :confirmed %>
+      <p id="commercial-order-confirmation-email">Vous recevrez un e-mail de confirmation à <strong><%= @order.customer_email %></strong><% if @order.terms_version.present? %>, avec les conditions générales de vente que vous avez acceptées en pièce jointe<% end %>.</p>
+    <% end %>
     <ul class="list-unstyled">
       <% @order.order_items.order(:id).each do |item| %><li><%= item.quantity %> × <%= item.product_name %></li><% end %>
     </ul>
@@ -33,8 +40,10 @@
       <% commitment, details = @order.delivery_commitment.split(". ", 2) %>
       <p class="svl-checkout-delivery-commitment" id="order-delivery-commitment"><strong><%= commitment %></strong><% if details %><br><small><%= details %></small><% end %></p>
     <% end %>
-    <%= link_to "Actualiser le suivi", status_commercial_checkout_path(attempt_token: @attempt.token), data: { turbo: false } %>
-    <% if checkout_open? && @order.pending? && !@order.payment_review_required? %>
+    <% unless state == :confirmed %>
+      <%= link_to "Actualiser le suivi", status_commercial_checkout_path(attempt_token: @attempt.token, return: ("success" if stripe_success_return)), data: { turbo: false } %>
+    <% end %>
+    <% if checkout_open? && @order.pending? && !%i[review_required awaiting_confirmation].include?(state) %>
       <div class="svl-checkout-actions mt-3">
         <% if stripe_redirect_enabled? && (@generation&.prepared? || @generation&.creating? || @generation&.open?) %>
           <%= button_to @generation.configuration_snapshot["livemode"] ? "Continuer vers le paiement" : "Continuer vers le paiement de test", payment_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn svl-shop-button", form: { data: { turbo: false } } %>

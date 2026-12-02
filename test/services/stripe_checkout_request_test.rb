@@ -35,6 +35,16 @@ class StripeCheckoutRequestTest < ActiveSupport::TestCase
     assert_equal 1, payload.fetch("line_items").map { |line| line.dig("price_data", "product_data", "metadata", "order_item_id") }.uniq.size
   end
 
+  test "frozen requests from before the receipt remain valid without changing their retry payload" do
+    order = commercial_order
+    request = build(order)
+    payload = request.fetch(:request_payload).except("custom_text")
+    attempt = StripeCheckoutAttempt.new(request.merge(order: order, generation: 1,
+      request_payload: payload, request_digest: StripeCheckoutRequest.digest(payload)))
+    assert StripeCheckoutRequest.verify!(attempt, order)
+    assert_not StripeCheckoutRequest.successor(attempt).fetch(:request_payload).key?("custom_text")
+  end
+
   test "proportional discount and home shipping match each frozen cent" do
     order = commercial_order(promotion: percent_promotion("12.5"), mode: "home")
     payload = build(order).fetch(:request_payload)

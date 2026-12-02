@@ -98,10 +98,19 @@ class LegalAndRequestsTest < ActionDispatch::IntegrationTest
       assert_no_difference "WithdrawalRequest.count" do
         assert_no_enqueued_jobs { post withdrawal_path, params: { declaration_token: token } }
       end
-      ActionMailer::Base.deliveries.last(2).each do |mail|
-        assert_includes mail.body.decoded, "16/11/2026 à 15:12:34 UTC"
-        assert_includes mail.body.decoded, @declaration[:purchase_details]
+      receipt, owner_copy = ActionMailer::Base.deliveries.last(2)
+      [ receipt.text_part, owner_copy ].each do |part|
+        assert_includes part.body.decoded, "16/11/2026 à 15:12:34 UTC"
+        assert_includes part.body.decoded, @declaration[:purchase_details]
       end
+      html = receipt.html_part.body.decoded
+      assert_includes html, "16/11/2026 à 15:12:34 UTC"
+      @declaration[:purchase_details].lines(chomp: true).each { |line| assert_includes html, "#{line}<br>" }
+      assert receipt.attachments.sole.inline?
+      assert_includes html, receipt.attachments.sole.url
+      assert_equal "text/plain", owner_copy.mime_type
+      assert_nil owner_copy.html_part
+      assert_empty owner_copy.attachments
       assert_equal [ [ @declaration[:email] ], [ "spirulineventoux@gmail.com" ] ], ActionMailer::Base.deliveries.last(2).map(&:to)
     end
     assert_equal original_orders, Order.order(:id).map(&:attributes)
