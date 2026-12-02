@@ -4,8 +4,13 @@
   <p>La même spiruline, en sachets de 100 g. Choisissez votre quantité.</p>
   <div class="svl-catalogue-grid">
     <article class="svl-duo svl-sachet-format svl-sachet-format--best" aria-labelledby="paillettes-lot-heading" id="lot-dix-sachets">
-      <p class="svl-catalogue-eyebrow">Meilleur prix au kilo pour les paillettes</p>
-      <h3 id="paillettes-lot-heading">10 sachets de paillettes</h3>
+      <div class="svl-sachet-format__heading">
+        <%= image_tag "products/lot-10-sachets.webp", alt: "10 sachets de spiruline en paillettes de 100 g devant le mont Ventoux", width: 960, height: 720, class: "svl-sachet-format__photo", loading: "lazy", decoding: "async" %>
+        <div>
+          <p class="svl-catalogue-eyebrow">Meilleur prix au kilo pour les paillettes</p>
+          <h3 id="paillettes-lot-heading">10 sachets de paillettes</h3>
+        </div>
+      </div>
       <p>10 × 100 g <span aria-hidden="true">·</span> 1 kg au total</p>
       <%= render "products/availability", product: product %>
       <p class="svl-catalogue-price"><%= shop_price(price) %> <small>TTC les dix sachets</small></p>
@@ -22,8 +27,13 @@
       </div>
     </article>
     <article class="svl-duo svl-sachet-format" aria-labelledby="paillettes-four-heading" id="format-quatre-sachets">
-      <p class="svl-catalogue-eyebrow">Le format intermédiaire</p>
-      <h3 id="paillettes-four-heading">4 sachets de paillettes</h3>
+      <div class="svl-sachet-format__heading">
+        <%= image_tag "products/lot-4-sachets.webp", alt: "4 sachets de spiruline en paillettes de 100 g devant le mont Ventoux", width: 960, height: 720, class: "svl-sachet-format__photo", loading: "lazy", decoding: "async" %>
+        <div>
+          <p class="svl-catalogue-eyebrow">Le format intermédiaire</p>
+          <h3 id="paillettes-four-heading">4 sachets de paillettes</h3>
+        </div>
+      </div>
       <p>4 × 100 g <span aria-hidden="true">·</span> 400 g au total</p>
       <%= render "products/availability", product: product %>
       <p class="svl-catalogue-price"><%= shop_price(product.price_cents * 4) %> <small>TTC les quatre sachets</small></p>

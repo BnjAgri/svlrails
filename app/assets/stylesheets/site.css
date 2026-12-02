@@ -380,6 +380,10 @@
 .svl-public .svl-sachet-format__unit-price { font-weight: 600; color: var(--svl-header); }
 .svl-public .svl-sachet-format__actions { width: 100%; margin-top: auto; padding-top: 8px; }
 .svl-public .svl-sachet-format__actions .svl-shop-button { width: 100%; }
+.svl-public .svl-sachet-format__heading { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: start; gap: 14px; width: 100%; }
+.svl-public .svl-sachet-format__heading p { width: fit-content; margin-bottom: 8px; }
+.svl-public .svl-sachet-format__heading h3 { text-wrap: balance; }
+.svl-public .svl-sachet-format__photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 6px; }
 .svl-public .svl-catalogue-units { margin-top: 40px; }
 .svl-public .svl-product-detail .svl-sachet-formats { margin-top: 40px; }
 .svl-public .svl-catalogue-shipping { font-size: 0.8rem; color: #47564f; margin-bottom: 24px; }
@@ -419,6 +423,8 @@
   .svl-public .svl-duo__photo img { object-fit: contain; }
   .svl-public .svl-duo--featured .svl-duo__purchase { padding: 24px; }
   .svl-public .svl-sachet-format { margin-top: 0; gap: 0; }
+  .svl-public .svl-sachet-format__heading { grid-template-columns: 72px minmax(0, 1fr); gap: 10px; }
+  .svl-public .svl-sachet-format__heading h3 { font-size: 1.25rem; }
   .svl-public .svl-purchase-form .svl-shop-button { width: 100%; flex-basis: 100%; }
 }
 
