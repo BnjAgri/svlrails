@@ -74,13 +74,16 @@ class CommercialCheckoutConnectionSystemTest < ApplicationSystemTestCase
       # use the same frozen service generation before sending a signed webhook.
       attempt = order.stripe_checkout_attempts.sole
       PrepareStripeCheckoutSession.new(order: order, client: @fixture.client).call
-      visit page.current_url
-      assert_selector "#commercial-order-status", text: "Commande enregistrée"
+      visit status_commercial_checkout_url(attempt_token: token, return: "success", session_id: attempt.reload.stripe_session_id)
+      assert_selector "#commercial-order-status", text: "Paiement en cours de vérification"
+      assert_no_selector "#commercial-order-confirmation-email"
       signed_flow_webhook(flow_paid_event(order), transport: checkout_session)
       assert_equal 200, checkout_session.response.status
-      visit status_commercial_checkout_url(attempt_token: token)
+      click_link "Actualiser le suivi"
+      assert_selector "h1", text: "Merci pour votre commande !"
       assert_selector "#commercial-order-status", text: "Paiement confirmé"
-      assert_text "confirmé par notre service de paiement"
+      assert_selector "#commercial-order-number", text: "Commande n° #{order.id}"
+      assert_selector "#commercial-order-confirmation-email", text: "conditions générales de vente"
       assert order.reload.paid?
       assert order.promotion_reservation.reload.confirmed?
       assert_equal [ false ], @sessions.transactions

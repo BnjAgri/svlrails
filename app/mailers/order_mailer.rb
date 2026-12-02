@@ -5,15 +5,14 @@ class OrderMailer < ApplicationMailer
   SHOP_EMAIL = "spirulineventoux@gmail.com".freeze
 
   def order_created(order)
-    if order.terms_version.present?
-      attachments["cgv-#{order.terms_version}.txt"] = { mime_type: "text/plain; charset=UTF-8", content: order.terms_text }
-    end
+    attach_accepted_terms(order)
     customer_message(order, "Commande enregistrée — paiement à confirmer",
       "Votre commande a été enregistrée en attente de paiement. Ce message ne confirme pas un encaissement. Si vous avez déjà réglé, attendez la confirmation de paiement avant toute nouvelle tentative.")
   end
 
   def order_paid(order)
     verified_payment!(order)
+    attach_accepted_terms(order)
     @payment_confirmation = true
     customer_message(order, "Paiement confirmé", "Votre paiement a été confirmé. Merci pour votre commande.")
   end
@@ -68,6 +67,12 @@ class OrderMailer < ApplicationMailer
   end
 
   private
+
+  def attach_accepted_terms(order)
+    return if order.terms_version.blank?
+
+    attachments["cgv-#{order.terms_version}.txt"] = { mime_type: "text/plain; charset=UTF-8", content: order.terms_text }
+  end
 
   def verified_payment!(order)
     reject_sandbox!(order)

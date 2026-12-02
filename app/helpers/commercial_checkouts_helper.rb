@@ -16,21 +16,29 @@ module CommercialCheckoutsHelper
     home_unverified: "La livraison à domicile est en préparation. Choisissez un Point Relais ou Locker."
   }.freeze
 
-  def checkout_order_heading(order, generation)
-    return "Vérification du paiement nécessaire" if order.payment_review_required?
-    return "Paiement confirmé" if order.paid_at && (order.paid? || order.sent? || order.done?)
-    return "Commande annulée" if order.cancelled?
-    return "Paiement en cours de confirmation" if generation&.review?
-    return "Préparation du paiement en attente" if generation.nil? || generation.creating?
-    "Commande enregistrée"
+  ORDER_STATUS_COPY = {
+    review_required: [ "Vérification du paiement nécessaire", "Nous vérifions la situation financière de votre commande. N’effectuez pas un nouveau paiement." ],
+    confirmed: [ "Paiement confirmé", "Nous avons bien reçu votre paiement. Merci de votre confiance !" ],
+    cancelled: [ "Commande annulée", "Votre commande a été annulée après vérification financière." ],
+    reconciling: [ "Paiement en cours de confirmation", "Nous vérifions la situation financière de votre commande. N’effectuez pas un nouveau paiement." ],
+    awaiting_confirmation: [ "Paiement en cours de vérification", "Nous attendons la confirmation de Stripe. Votre commande est enregistrée. Patientez avant de réessayer de payer." ],
+    preparing: [ "Préparation du paiement en attente", "La préparation est en attente ou son résultat est incertain. Votre commande est conservée ; reprenez son suivi sans créer une autre commande." ],
+    recorded: [ "Commande enregistrée", "Votre commande est conservée. Le paiement reste à confirmer par notre service de paiement. Le retour du navigateur ne vaut pas confirmation." ]
+  }.freeze
+
+  def checkout_order_state(order, generation, stripe_success_return:)
+    return :review_required if order.payment_review_required?
+    return :confirmed if order.paid_at && (order.paid? || order.sent? || order.done?)
+    return :cancelled if order.cancelled?
+    return :reconciling if generation&.review?
+    return :awaiting_confirmation if order.pending? && (stripe_success_return || generation&.completed?)
+    return :preparing if generation.nil? || generation.creating?
+
+    :recorded
   end
 
-  def checkout_order_message(order, generation)
-    return "Nous vérifions la situation financière de votre commande. N’effectuez pas un nouveau paiement." if order.payment_review_required? || generation&.review? && order.pending?
-    return "Votre paiement a été confirmé par notre service de paiement." if order.paid_at && (order.paid? || order.sent? || order.done?)
-    return "Votre commande a été annulée après vérification financière." if order.cancelled?
-    return "La préparation est en attente ou son résultat est incertain. Votre commande est conservée ; reprenez son suivi sans créer une autre commande." if generation.nil? || generation.creating?
-    "Votre commande est conservée. Le paiement reste à confirmer par notre service de paiement. Le retour du navigateur ne vaut pas confirmation."
+  def checkout_order_status_copy(state)
+    ORDER_STATUS_COPY.fetch(state)
   end
   PROMOTION_MESSAGES = {
     inactive_code: "Ce code promotionnel n’est plus disponible. Choisissez un autre code ou retirez-le.",

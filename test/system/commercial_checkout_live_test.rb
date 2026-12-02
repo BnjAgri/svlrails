@@ -73,7 +73,7 @@ class CommercialCheckoutLiveSystemTest < ApplicationSystemTestCase
       confirmed_path = page.current_path
       terms_window = window_opened_by { find("#checkout-accepted-terms-link").click }
       within_window terms_window do
-        assert_text "Livraison sous 7 jours ouvrés à compter de la confirmation du paiement"
+        assert_text "sous 7 jours ouvrés à compter de la confirmation du paiement"
       end
       terms_window.close
       assert_current_path confirmed_path

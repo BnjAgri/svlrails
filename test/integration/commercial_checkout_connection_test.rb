@@ -38,7 +38,7 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "public order requires the displayed terms and preserves one durable copy without reattaching it at payment" do
+  test "public order requires the displayed terms and paid confirmation includes the accepted copy" do
     config = Rails.application.config.x.order_email
     previous_from = config.from
     config.from = "spirulineventoux@gmail.com"
@@ -81,7 +81,14 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
       end
       assert_raises(ActiveRecord::ReadonlyAttributeError) { order.terms_text = "Conditions réécrites" }
       order.update!(status: :paid, paid_at: Time.current)
-      assert_empty OrderMailer.order_paid(order).attachments
+      SalesTerms.stub(:text, "Conditions ultérieures différentes") do
+        email = OrderMailer.order_paid(order)
+        attachment = email.attachments.sole
+        assert_equal "cgv-#{order.terms_version}.txt", attachment.filename
+        assert_equal snapshot, attachment.decoded
+        assert_includes attachment.decoded, "ANNEXE — Formulaire type de rétractation"
+        assert_includes email.text_part.body.decoded, "Votre paiement a été confirmé"
+      end
       assert_equal snapshot, order.reload.terms_text
       assert_empty @sessions.creates
     end
@@ -118,10 +125,11 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
       post payment_commercial_checkout_path, params: { attempt_token: @attempt_token }
       assert_redirected_to "https://checkout.stripe.com/c/pay/test"
       assert_equal [ false ], @sessions.transactions
-      browser_return(paid: true, payment_status: "paid", session_id: "forged")
+      browser_return(return: "success", paid: true, payment_status: "paid", session_id: "forged")
       assert order.reload.pending?
-      assert_select "#commercial-order-status", "Commande enregistrée"
-      assert_select "[role=status]", text: /paiement reste à confirmer/
+      assert_select "#commercial-order-status", "Paiement en cours de vérification"
+      assert_select "[role=status]", text: /attendons la confirmation de Stripe/
+      assert_select "#commercial-order-confirmation-email", count: 0
       event = flow_paid_event(order)
       assert_difference "PromotionCodeRedemption.count", 1 do
         assert_difference "SolidQueue::Job.count", 2 do
@@ -388,8 +396,9 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
       @fixture.redirect_authorized = true
       @sessions.on_create = ->(*) { raise Timeout::Error }
       post payment_commercial_checkout_path, params: { attempt_token: @attempt_token }
-      browser_return(cancelled: true)
+      browser_return(return: "cancel")
       assert current_order.pending?
+      assert_select "#commercial-order-confirmation-email", count: 0
       post cancel_commercial_checkout_path, params: { attempt_token: @attempt_token }
       assert_response :see_other
       assert current_order.pending?

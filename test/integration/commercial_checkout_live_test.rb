@@ -165,6 +165,22 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
       signed_live_request(event)
       assert_response :ok
       assert @order.reload.pending?
+      attempt = @order.stripe_checkout_attempts.sole
+      return_path = URI(attempt.request_payload.fetch("success_url").sub("{CHECKOUT_SESSION_ID}", attempt.stripe_session_id)).request_uri
+      assert_no_difference [ -> { SolidQueue::Job.count }, -> { @sessions.reads.size } ] do
+        get return_path
+        assert_response :success
+        assert_select "h1", "Nous vérifions votre paiement"
+        assert_select "#commercial-order-status", "Paiement en cours de vérification"
+        assert_select "#commercial-order-number", "Commande n° #{@order.id}"
+        assert_select "#commercial-order-confirmation-email", count: 0
+        assert_select "form[action$='/payment']", count: 0
+        refresh_path = css_select("a[href*='return=success']").sole["href"]
+        assert_not_includes refresh_path, attempt.stripe_session_id
+        get refresh_path
+        assert_select "#commercial-order-status", "Paiement en cours de vérification"
+        assert @order.reload.pending?
+      end
       ENV["COMMERCIAL_CHECKOUT_ENABLED"] = "false"
       @stripe_config.secret_key = "sk_test_syntheticOnly"
       assert_no_difference [ "Order.count", "StripeCheckoutAttempt.count", "SolidQueue::Job.count" ] do
@@ -181,8 +197,12 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
       signed_live_request(event)
       assert_response :ok
       assert @order.reload.paid?
-      get status_commercial_checkout_path, params: { attempt_token: @attempt_token }
+      get return_path
+      assert_response :success
+      assert_select "h1", "Merci pour votre commande !"
       assert_select "#commercial-order-status", "Paiement confirmé"
+      assert_select "#commercial-order-number", "Commande n° #{@order.id}"
+      assert_select "#commercial-order-confirmation-email", text: /#{Regexp.escape(@order.customer_email)}.*conditions générales de vente.*pièce jointe/
     end
   end
 
