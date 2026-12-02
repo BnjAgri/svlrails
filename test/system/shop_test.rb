@@ -69,7 +69,7 @@ class ShopTest < ApplicationSystemTestCase
         [
           [ "#duo-de-la-ferme", "Ajouter le Duo — 2 pots", @pot, 2, "79,00 €" ],
           [ "#lot-dix-sachets", "Ajouter les 10 sachets au panier", @product, 10, "150,00 €" ],
-          [ "#format-quatre-sachets", "Ajouter les 4 sachets au panier", @product, 4, "70,00 €" ],
+          [ "#format-quatre-sachets", "Ajouter les 4 sachets au panier", @product, 4, "66,00 €" ],
           [ "#shop-product-#{@pot.id}", "Ajouter 1 pot", @pot, 1, "39,50 €" ],
           [ "#shop-product-#{@product.id}", "Ajouter 1 sachet", @product, 1, "17,50 €" ]
         ].each do |selector, button, product, quantity, price|

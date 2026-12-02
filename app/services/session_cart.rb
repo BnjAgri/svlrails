@@ -11,6 +11,10 @@ class SessionCart
     def quantity_discount_cents
       product ? product.quantity_discount_cents(quantity) : 0
     end
+
+    def paillettes_loyalty_lot?
+      Product.paillettes_loyalty_lot?(sku: product&.sku, quantity: quantity)
+    end
   end
 
   def initialize(session)
@@ -27,6 +31,11 @@ class SessionCart
 
   def subtotal_cents
     items.sum(&:line_total_cents) if items.all?(&:product)
+  end
+
+  def paillettes_loyalty_order?
+    entries = items
+    entries.one? && entries.first.available? && entries.first.paillettes_loyalty_lot?
   end
 
   def add(product_id, quantity = 1)

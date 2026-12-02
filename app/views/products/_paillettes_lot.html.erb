@@ -1,8 +1,32 @@
 <% quantity = Product::PAILLETTES_LOT_QUANTITY; saving = product.quantity_discount_cents(quantity); price = product.price_cents * quantity - saving %>
+<% loyalty_quantity = Product::PAILLETTES_LOYALTY_QUANTITY; loyalty_price = product.price_cents * loyalty_quantity - product.quantity_discount_cents(loyalty_quantity) %>
 <section class="svl-sachet-formats" aria-labelledby="sachet-formats-heading" id="formats-paillettes">
   <h2 id="sachet-formats-heading">Les paillettes en sachets</h2>
   <p>La même spiruline, en sachets de 100 g. Choisissez votre quantité.</p>
   <div class="svl-catalogue-grid">
+    <article class="svl-duo svl-sachet-format svl-sachet-format--loyalty" aria-labelledby="paillettes-four-heading" id="format-quatre-sachets">
+      <div class="svl-sachet-format__heading">
+        <%= image_tag "products/lot-4-sachets.webp", alt: "4 sachets de spiruline en paillettes de 100 g devant le mont Ventoux", width: 960, height: 720, class: "svl-sachet-format__photo", loading: "lazy", decoding: "async" %>
+        <div>
+          <p class="svl-sachet-format__badge">Le choix de nos habitués</p>
+          <h3 id="paillettes-four-heading">4 sachets de spiruline en paillettes de 100 g</h3>
+        </div>
+      </div>
+      <%= render "products/availability", product: product %>
+      <p class="svl-catalogue-price"><%= shop_price(loyalty_price) %> <small>TTC</small></p>
+      <p class="svl-duo__delivery">Livraison offerte à domicile ou en Point Relais / Locker</p>
+      <p>Votre lot préféré reste à 66 €, livraison comprise. Et désormais, vous choisissez : chez vous ou en Point Relais.</p>
+      <p class="small">Livraison offerte par Mondial Relay pour un panier composé uniquement de ces quatre sachets.</p>
+      <div class="svl-sachet-format__actions">
+        <% if local_assigns[:preview] %>
+          <button type="button" class="btn btn-primary svl-shop-button" disabled>Achat désactivé en prévisualisation</button>
+        <% elsif product.purchasable? %>
+          <%= button_to "Ajouter les 4 sachets au panier", cart_items_path, params: { product_id: product.id, quantity: loyalty_quantity }, class: "btn btn-primary svl-shop-button" %>
+        <% else %>
+          <button type="button" class="btn btn-primary svl-shop-button" disabled>Temporairement indisponible</button>
+        <% end %>
+      </div>
+    </article>
     <article class="svl-duo svl-sachet-format svl-sachet-format--best" aria-labelledby="paillettes-lot-heading" id="lot-dix-sachets">
       <div class="svl-sachet-format__heading">
         <%= image_tag "products/lot-10-sachets.webp", alt: "10 sachets de spiruline en paillettes de 100 g devant le mont Ventoux", width: 960, height: 720, class: "svl-sachet-format__photo", loading: "lazy", decoding: "async" %>
@@ -21,29 +45,6 @@
           <button type="button" class="btn btn-primary svl-shop-button" disabled>Achat désactivé en prévisualisation</button>
         <% elsif product.purchasable? %>
           <%= button_to "Ajouter les 10 sachets au panier", cart_items_path, params: { product_id: product.id, quantity: quantity }, class: "btn btn-primary svl-shop-button" %>
-        <% else %>
-          <button type="button" class="btn btn-primary svl-shop-button" disabled>Temporairement indisponible</button>
-        <% end %>
-      </div>
-    </article>
-    <article class="svl-duo svl-sachet-format" aria-labelledby="paillettes-four-heading" id="format-quatre-sachets">
-      <div class="svl-sachet-format__heading">
-        <%= image_tag "products/lot-4-sachets.webp", alt: "4 sachets de spiruline en paillettes de 100 g devant le mont Ventoux", width: 960, height: 720, class: "svl-sachet-format__photo", loading: "lazy", decoding: "async" %>
-        <div>
-          <p class="svl-catalogue-eyebrow">Le format intermédiaire</p>
-          <h3 id="paillettes-four-heading">4 sachets de paillettes</h3>
-        </div>
-      </div>
-      <p>4 × 100 g <span aria-hidden="true">·</span> 400 g au total</p>
-      <%= render "products/availability", product: product %>
-      <p class="svl-catalogue-price"><%= shop_price(product.price_cents * 4) %> <small>TTC les quatre sachets</small></p>
-      <p class="svl-sachet-format__unit-price"><%= shop_price(product.price_cents * 10) %>/kg</p>
-      <p>Quatre sachets au prix unitaire habituel, pour un format entre le sachet de 100 g et le kilo.</p>
-      <div class="svl-sachet-format__actions">
-        <% if local_assigns[:preview] %>
-          <button type="button" class="btn btn-primary svl-shop-button" disabled>Achat désactivé en prévisualisation</button>
-        <% elsif product.purchasable? %>
-          <%= button_to "Ajouter les 4 sachets au panier", cart_items_path, params: { product_id: product.id, quantity: 4 }, class: "btn btn-primary svl-shop-button" %>
         <% else %>
           <button type="button" class="btn btn-primary svl-shop-button" disabled>Temporairement indisponible</button>
         <% end %>

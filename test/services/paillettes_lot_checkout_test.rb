@@ -14,6 +14,28 @@ class PaillettesLotCheckoutTest < ActiveSupport::TestCase
 
   teardown { cleanup_commercial_checkout }
 
+  %w[home relay locker].each do |kind|
+    test "loyalty lot preserves the #{kind} selection and sends 66 euros to Stripe" do
+      set_quantity(4)
+      @relay.kind = kind if kind == "locker"
+      @request = Delivery::Request.new(DeliveryFakes.attributes.merge(mode: "home")) if kind == "home"
+      assert_equal 6600, SessionCart.new(@browser).subtotal_cents
+
+      @order = quote_and_create
+      assert_equal [ 7000, 400, 0, 6600 ], @order.attributes.values_at("subtotal_cents", "discount_cents", "shipping_cents", "total_cents")
+      assert_equal [ 4, 1750, 400, 6256, 344 ],
+        @order.order_items.sole.attributes.values_at("quantity", "unit_price_cents", "discount_cents", "total_excl_tax_cents", "tax_cents")
+      assert_equal @request.mode, @order.delivery_snapshot.fetch("mode")
+      assert_equal kind, @order.delivery_snapshot.dig("selection", "service", "kind")
+      assert_nil @order.promotion_reservation
+
+      payload = stripe_payload
+      assert_equal [ [ 4, 1650 ] ], technical_prices(payload)
+      assert_equal 0, payload.dig("shipping_options", 0, "shipping_rate_data", "fixed_amount", "amount")
+      assert_equal 6600, stripe_total(payload)
+    end
+  end
+
   test "cart persisted order tax and Stripe request agree on the 150 euro lot" do
     assert_equal 15000, SessionCart.new(@browser).subtotal_cents
     @order = quote_and_create

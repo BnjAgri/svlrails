@@ -137,7 +137,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
       click_button "Vérifier les possibilités de livraison"
       click_button "Choisir Relais fictif de test"
       assert_selector "#checkout-total", text: "150,00 €"
-      assert_selector "#checkout-summary", text: "Remise lots de dix"
+      assert_selector "#checkout-summary", text: "Remise par lot"
       fill_in "Code promotionnel", with: "SYSTEMUI"
       click_button "Appliquer"
       assert_selector "#checkout-total", text: "135,00 €"

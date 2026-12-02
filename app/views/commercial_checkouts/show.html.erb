@@ -53,18 +53,26 @@
       <p class="small mt-3">Cette adresse est utilisée pour le domicile ou la recherche de relais. Le point choisi figurera dans le récapitulatif. France métropolitaine, Corse comprise ; outre-mer et étranger non desservis.</p>
       <fieldset id="guest_mode" tabindex="-1" class="mt-4">
         <legend class="h5">Mode de livraison</legend>
-        <% rules = @delivery_policy.configuration.fetch("delivery") %>
+        <% rules = @delivery_policy.configuration.fetch("delivery"); loyalty_order = @cart.paillettes_loyalty_order? %>
         <div class="row g-3">
           <div class="col-md-6">
             <label class="card h-100 p-3 svl-delivery-option" for="guest_mode_relay">
               <span><%= form.radio_button :mode, "relay", checked: @form.mode == "relay" %> <strong>Point Relais / Locker Mondial Relay</strong></span>
-              <span class="small mt-2"><%= shop_price(rules.dig("relay", "customer_price_cents")) %> sous <%= shop_price(rules.dig("relay", "free_from_products_after_discount_cents")) %> de produits après remise ; gratuit dès ce montant.</span>
+              <% if loyalty_order %>
+                <span class="small mt-2">Offerte avec votre lot de quatre sachets.</span>
+              <% else %>
+                <span class="small mt-2"><%= shop_price(rules.dig("relay", "customer_price_cents")) %> sous <%= shop_price(rules.dig("relay", "free_from_products_after_discount_cents")) %> de produits après remise ; gratuit dès ce montant.</span>
+              <% end %>
             </label>
           </div>
           <div class="col-md-6">
             <label class="card h-100 p-3 svl-delivery-option" for="guest_mode_home">
               <span><%= form.radio_button :mode, "home", checked: @form.mode == "home" %> <strong>Livraison à domicile Mondial Relay</strong></span>
-              <span class="small mt-2"><%= shop_price(rules.dig("home", "customer_price_cents")) %>, sans gratuité.</span>
+              <% if loyalty_order %>
+                <span class="small mt-2">Offerte avec votre lot de quatre sachets.</span>
+              <% else %>
+                <span class="small mt-2"><%= shop_price(rules.dig("home", "customer_price_cents")) %></span>
+              <% end %>
               <span class="small mt-2">Sous réserve de disponibilité pour votre adresse.</span>
             </label>
           </div>

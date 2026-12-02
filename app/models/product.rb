@@ -4,6 +4,8 @@ class Product < ApplicationRecord
   PAILLETTES_LOT_SKU = "SVL-PAIL-S100"
   PAILLETTES_LOT_QUANTITY = 10
   PAILLETTES_LOT_PRICE_CENTS = 15_000
+  PAILLETTES_LOYALTY_QUANTITY = 4
+  PAILLETTES_LOYALTY_PRICE_CENTS = 6_600
 
   has_many :order_items, dependent: :restrict_with_error
   has_many :pricing_rules, dependent: :destroy
@@ -31,10 +33,17 @@ class Product < ApplicationRecord
     active? && !temporarily_unavailable?
   end
 
-  # B10-B: complete lots of this SKU only; quantities of other SKUs never count.
-  # Pure arithmetic shared by the indicative cart and the trusted quote engine.
+  def self.paillettes_loyalty_lot?(sku:, quantity:)
+    sku == PAILLETTES_LOT_SKU && quantity == PAILLETTES_LOYALTY_QUANTITY
+  end
+
+  # Shared by the indicative cart and the trusted quote engine.
   def self.quantity_discount_cents(sku:, quantity:, unit_price_cents:)
     return 0 unless sku == PAILLETTES_LOT_SKU
+
+    if paillettes_loyalty_lot?(sku: sku, quantity: quantity)
+      return [ unit_price_cents * quantity - PAILLETTES_LOYALTY_PRICE_CENTS, 0 ].max
+    end
 
     lots = quantity / PAILLETTES_LOT_QUANTITY
     lots * [ unit_price_cents * PAILLETTES_LOT_QUANTITY - PAILLETTES_LOT_PRICE_CENTS, 0 ].max

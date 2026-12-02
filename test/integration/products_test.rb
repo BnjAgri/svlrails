@@ -194,7 +194,10 @@ class ProductsTest < ActionDispatch::IntegrationTest
       assert_select "form[action=?] input[name=quantity][value='10']", cart_items_path
     end
     assert_select "#format-quatre-sachets" do
-      assert_select ".svl-catalogue-price", text: "70,00 € TTC les quatre sachets"
+      assert_select ".svl-sachet-format__badge", text: "Le choix de nos habitués"
+      assert_select "h3", text: "4 sachets de spiruline en paillettes de 100 g"
+      assert_select ".svl-catalogue-price", text: "66,00 € TTC"
+      assert_select ".svl-duo__delivery", text: "Livraison offerte à domicile ou en Point Relais / Locker"
       assert_select "form[action=?] input[name=quantity][value='4']", cart_items_path
       assert_select ".svl-availability", count: 0
       assert_select "p", text: /Économisez|remise|meilleur prix/i, count: 0
@@ -207,12 +210,22 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_select "#cart-subtotal", "150,00 €"
     assert_select ".line-total", "150,00 €"
     assert_select "#cart-product-#{@product.id}", text: /Tarif par lots de 10 appliqué.*25,00 €/
-    { 4 => "70,00 €", 9 => "157,50 €", 11 => "167,50 €", 20 => "300,00 €" }.each do |quantity, total|
+    { 4 => "66,00 €", 9 => "157,50 €", 11 => "167,50 €", 20 => "300,00 €" }.each do |quantity, total|
       patch cart_item_path(@product), params: { quantity: quantity }
       follow_redirect!
       assert_select "#cart-subtotal", total
+      assert_select "#cart-loyalty-delivery", count: quantity == 4 ? 1 : 0
     end
     assert_select "#checkout-closed", text: /fermé/
+  end
+
+  test "a second reference removes the loyalty delivery message while keeping the four sachet price" do
+    post cart_items_path, params: { product_id: @product.id, quantity: 4 }
+    post cart_items_path, params: { product_id: @pot.id, quantity: 1 }
+    follow_redirect!
+    assert_select "#cart-subtotal", "105,50 €"
+    assert_select "#cart-product-#{@product.id} .line-total", "66,00 €"
+    assert_select "#cart-loyalty-delivery", count: 0
   end
 
   test "paillettes lot respects inactive unavailable and preview states" do

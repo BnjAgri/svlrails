@@ -29,7 +29,8 @@ class CalculateCommercialCheckoutTest < ActiveSupport::TestCase
   end
 
   test "complete paillettes lots cost 150 euros with remaining sachets at the unit price" do
-    { 4 => 7000, 9 => 15750, 10 => 15000, 11 => 16750, 19 => 30750, 20 => 30000, 21 => 31750 }.each do |quantity, expected|
+    { 1 => 1750, 3 => 5250, 5 => 8750, 8 => 14000, 9 => 15750, 10 => 15000, 11 => 16750, 14 => 22000, 19 => 30750,
+      20 => 30000, 21 => 31750 }.each do |quantity, expected|
       quote = calculate(lines: [ line(quantity: quantity) ])
       assert_equal expected, quote.data.dig("totals", "products_after_discount_cents")
       assert_equal quantity * 1750 - expected, quote.data.dig("totals", "quantity_discount_cents")
@@ -40,6 +41,36 @@ class CalculateCommercialCheckoutTest < ActiveSupport::TestCase
     assert_equal [ 17500, 2500, 0, 15000 ], quote.data.fetch("totals").values_at("subtotal_cents", "discount_cents", "shipping_cents", "total_cents")
     assert_equal [ 14218, 782 ], quote.data.fetch("lines").sole.values_at("total_excl_tax_cents", "tax_cents")
     assert_equal 15890, calculate(lines: [ line(quantity: 10) ], delivery: @delivery.merge(mode: "home", relay_reference: nil)).data.dig("totals", "total_cents")
+  end
+
+  test "exactly four paillettes sachets cost 66 euros shipped in either mode" do
+    home = @delivery.merge(mode: "home", relay_reference: nil)
+    [ @delivery, home ].each do |delivery|
+      quote = calculate(lines: [ line(quantity: 4) ], delivery: delivery)
+      assert_equal [ 7000, 400, 6600, 0, 6600 ], quote.data.fetch("totals").values_at(
+        "subtotal_cents", "quantity_discount_cents", "products_after_discount_cents", "shipping_cents", "total_cents")
+      assert_equal [ 6256, 344 ], quote.data.fetch("lines").sole.values_at("total_excl_tax_cents", "tax_cents")
+      assert_equal delivery.fetch(:mode), quote.data.dig("delivery", "mode")
+      assert_invariants quote
+    end
+    with_code = calculate(lines: [ line(quantity: 4) ], promotion: promotion(fixed: 700))
+    assert_equal [ 400, 700, 0, 5900 ], with_code.data.fetch("totals").values_at(
+      "quantity_discount_cents", "promotion_discount_cents", "shipping_cents", "total_cents")
+    assert_error(:destination_not_allowed) { calculate(lines: [ line(quantity: 4) ], delivery: home.merge(country_code: "BE")) }
+  end
+
+  test "mixed carts retain standard delivery even when four paillettes sachets get the lot price" do
+    home = @delivery.merge(mode: "home", relay_reference: nil)
+    other = line(product_id: 2, sku: "SVL-COMP-100", unit_price_cents: 2250)
+    lines = [ line(quantity: 4), other ]
+    assert_equal [ 400, 8850, 890, 9740 ], calculate(lines: lines, delivery: home).data.fetch("totals").values_at(
+      "quantity_discount_cents", "products_after_discount_cents", "shipping_cents", "total_cents")
+    assert_equal 390, calculate(lines: lines, promotion: promotion(fixed: 3000)).data.dig("totals", "shipping_cents")
+    [ [ line(quantity: 3), other ], [ other.merge(quantity: 4) ],
+      [ other.merge(sku: "SVL-SPIRATHLON-110", quantity: 4) ], [ line(quantity: 5) ], [ line(quantity: 8) ] ].each do |ineligible|
+      quote = calculate(lines: ineligible, delivery: home)
+      assert_equal [ 0, 890 ], quote.data.fetch("totals").values_at("quantity_discount_cents", "shipping_cents")
+    end
   end
 
   test "other SKUs and mixed assortments cannot qualify for the paillettes lot" do

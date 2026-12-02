@@ -374,6 +374,8 @@
 .svl-public .svl-sachet-formats > h2, .svl-public .svl-catalogue-units > h2 { color: var(--svl-header); font-size: 1.6rem; }
 .svl-public .svl-sachet-format { display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 28px; margin: 8px 0 0; background: #fff; border: 1px solid #dce2d4; border-top: 4px solid #c3cbb7; }
 .svl-public .svl-sachet-format--best { background: var(--svl-accent); border-top-color: var(--svl-hero); }
+.svl-public .svl-sachet-format--loyalty { border-top-color: var(--svl-hero); }
+.svl-public .svl-sachet-format__badge { padding: 4px 12px; border-radius: 12px; background: var(--svl-hero); color: #fff; font-size: 0.8rem; font-weight: 600; }
 .svl-public .svl-sachet-format h3 { font-family: var(--svl-editorial-font); font-size: 1.35rem; color: var(--svl-header); }
 .svl-public .svl-sachet-format .svl-catalogue-eyebrow { font-size: 0.7rem; }
 .svl-public .svl-sachet-format .svl-catalogue-price { margin-bottom: 0; }

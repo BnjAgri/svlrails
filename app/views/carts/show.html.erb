@@ -10,7 +10,12 @@
     <p class="small">Pour retirer un produit, choisissez « Supprimer » ou indiquez une quantité de zéro.</p>
   <% end %>
   <p class="fw-bold mt-3">Sous-total indicatif TTC : <span id="cart-subtotal"><%= @cart.subtotal_cents ? shop_price(@cart.subtotal_cents) : "À vérifier" %></span></p>
-  <p class="small">Les prix et la disponibilité seront vérifiés avant confirmation. Les éventuels frais de livraison seront précisés dans le devis.</p>
+  <% if @cart.paillettes_loyalty_order? %>
+    <p id="cart-loyalty-delivery" class="fw-bold">Livraison Mondial Relay offerte à domicile ou en Point Relais / Locker.</p>
+    <p class="small">Les prix, la disponibilité des produits et les options de livraison seront vérifiés avant confirmation.</p>
+  <% else %>
+    <p class="small">Les prix et la disponibilité seront vérifiés avant confirmation. Les éventuels frais de livraison seront précisés dans le devis.</p>
+  <% end %>
   <% if @cart.items.any? %>
     <% if CommercialCheckoutAccess.open? %>
       <%= link_to "Commander", commercial_checkout_path, class: "btn svl-shop-button" %>

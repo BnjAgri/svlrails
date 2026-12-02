@@ -45,7 +45,7 @@ class CalculateCommercialCheckout
     discount = quantity_discount + promotion_discount
     allocate_discount!(lines, products_before_code, promotion_discount)
     lines.each { |line| apply_tax!(line, line.fetch("net_cents"), fiscal.fetch("products").fetch(line.fetch("sku"))) }
-    delivery = calculated_delivery(subtotal - discount, fiscal.fetch("shipping"))
+    delivery = calculated_delivery(lines, subtotal - discount, fiscal.fetch("shipping"))
     total = CommercialMoney.cents!(subtotal - discount + delivery.fetch("net_cents"))
     breakdown = tax_breakdown(lines, delivery)
 
@@ -220,13 +220,15 @@ class CalculateCommercialCheckout
     component["tax_cents"] = net - component.fetch("total_excl_tax_cents")
   end
 
-  def calculated_delivery(net_products, fiscal_rule)
+  def calculated_delivery(lines, net_products, fiscal_rule)
     input = hash!(@input_delivery)
     mode = input.fetch("mode")
     reject!(:unavailable_delivery_mode, "Mode de livraison indisponible.") unless @policy.configuration.fetch("delivery").key?(mode)
     country, department = input.values_at("country_code", "department_code")
     price = @policy.preview_shipping_cents(mode: mode, products_after_discount_cents: net_products,
       country_code: country, department_code: department)
+    loyalty_order = lines.one? && Product.paillettes_loyalty_lot?(sku: lines.first.fetch("sku"), quantity: lines.first.fetch("quantity"))
+    price = 0 if loyalty_order
     relay_reference = input["relay_reference"]
     if mode == "home" && relay_reference
       reject!(:invalid_delivery, "Une livraison à domicile ne peut pas comporter de référence relais.")
@@ -237,6 +239,7 @@ class CalculateCommercialCheckout
       "policy_version" => @policy.version, "financial_conditions" => @policy.configuration.fetch("delivery").fetch(mode),
       "zone_conditions" => @policy.configuration.dig("geography", "zones", @policy.zone_for(country_code: country, department_code: department)),
       "net_cents" => CommercialMoney.cents!(price) }
+    result["shipping_offer"] = "paillettes_loyalty_lot" if loyalty_order
     apply_tax!(result, price, fiscal_rule)
     result
   end
