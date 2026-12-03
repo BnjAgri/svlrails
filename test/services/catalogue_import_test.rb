@@ -14,7 +14,7 @@ class CatalogueImportTest < ActiveSupport::TestCase
     assert @catalogue.all? { |row| row["active"] == false }
     assert_equal "Pot rigide en PEHD alimentaire", @catalogue.last["packaging_type"]
     assert @catalogue.none? { |row| row.key?("shipping_weight_grams") }
-    assert_includes @catalogue[2]["ingredients"], "9,09 %"
+    assert_equal "100 g de spiruline et 10 g d'acérola. Sans autre ingrédient.", @catalogue[2]["ingredients"]
   end
 
   test "preview is read only and repeated imports do not create duplicates or rewrite timestamps" do

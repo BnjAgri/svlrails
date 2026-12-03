@@ -13,7 +13,8 @@
 <% paillettes_sachet = @product.sku == Product::PAILLETTES_LOT_SKU %>
 <% paillettes_pot = @product.sku == "SVL-PAIL-P250" %>
 <% comprimes = @product.sku == "SVL-COMP-100" %>
-<% with_usage_advice = paillettes_sachet || paillettes_pot || comprimes %>
+<% spirathlon = @product.sku == "SVL-SPIRATHLON-110" %>
+<% with_usage_advice = paillettes_sachet || paillettes_pot || comprimes || spirathlon %>
 <div class="<%= class_names("svl-catalogue svl-product-detail", "svl-product-detail--compact-mobile": with_usage_advice) %>">
   <div class="svl-home-width svl-catalogue-content">
     <% if @preview %>
@@ -31,7 +32,7 @@
       <div class="svl-product-detail__summary">
         <p class="svl-catalogue-eyebrow">Spiruline Ventoux Luberon</p>
         <%= render "products/availability", product: @product %>
-        <% name, weight = @product.name.partition(/\b(?:100|250) g\z/) %>
+        <% name, weight = @product.name.partition(/\b(?:100|110|250) g\z/) %>
         <h1><%= name %><%= tag.span(weight, class: "text-nowrap") if weight.present? %></h1>
         <% if @product.short_description.present? %>
           <p class="svl-product-detail__lead"><%= @product.short_description %></p>
@@ -59,6 +60,8 @@
           <% description = highlight(description, "la grande cure : 2 à 3 mois de spiruline", highlighter: '<strong>\1</strong>') %>
         <% elsif comprimes %>
           <% heading = "La pratique : ma spiruline en comprimés" %>
+        <% elsif spirathlon %>
+          <% heading = "La sportive : ma spiruline associée à l'acérola" %>
         <% else %>
           <% heading = "À propos de ce produit" %>
         <% end %>
@@ -94,9 +97,13 @@
                 <p>Avalez-les de préférence avec <strong>un citron fraîchement pressé, dilué dans un peu d'eau</strong>, ou un autre jus de fruits riche en vitamine C. Un simple verre d'eau convient également.</p>
                 <p>Vous pouvez répartir les prises au cours de la journée si vous le souhaitez.</p>
               <% else %>
-                <h2 id="usage-heading">Comment consommer ma spiruline ?</h2>
+                <h2 id="usage-heading"><%= spirathlon ? "Comment consommer Spirathlon® ?" : "Comment consommer ma spiruline ?" %></h2>
                 <p><strong>5 g par jour</strong>, soit environ une cuillère à café bien bombée.</p>
-                <p><strong>Dissolvez les paillettes</strong> dans un jus de fruits, de préférence riche en vitamine C, un yaourt ou une compote. Vous pouvez aussi les saupoudrer sur une salade.</p>
+                <% if spirathlon %>
+                  <p><strong>Dissolvez les paillettes</strong> dans un jus de fruits, un yaourt ou une compote. L'acérola apporte naturellement une petite touche acidulée au mélange.</p>
+                <% else %>
+                  <p><strong>Dissolvez les paillettes</strong> dans un jus de fruits, de préférence riche en vitamine C, un yaourt ou une compote. Vous pouvez aussi les saupoudrer sur une salade.</p>
+                <% end %>
                 <p><strong>La règle d'or : ne les chauffez pas</strong>, afin de préserver au mieux leurs qualités nutritionnelles.</p>
               <% end %>
             </section>

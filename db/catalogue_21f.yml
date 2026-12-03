@@ -31,8 +31,13 @@
   sku: SVL-SPIRATHLON-110
   net_weight_grams: 110
   packaging_type: Sachet
-  description: Mélange de spiruline en paillettes et d’acérola, en sachet de 110 g contenant 100 g de spiruline et 10 g d’acérola.
-  ingredients: 100 g de spiruline et 10 g d’acérola titré à 18 % de vitamine C, soit 110 g au total (9,09 % d’acérola en masse).
+  description: |-
+    Avec Spirathlon®, j'ai associé ma spiruline, cultivée et récoltée à Pernes-les-Fontaines, à de l'acérola, un petit fruit extrêmement riche en vitamine C.
+
+    Naturellement, la spiruline contient pratiquement tout, sauf le gras, le sucre... et la vitamine C. Or cette vitamine C est importante pour fixer le fer que vous apporte la spiruline.
+
+    Cette association, pensée pour les sportifs et les personnes qui ont besoin d'un coup de fouet est non seulement pleine de sens d'un point de vue nutritionnel, mais aussi très agréable avec son petit goût acidulé.
+  ingredients: 100 g de spiruline et 10 g d'acérola. Sans autre ingrédient.
   active: false
   price_cents: 2500
 - name: Spiruline en paillettes — pot rigide 250 g

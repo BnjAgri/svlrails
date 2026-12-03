@@ -11,6 +11,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     @product = @products.first
     @comprimes = @products.find { |product| product.sku == "SVL-COMP-100" }
     @pot = @products.find { |product| product.sku == "SVL-PAIL-P250" }
+    @spirathlon = @products.find { |product| product.sku == "SVL-SPIRATHLON-110" }
   end
 
   test "shop uses the public layout navigation active database products and SEO" do
@@ -117,15 +118,28 @@ class ProductsTest < ActionDispatch::IntegrationTest
     end
     assert_select ".svl-product-detail a[href=?]", shop_path, text: "← Tous les produits"
 
-    (@products - [ @product, @pot, @comprimes ]).each do |product|
-      get shop_product_path(slug: product.slug)
-      assert_select "#description-heading", "À propos de ce produit"
-      assert_select ".svl-catalogue-shipping", "Hors frais de livraison"
-      assert_select "#usage-heading, #formats-paillettes, .svl-product-detail--compact-mobile, .svl-product-details > .row", count: 0
-    end
-
     get shop_path
     assert_select "#formats-paillettes a[href=?]", shop_product_path(slug: @product.slug), text: "Un seul sachet ? 17,50 € TTC les 100 g →"
+  end
+
+  test "Spirathlon shows its own preparation advice with the standard product purchase form" do
+    get shop_product_path(slug: @spirathlon.slug)
+    assert_response :success
+    assert_select "h1 .text-nowrap", "110 g"
+    assert_select ".svl-product-detail--compact-mobile .svl-catalogue-price", "25,00 € TTC"
+    assert_select ".svl-catalogue-shipping", "Livraison à domicile ou en Point Relais, calculée dans le panier."
+    assert_select ".svl-purchase-form input[name=quantity][value='1']"
+    assert_select ".svl-product-details .col-12.col-lg-7" do
+      assert_select "#description-heading", "La sportive : ma spiruline associée à l'acérola"
+      assert_select "[aria-labelledby='description-heading'] p", text: /fixer le fer/
+      assert_select "[aria-labelledby='ingredients-heading'] p", "100 g de spiruline et 10 g d'acérola. Sans autre ingrédient."
+    end
+    assert_select ".svl-product-details .col-12.col-lg-5 > .svl-product-usage" do
+      assert_select "#usage-heading", "Comment consommer Spirathlon® ?"
+      assert_select "p strong", text: "Dissolvez les paillettes"
+      assert_select "p", text: /petite touche acidulée/
+    end
+    assert_select "#formats-paillettes, #pot-duo-heading", count: 0
   end
 
   test "100 gram comprimes present their own usage advice without another offer" do
