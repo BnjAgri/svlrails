@@ -81,7 +81,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
         assert_equal css_select("h1").sole.text, data["name"]
         assert_equal canonical, data["url"]
         assert_equal "https://www.spiruline-ventoux-luberon.fr#{photo}", data["image"]
-        assert_equal css_select("#description-heading + p").sole.text, data["description"]
+        assert_equal css_select("[aria-labelledby='description-heading'] p").map(&:text).join("\n\n"), data["description"]
         assert_equal "BreadcrumbList", breadcrumb["@type"]
         assert_equal css_select(".svl-catalogue-breadcrumb a, .svl-catalogue-breadcrumb [aria-current]").map(&:text),
           breadcrumb["itemListElement"].map { |item| item["name"] }
@@ -92,6 +92,36 @@ class ProductsTest < ActionDispatch::IntegrationTest
         assert_select ".svl-product-detail__summary .svl-catalogue-price", text: "#{offer.fetch('price').tr('.', ',')} € TTC"
       end
     end
+  end
+
+  test "100 gram paillettes present product details before both lots and keep the shop link" do
+    get shop_product_path(slug: @product.slug)
+    assert_response :success
+    assert_select "#description-heading", "Ma spiruline, cultivée et récoltée à Pernes-les-Fontaines"
+    assert_select "[aria-labelledby='ingredients-heading'] p", "100 % spiruline, sans autre ingrédient."
+    assert_equal [ "5 g par jour", "Dissolvez les paillettes", "La règle d'or : ne les chauffez pas" ],
+      css_select(".svl-product-usage strong").map(&:text)
+    assert_select ".svl-purchase-form input[name=quantity][value='1']"
+    assert_select ".svl-purchase-form input[type=submit][value='Ajouter au panier']"
+    assert_select ".svl-catalogue-shipping", "Livraison à domicile ou en Point Relais, calculée dans le panier."
+    assert_select ".svl-product-detail__grid + .svl-product-details + #formats-paillettes" do
+      assert_select "#format-quatre-sachets .svl-catalogue-price", "66,00 € TTC"
+      assert_select "#lot-dix-sachets .svl-catalogue-price", "150,00 € TTC les dix sachets"
+      assert_select "#format-quatre-sachets form[action=?] input[name=quantity][value='4']", cart_items_path
+      assert_select "#lot-dix-sachets form[action=?] input[name=quantity][value='10']", cart_items_path
+      assert_select "a[href=?]", shop_product_path(slug: @product.slug), count: 0
+    end
+    assert_select ".svl-product-detail a[href=?]", shop_path, text: "← Tous les produits"
+
+    (@products - [ @product ]).each do |product|
+      get shop_product_path(slug: product.slug)
+      assert_select "#description-heading", "À propos de ce produit"
+      assert_select ".svl-catalogue-shipping", "Hors frais de livraison"
+      assert_select "#usage-heading, #formats-paillettes, .svl-product-detail--compact-mobile", count: 0
+    end
+
+    get shop_path
+    assert_select "#formats-paillettes a[href=?]", shop_product_path(slug: @product.slug), text: "Un seul sachet ? 17,50 € TTC les 100 g →"
   end
 
   test "missing image description and optional details have clean fallbacks" do

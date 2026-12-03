@@ -407,6 +407,9 @@
 .svl-public .svl-product-details:not(:has(section)) { display: none; }
 .svl-public .svl-product-details section { max-width: 760px; overflow-wrap: anywhere; line-height: 1.9; }
 .svl-public .svl-product-details h2 { color: var(--svl-header); }
+.svl-public .svl-product-usage { padding: clamp(16px, 3vw, 24px); background: #edf1e4; border-radius: 8px; }
+.svl-public .svl-product-usage p:last-child { margin-bottom: 0; }
+.svl-public .svl-product-detail .svl-sachet-formats + .svl-catalogue-detail-link { margin-top: 16px; }
 .svl-public .svl-product-card h3 a { color: var(--svl-header); text-decoration: none; }
 .svl-public .svl-product-card h3 a:hover { text-decoration: underline; }
 
@@ -428,6 +431,15 @@
   .svl-public .svl-sachet-format__heading { grid-template-columns: 72px minmax(0, 1fr); gap: 10px; }
   .svl-public .svl-sachet-format__heading h3 { font-size: 1.25rem; }
   .svl-public .svl-purchase-form .svl-shop-button { width: 100%; flex-basis: 100%; }
+  .svl-public .svl-product-detail--compact-mobile .svl-catalogue-content { padding-top: 20px; }
+  .svl-public .svl-product-detail--compact-mobile .svl-catalogue-breadcrumb { margin-bottom: 20px; }
+  .svl-public .svl-product-detail--compact-mobile .svl-product-detail__grid { gap: 16px; }
+  .svl-public .svl-product-detail--compact-mobile .svl-product-detail__grid > .svl-catalogue-image { width: 78%; justify-self: center; }
+  .svl-public .svl-product-detail--compact-mobile .svl-product-detail__summary .svl-catalogue-eyebrow { margin-bottom: 8px; }
+  .svl-public .svl-product-detail--compact-mobile .svl-product-specs { margin-block: 12px; }
+  .svl-public .svl-product-detail--compact-mobile .svl-product-specs > div { padding-block: 8px; }
+  .svl-public .svl-product-detail--compact-mobile .svl-catalogue-shipping { margin-bottom: 12px; }
+  .svl-public .svl-product-detail--compact-mobile .svl-purchase-form .svl-shop-button { width: auto; flex-basis: auto; }
 }
 
 .svl-public .svl-checkout { max-width: 1040px; overflow-wrap: anywhere; }

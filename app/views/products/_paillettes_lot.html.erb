@@ -51,5 +51,7 @@
       </div>
     </article>
   </div>
-  <%= link_to "Un seul sachet ? #{shop_price(product.price_cents)} TTC les 100 g →", shop_product_path(slug: product.slug), class: "svl-catalogue-detail-link" %>
+  <% if local_assigns.fetch(:show_single_sachet_link, true) %>
+    <%= link_to "Un seul sachet ? #{shop_price(product.price_cents)} TTC les 100 g →", shop_product_path(slug: product.slug), class: "svl-catalogue-detail-link" %>
+  <% end %>
 </section>
