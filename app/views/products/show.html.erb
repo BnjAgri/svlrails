@@ -45,7 +45,7 @@
         <%= render "products/purchase", product: @product, quantity_selector: true, preview: @preview %>
       </div>
     </article>
-    <div class="svl-product-details">
+    <% details = capture do %>
       <% if @product.description.present? %>
         <section aria-labelledby="description-heading">
           <h2 id="description-heading"><%= paillettes_sachet ? "Ma spiruline, cultivée et récoltée à Pernes-les-Fontaines" : "À propos de ce produit" %></h2>
@@ -64,13 +64,24 @@
           <%= simple_format(h(@product.storage_instructions)) %>
         </section>
       <% end %>
+    <% end %>
+    <div class="svl-product-details">
       <% if paillettes_sachet %>
-        <section class="svl-product-usage" aria-labelledby="usage-heading">
-          <h2 id="usage-heading">Comment consommer ma spiruline ?</h2>
-          <p><strong>5 g par jour</strong>, soit environ une cuillère à café bien bombée.</p>
-          <p><strong>Dissolvez les paillettes</strong> dans un jus de fruits, de préférence riche en vitamine C, un yaourt ou une compote. Vous pouvez aussi les saupoudrer sur une salade.</p>
-          <p><strong>La règle d'or : ne les chauffez pas</strong>, afin de préserver au mieux leurs qualités nutritionnelles.</p>
-        </section>
+        <div class="row g-4 align-items-start">
+          <div class="col-12 col-lg-7 d-grid gap-4">
+            <%= details %>
+          </div>
+          <div class="col-12 col-lg-5">
+            <section class="svl-product-usage" aria-labelledby="usage-heading">
+              <h2 id="usage-heading">Comment consommer ma spiruline ?</h2>
+              <p><strong>5 g par jour</strong>, soit environ une cuillère à café bien bombée.</p>
+              <p><strong>Dissolvez les paillettes</strong> dans un jus de fruits, de préférence riche en vitamine C, un yaourt ou une compote. Vous pouvez aussi les saupoudrer sur une salade.</p>
+              <p><strong>La règle d'or : ne les chauffez pas</strong>, afin de préserver au mieux leurs qualités nutritionnelles.</p>
+            </section>
+          </div>
+        </div>
+      <% else %>
+        <%= details %>
       <% end %>
     </div>
     <% if paillettes_sachet %>

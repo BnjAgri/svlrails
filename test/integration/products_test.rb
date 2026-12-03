@@ -97,8 +97,11 @@ class ProductsTest < ActionDispatch::IntegrationTest
   test "100 gram paillettes present product details before both lots and keep the shop link" do
     get shop_product_path(slug: @product.slug)
     assert_response :success
-    assert_select "#description-heading", "Ma spiruline, cultivée et récoltée à Pernes-les-Fontaines"
-    assert_select "[aria-labelledby='ingredients-heading'] p", "100 % spiruline, sans autre ingrédient."
+    assert_select ".svl-product-details > .row > .col-12.col-lg-7" do
+      assert_select "#description-heading", "Ma spiruline, cultivée et récoltée à Pernes-les-Fontaines"
+      assert_select "[aria-labelledby='ingredients-heading'] p", "100 % spiruline, sans autre ingrédient."
+    end
+    assert_select ".svl-product-details > .row > .col-12.col-lg-5 > .svl-product-usage #usage-heading", "Comment consommer ma spiruline ?"
     assert_equal [ "5 g par jour", "Dissolvez les paillettes", "La règle d'or : ne les chauffez pas" ],
       css_select(".svl-product-usage strong").map(&:text)
     assert_select ".svl-purchase-form input[name=quantity][value='1']"
@@ -117,7 +120,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
       get shop_product_path(slug: product.slug)
       assert_select "#description-heading", "À propos de ce produit"
       assert_select ".svl-catalogue-shipping", "Hors frais de livraison"
-      assert_select "#usage-heading, #formats-paillettes, .svl-product-detail--compact-mobile", count: 0
+      assert_select "#usage-heading, #formats-paillettes, .svl-product-detail--compact-mobile, .svl-product-details > .row", count: 0
     end
 
     get shop_path
