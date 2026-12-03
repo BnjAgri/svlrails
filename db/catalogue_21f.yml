@@ -19,8 +19,11 @@
   sku: SVL-COMP-100
   net_weight_grams: 100
   packaging_type: Sachet
-  description: Spiruline en comprimés séchée à basse température, en sachet de 100 g.
-  ingredients: 100 % spiruline.
+  description: |-
+    Je cultive et récolte cette spiruline à ma ferme, à Pernes-les-Fontaines, au pied du Ventoux. Après un séchage à basse température, elle est proposée en comprimés pour faciliter sa consommation au quotidien.
+
+    Pas de préparation, pas besoin de la mélanger à un aliment : les comprimés se prennent simplement avec un verre d'eau, à la maison comme en déplacement.
+  ingredients: 100 % spiruline, sans autre ingrédient.
   active: false
   price_cents: 2250
 - name: Spirathlon® — sachet 110 g

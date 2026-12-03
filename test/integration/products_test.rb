@@ -9,6 +9,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
       Product.create!(attributes.merge("active" => true))
     end
     @product = @products.first
+    @comprimes = @products.find { |product| product.sku == "SVL-COMP-100" }
     @pot = @products.find { |product| product.sku == "SVL-PAIL-P250" }
   end
 
@@ -116,7 +117,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     end
     assert_select ".svl-product-detail a[href=?]", shop_path, text: "← Tous les produits"
 
-    (@products - [ @product, @pot ]).each do |product|
+    (@products - [ @product, @pot, @comprimes ]).each do |product|
       get shop_product_path(slug: product.slug)
       assert_select "#description-heading", "À propos de ce produit"
       assert_select ".svl-catalogue-shipping", "Hors frais de livraison"
@@ -125,6 +126,29 @@ class ProductsTest < ActionDispatch::IntegrationTest
 
     get shop_path
     assert_select "#formats-paillettes a[href=?]", shop_product_path(slug: @product.slug), text: "Un seul sachet ? 17,50 € TTC les 100 g →"
+  end
+
+  test "100 gram comprimes present their own usage advice without another offer" do
+    get shop_product_path(slug: @comprimes.slug)
+    assert_response :success
+    assert_select "h1", "Spiruline en comprimés — 100 g"
+    assert_select ".svl-product-detail--compact-mobile .svl-catalogue-price", "22,50 € TTC"
+    assert_select ".svl-catalogue-shipping", "Livraison à domicile ou en Point Relais, calculée dans le panier."
+    assert_select ".svl-purchase-form input[name=quantity][value='1']"
+    assert_select ".svl-purchase-form input[type=submit][value='Ajouter au panier']"
+    assert_select ".svl-product-details .col-12.col-lg-7" do
+      assert_select "#description-heading", "La pratique : ma spiruline en comprimés"
+      assert_equal @comprimes.description.split("\n\n"), css_select("[aria-labelledby='description-heading'] p").map(&:text)
+      assert_select "[aria-labelledby='ingredients-heading'] p", "100 % spiruline, sans autre ingrédient."
+    end
+    assert_select ".svl-product-details .col-12.col-lg-5 > .svl-product-usage" do
+      assert_select "#usage-heading", "Comment prendre ma spiruline en comprimés ?"
+      assert_select "p", "Vous pouvez répartir les prises au cours de la journée si vous le souhaitez."
+    end
+    assert_equal [ "8 comprimés par jour", "un citron fraîchement pressé, dilué dans un peu d'eau" ],
+      css_select(".svl-product-usage strong").map(&:text)
+    assert_select ".svl-product-details + a[href=?]", shop_path, text: "← Tous les produits"
+    assert_select "main a", count: 2
   end
 
   test "250 gram paillettes share the preparation advice and link to the Duo with its current price" do
