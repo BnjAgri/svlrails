@@ -116,7 +116,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     end
     assert_select ".svl-product-detail a[href=?]", shop_path, text: "← Tous les produits"
 
-    (@products - [ @product ]).each do |product|
+    (@products - [ @product, @pot ]).each do |product|
       get shop_product_path(slug: product.slug)
       assert_select "#description-heading", "À propos de ce produit"
       assert_select ".svl-catalogue-shipping", "Hors frais de livraison"
@@ -125,6 +125,35 @@ class ProductsTest < ActionDispatch::IntegrationTest
 
     get shop_path
     assert_select "#formats-paillettes a[href=?]", shop_product_path(slug: @product.slug), text: "Un seul sachet ? 17,50 € TTC les 100 g →"
+  end
+
+  test "250 gram paillettes share the preparation advice and link to the Duo with its current price" do
+    get shop_product_path(slug: @product.slug)
+    sachet_advice = css_select(".svl-product-usage").sole.to_html
+    assert_select "#pot-duo-heading", count: 0
+
+    get shop_product_path(slug: @pot.slug)
+    assert_response :success
+    assert_select ".svl-product-details .col-12.col-lg-7" do
+      assert_select "#description-heading", "La grande cure : 250 g de spiruline cultivée à ma ferme"
+      assert_select "[aria-labelledby='description-heading'] strong", "la grande cure : 2 à 3 mois de spiruline"
+      assert_select "[aria-labelledby='ingredients-heading'] p", "100 % spiruline, sans autre ingrédient."
+    end
+    assert_select ".svl-product-details .col-12.col-lg-5 > .svl-product-usage"
+    assert_equal sachet_advice, css_select(".svl-product-usage").sole.to_html
+    assert_select ".svl-catalogue-shipping", "Livraison à domicile ou en Point Relais, calculée dans le panier."
+    assert_select ".svl-purchase-form input[name=quantity][value='1']"
+    assert_select ".svl-product-details + section[aria-labelledby='pot-duo-heading']" do
+      assert_select "strong", "Duo de la Ferme : 2 pots de 250 g pour 79 € TTC"
+      assert_select "a[href=?]", shop_path(anchor: "duo-de-la-ferme"), text: "Découvrir le Duo de la Ferme"
+      assert_select "form", count: 0
+    end
+
+    @pot.update!(price_cents: 4001)
+    get shop_product_path(slug: @pot.slug)
+    assert_select "[aria-labelledby='pot-duo-heading'] strong", "Duo de la Ferme : 2 pots de 250 g pour 80,02 € TTC"
+    get shop_path
+    assert_select "#duo-de-la-ferme .svl-catalogue-price", "80,02 € TTC les deux pots"
   end
 
   test "missing image description and optional details have clean fallbacks" do

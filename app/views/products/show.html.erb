@@ -11,7 +11,9 @@
   <% end %>
 <% end %>
 <% paillettes_sachet = @product.sku == Product::PAILLETTES_LOT_SKU %>
-<div class="<%= class_names("svl-catalogue svl-product-detail", "svl-product-detail--compact-mobile": paillettes_sachet) %>">
+<% paillettes_pot = @product.sku == "SVL-PAIL-P250" %>
+<% paillettes = paillettes_sachet || paillettes_pot %>
+<div class="<%= class_names("svl-catalogue svl-product-detail", "svl-product-detail--compact-mobile": paillettes) %>">
   <div class="svl-home-width svl-catalogue-content">
     <% if @preview %>
       <div class="alert alert-warning" role="status">
@@ -41,15 +43,24 @@
           <% end %>
         </dl>
         <p class="svl-catalogue-price"><%= shop_price(@product.price_cents) %> <small>TTC</small></p>
-        <p class="svl-catalogue-shipping"><%= paillettes_sachet ? "Livraison à domicile ou en Point Relais, calculée dans le panier." : "Hors frais de livraison" %></p>
+        <p class="svl-catalogue-shipping"><%= paillettes ? "Livraison à domicile ou en Point Relais, calculée dans le panier." : "Hors frais de livraison" %></p>
         <%= render "products/purchase", product: @product, quantity_selector: true, preview: @preview %>
       </div>
     </article>
     <% details = capture do %>
       <% if @product.description.present? %>
+        <% description = h(@product.description) %>
+        <% if paillettes_sachet %>
+          <% heading = "Ma spiruline, cultivée et récoltée à Pernes-les-Fontaines" %>
+        <% elsif paillettes_pot %>
+          <% heading = "La grande cure : 250 g de spiruline cultivée à ma ferme" %>
+          <% description = highlight(description, "la grande cure : 2 à 3 mois de spiruline", highlighter: '<strong>\1</strong>') %>
+        <% else %>
+          <% heading = "À propos de ce produit" %>
+        <% end %>
         <section aria-labelledby="description-heading">
-          <h2 id="description-heading"><%= paillettes_sachet ? "Ma spiruline, cultivée et récoltée à Pernes-les-Fontaines" : "À propos de ce produit" %></h2>
-          <%= simple_format(h(@product.description)) %>
+          <h2 id="description-heading"><%= heading %></h2>
+          <%= simple_format(description) %>
         </section>
       <% end %>
       <% if @product.ingredients.present? %>
@@ -66,7 +77,7 @@
       <% end %>
     <% end %>
     <div class="svl-product-details">
-      <% if paillettes_sachet %>
+      <% if paillettes %>
         <div class="row g-4 align-items-start">
           <div class="col-12 col-lg-7 d-grid gap-4">
             <%= details %>
@@ -86,6 +97,12 @@
     </div>
     <% if paillettes_sachet %>
       <%= render "products/paillettes_lot", product: @product, preview: @preview, show_single_sachet_link: false %>
+    <% elsif paillettes_pot %>
+      <section class="mt-4 mb-2 p-3 p-md-4 border rounded-3" aria-labelledby="pot-duo-heading">
+        <h2 id="pot-duo-heading">Vous consommez régulièrement de la spiruline ?</h2>
+        <p class="mb-1">Découvrez le <strong>Duo de la Ferme : 2 pots de 250 g pour <%= shop_price(@product.price_cents * 2, strip_insignificant_zeros: true) %> TTC</strong>, avec la livraison Mondial Relay offerte en Point Relais ou Locker.</p>
+        <%= link_to "Découvrir le Duo de la Ferme", shop_path(anchor: ("duo-de-la-ferme" if @product.active?)), class: "svl-catalogue-detail-link" %>
+      </section>
     <% end %>
     <%= link_to "← Tous les produits", shop_path, class: "svl-catalogue-detail-link" %>
   </div>

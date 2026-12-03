@@ -20,8 +20,8 @@ module ProductsHelper
     canonical_image_url(source) if source
   end
 
-  def shop_price(cents)
-    number_to_currency(cents.to_d / 100, unit: "€", format: "%n %u", separator: ",", delimiter: " ")
+  def shop_price(cents, strip_insignificant_zeros: false)
+    number_to_currency(cents.to_d / 100, unit: "€", format: "%n %u", separator: ",", delimiter: " ", strip_insignificant_zeros:)
   end
 
   def product_meta_description(product)
