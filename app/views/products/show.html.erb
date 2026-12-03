@@ -31,7 +31,8 @@
       <div class="svl-product-detail__summary">
         <p class="svl-catalogue-eyebrow">Spiruline Ventoux Luberon</p>
         <%= render "products/availability", product: @product %>
-        <h1><%= @product.name %></h1>
+        <% name, weight = @product.name.partition(/\b(?:100|250) g\z/) %>
+        <h1><%= name %><%= tag.span(weight, class: "text-nowrap") if weight.present? %></h1>
         <% if @product.short_description.present? %>
           <p class="svl-product-detail__lead"><%= @product.short_description %></p>
         <% end %>
