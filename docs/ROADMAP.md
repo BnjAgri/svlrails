@@ -4,19 +4,24 @@ L’objectif immédiat est l’ouverture de la boutique après vérification de 
 
 ## 1. Comparer le dépôt à Heroku en lecture seule
 
-Après relecture et commit documentaire, obtenir l’autorisation pour une comparaison en lecture seule de l’application `svl-rails`. Relever la release active et le SHA applicatif déployé, puis comparer ce SHA à `preproduction` local. À partir du diff, des routes et de lectures filtrées de l’état distant, vérifier les points suivants.
+La comparaison en lecture seule du 4 décembre a identifié la release et le SHA du slug de `svl-rails`. Les lectures ciblées du slug, de la vitrine et de PostgreSQL ont permis d’établir les écarts consignés dans la [passation](HANDOVER.md#références-et-périmètre). Reprendre ces contrôles si la release active ou le candidat change.
 
 - État public de la vitrine et fermeture du checkout, accès admin, Basic éventuel, hôte de recette, canonicals, sitemap et anciennes URL WordPress.
 - Présence, visibilité et disponibilité des quatre SKU, version du schéma et des quatre migrations éditoriales, dont `20261203213000`. Comparer les fiches, CGV et emails au code déployé sans déclencher d’envoi.
 - Présence des paramètres attendus de Stripe, Sendcloud, hôte et emails, état du worker et métadonnées des sauvegardes. Restituer les seules métadonnées utiles. Les contrôles Stripe ou Sendcloud directs relèvent du périmètre d’autorisation correspondant.
 
-**Résultat attendu** — Tableau daté avec la release et le SHA constatés, les différences de code ou de données, les points d’ouverture réellement pendants et les constats encore invérifiables. Si le SHA manque ou si l’état de la base est inaccessible en lecture seule, noter précisément le contrôle restant. [Précédent relevé B10 du 4 novembre](TICKET_22E2_B10_PREPARATION_OUVERTURE.md) · [Règles de travail](../AGENTS.md)
+La référence distante a ensuite été récupérée depuis Heroku Git et ses cinq commits propres ont été comparés à `66cd211`. [Revue des cinq commits](HANDOVER.md#publication-github-et-revue-des-cinq-commits-heroku) · [Précédent relevé B10 du 4 novembre](TICKET_22E2_B10_PREPARATION_OUVERTURE.md) · [Règles de travail](../AGENTS.md)
 
 ## 2. Régler les points d’ouverture confirmés
 
-Traiter les écarts de l’étape 1 par tickets ciblés. Selon le résultat, vérifier avec le propriétaire les références et textes à publier, la configuration Sendcloud et les modes réellement disponibles, ainsi que les CGV, les coordonnées du vendeur, la médiation et la validation fiscale. Vérifier la cohérence des CGV avec le port compris du lot fidélité. Reprendre les preuves datées disponibles pour Stripe, emails et sauvegardes et compléter uniquement les vérifications manquantes.
+Soumettre le SHA candidat et le plan de [déploiement et repli](HANDOVER.md#futur-déploiement-et-critères-darrêt) à un accord distinct. Déployer avec le checkout fermé, vérifier les quatre migrations éditoriales et recetter la vitrine sur la nouvelle release. Vérifier avec le propriétaire les références et textes à publier, les CGV, les coordonnées du vendeur, la médiation et la validation fiscale. Vérifier la cohérence des CGV avec le port compris du lot fidélité. Reprendre les preuves datées disponibles pour Stripe, Sendcloud, emails et sauvegardes et compléter les vérifications manquantes.
 
 **Résultat attendu** — Cible de recette prête, catalogue et conditions validés, parcours de paiement, notifications et expédition configurés pour le périmètre autorisé. [Règles de livraison et de TVA](DECISIONS.md#livraison-et-calcul-commercial) · [Contrat et demandes clients](ARCHITECTURE.md#emails-demandes-clients-et-administration)
+
+### Contenus à préparer en parallèle
+
+- Relire les textes et images du blog repris de WordPress, compléter les contenus et médias manquants et valider leur rendu avant publication. [Snapshot WordPress](../db/blog_wordpress_2026_10_08.json)
+- Vérifier avec le propriétaire la liste complète des points de vente, leurs coordonnées et leur affichage sur la carte Mapbox et dans la liste publique. [Liste confirmée](../db/stockists_confirmed.yml) · [Carte](../app/javascript/controllers/stockist_map_controller.js)
 
 ## 3. Recetter la commande de bout en bout
 
