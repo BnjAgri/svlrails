@@ -106,7 +106,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
     visit cart_url
     assert_text "Produit indisponible"
     assert_text "Pot fictif 250 g"
-    assert_text "Pot — 250 g"
+    assert_no_text "Pot — 250 g"
     assert_no_selector "input[name=quantity]"
     assert_button "Commander", disabled: true
     assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Cart overflow"

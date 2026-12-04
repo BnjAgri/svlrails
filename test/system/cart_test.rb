@@ -1,4 +1,5 @@
 require "application_system_test_case"
+require "minitest/mock"
 
 class CartSystemTest < ApplicationSystemTestCase
   setup do
@@ -52,6 +53,9 @@ class CartSystemTest < ApplicationSystemTestCase
       assert_selector "#cart-subtotal", exact_text: "105,50 €"
       assert_no_selector "#cart-loyalty-delivery"
       assert_selector ".svl-cart-line img", count: 2
+      assert_text "Tarif fidélité appliqué pour les quatre sachets."
+      assert_no_text "Sachet souple — 100 g"
+      assert_no_text "Pot rigide en PEHD alimentaire — 250 g"
       assert_link "Conditions générales de vente et rétractation", href: terms_path
       assert_cart_quantity(5)
       assert_cart_layout(width)
@@ -75,7 +79,62 @@ class CartSystemTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  test "open cart uses the product CTA style and aligns the quantity controls at both widths" do
+    CommercialCheckoutAccess.stub(:open?, true) do
+      [ [ 390, 844 ], [ 1440, 1000 ] ].each do |width, height|
+        page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+          width: width, height: height, deviceScaleFactor: 1, mobile: false)
+        pot = @products.fetch("SVL-PAIL-P250")
+        visit shop_product_url(slug: pot.slug)
+        product_cta_colors = button_colors(".svl-purchase-form .svl-shop-button")
+        click_button "Ajouter au panier"
+        assert_current_path cart_path
+        assert_link "Commander", href: commercial_checkout_path
+        assert_selector ".svl-cart-summary .svl-shop-button + .svl-shop-link", text: "Ajouter d’autres produits"
+        assert_no_selector "#checkout-closed"
+        find("h1").hover
+        assert_equal product_cta_colors, button_colors(".svl-cart-summary .svl-shop-button")
+        assert_equal "rgb(255, 255, 255)", product_cta_colors.last
+        assert page.evaluate_script(<<~JS)
+          (() => {
+            const button = document.querySelector(".svl-cart-summary .svl-shop-button");
+            return button.getBoundingClientRect().width === button.parentElement.getBoundingClientRect().width;
+          })()
+        JS
+        assert page.evaluate_script(<<~JS)
+          (() => {
+            const input = document.querySelector(".svl-cart-quantity input[type=number]").getBoundingClientRect();
+            const button = document.querySelector(".svl-cart-quantity button[type=submit]");
+            const rect = button.getBoundingClientRect();
+            const style = getComputedStyle(button);
+            return input.top === rect.top && input.height === rect.height &&
+              style.alignItems === "center" && style.justifyContent === "center";
+          })()
+        JS
+        within("#cart-product-#{pot.id}") do
+          fill_in "quantity-#{pot.id}", with: 2
+          click_button "Modifier"
+        end
+        assert_selector "#cart-subtotal", exact_text: "79,00 €"
+        capture_cart(width, height)
+        click_button "Vider le panier"
+        assert_text "Votre panier est vide."
+      end
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   private
+
+  def button_colors(selector)
+    page.evaluate_script(<<~JS, selector)
+      (() => {
+        const style = getComputedStyle(document.querySelector(arguments[0]));
+        return [style.backgroundColor, style.color];
+      })()
+    JS
+  end
 
   def assert_cart_quantity(quantity)
     within("nav[aria-label='Navigation principale']") do

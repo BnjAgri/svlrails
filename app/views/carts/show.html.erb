@@ -31,7 +31,7 @@
         <div class="d-grid gap-2">
           <% if items.any? %>
             <% if CommercialCheckoutAccess.open? %>
-              <%= link_to "Commander", commercial_checkout_path, class: "btn svl-shop-button" %>
+              <%= link_to "Commander", commercial_checkout_path, class: "btn btn-primary svl-shop-button d-flex align-items-center justify-content-center" %>
             <% else %>
               <button type="button" class="btn svl-shop-button" disabled aria-describedby="checkout-closed">Commander</button>
               <p id="checkout-closed" class="small text-body-secondary mb-1" role="status">Les commandes en ligne sont actuellement fermées.</p>

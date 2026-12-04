@@ -35,14 +35,14 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "cart displays server prices packaging French actions and a disabled commander" do
+  test "cart displays server prices French actions and a disabled commander" do
     get cart_path
     assert_select "#cart-product-#{@product.id}", text: /Pot.*250 g/m
     assert_select ".unit-price", "30,00 €"
     assert_select "#cart-subtotal", "60,00 €"
     assert_select "button[disabled]", "Commander"
     assert_select "a[href=?]", "/checkout/new", count: 0
-    assert_select "input[type=submit][value=Modifier]"
+    assert_select "button[type=submit]", text: "Modifier"
   end
 
   test "guest searches verified relay gets exact quote applies promotion and confirms without order or reservation" do
