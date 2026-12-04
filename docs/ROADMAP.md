@@ -14,7 +14,11 @@ La référence distante a ensuite été récupérée depuis Heroku Git et ses ci
 
 ## 2. Régler les points d’ouverture confirmés
 
-Soumettre le SHA candidat et le plan de [déploiement et repli](HANDOVER.md#futur-déploiement-et-critères-darrêt) à un accord distinct. Déployer avec le checkout fermé, vérifier les quatre migrations éditoriales et recetter la vitrine sur la nouvelle release. Vérifier avec le propriétaire les références et textes à publier, les CGV, les coordonnées du vendeur, la médiation et la validation fiscale. Vérifier la cohérence des CGV avec le port compris du lot fidélité. Reprendre les preuves datées disponibles pour Stripe, Sendcloud, emails et sauvegardes et compléter les vérifications manquantes.
+**Terminé — Mise à niveau et recette de la vitrine Heroku.** La release `v54` sert `6bf7f81`. Les quatre migrations éditoriales, les fiches et le lot fidélité ont été vérifiés. Le checkout reste fermé. [Compte rendu du déploiement](HANDOVER.md#déploiement-heroku-et-recette-de-la-vitrine-du-4-décembre)
+
+1. Recetter l’aperçu livraison avant tout paiement réel, avec le checkout fermé. Vérifier le domicile, les Points Relais et Lockers et une nouvelle recherche après modification de l’adresse.
+2. Revoir le panier et le checkout avant la recette commerciale. Pour le panier, conserver la redirection après ajout, placer le bouton **« Ajouter d’autres produits »** près de « Commander » et afficher sur le badge **Panier** le nombre total d’unités. Le badge doit être visible sur mobile et masqué à zéro.
+3. Vérifier avec le propriétaire les références et textes à publier, les CGV, les coordonnées du vendeur, la médiation et la validation fiscale, ainsi que la cohérence des CGV avec le port compris du lot fidélité. Reprendre les preuves datées disponibles pour Stripe, Sendcloud, les emails et les sauvegardes et compléter les vérifications manquantes.
 
 **Résultat attendu** — Cible de recette prête, catalogue et conditions validés, parcours de paiement, notifications et expédition configurés pour le périmètre autorisé. [Règles de livraison et de TVA](DECISIONS.md#livraison-et-calcul-commercial) · [Contrat et demandes clients](ARCHITECTURE.md#emails-demandes-clients-et-administration)
 

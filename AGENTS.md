@@ -9,18 +9,19 @@ La branche de travail est `preproduction`. Pour reprendre une session, lire ce f
 - Préserver les protections des données personnelles, des montants, des commandes et des webhooks. Garder les montants en centimes entiers, calculés côté serveur. Préserver l’achat invité et l’historique des commandes.
 - Respecter les textes validés, la voix du producteur et la hiérarchie commerciale. Signaler séparément un doute sur une formulation. Quand une revue visuelle est demandée, comparer mobile et ordinateur avant d’appliquer les arbitrages.
 - Distinguer dans le compte rendu les tests simulés, les vérifications locales, les résultats fournisseurs et les constats en production. Indiquer ce qui a été exécuté, les résultats, le commit s’il existe et les limites de la vérification.
-
-Organiser les tickets autour d’un résultat vérifiable. Regrouper les petites corrections, les tests ciblés et les mises à jour documentaires qui servent le même résultat. Traiter directement les détails réversibles avec les conventions du projet. Si un détail prend du temps sans bloquer la livraison, le noter et poursuivre. Réserver un ticket distinct aux travaux qui ont un résultat autonome ou nécessitent une décision séparée.
+- **Un ticket par résultat vérifiable.** Regrouper les petites corrections, les tests utiles et la documentation qui servent la même livraison. Traiter directement les détails réversibles avec les conventions du projet. Si un point prend du temps sans bloquer la livraison, le noter et poursuivre. Réserver un ticket distinct aux travaux qui ont un résultat autonome ou nécessitent une décision séparée.
 
 ## Autorisations et données
 
 - Obtenir une autorisation explicite pour toute opération distante, avec l’application, l’environnement et le périmètre précisés. Cela couvre notamment push, déploiement, configuration, accès fournisseurs, envois d’emails, commandes, paiements et achats d’étiquettes. Obtenir aussi l’accord explicite avant une fusion.
-- Une inspection en lecture seule exclut toute écriture, tout paiement, tout déclenchement de job ou d’email et tout appel fournisseur ayant un effet de bord. Pour une intégration modifiée, consulter sa documentation officielle avant d’intervenir.
+- Une inspection en lecture seule exclut toute écriture, tout paiement, tout déclenchement de job ou d’email et tout appel fournisseur ayant un effet de bord.
+- **Documentation officielle des services.** Suivre la procédure officielle à jour pour le cas rencontré. Si une contrainte concrète impose un écart, expliquer la raison et l’alternative, puis obtenir l’accord du propriétaire avant de l’appliquer.
+- **Déploiement courant.** Partir d’un arbre propre, publier le commit sur GitHub puis, quand un déploiement est demandé, pousser normalement ce même commit vers Heroku. Si le push est rejeté pour divergence, examiner l’écart avant de choisir la suite.
 - Garder secrets, clés, données de clients et valeurs de configuration confidentielles hors des fichiers, diffs, sorties et comptes rendus. Pour les contrôles de configuration, restituer uniquement les noms, la présence et les métadonnées nécessaires.
 
 ## Entretenir la documentation
 
-Lorsqu’un ticket change une décision, un parcours, une priorité ou le point de reprise, mettre à jour le document concerné dans le même commit. En fin de session, reporter dans `docs/HANDOVER.md` le dernier jalon vérifié, les limites des vérifications et la prochaine action. Garder chaque ticket identifiable dans Git et respecter le moment de la relecture prévu par le ticket.
+Lorsqu’un ticket change une décision, un parcours, une priorité ou le point de reprise, mettre à jour le document concerné dans le même commit. Actualiser `docs/ROADMAP.md` dans le ticket qui termine, ajoute, reporte, bloque ou réordonne un chantier. Garder les prochains chantiers dans leur ordre d’exécution. En fin de session, reporter dans `docs/HANDOVER.md` le dernier jalon vérifié, les limites des vérifications et la prochaine action concrète. Garder chaque ticket identifiable dans Git et respecter le moment de la relecture prévu par le ticket.
 
 - [README](README.md) pour l’installation locale et les commandes de test.
 - [Architecture](docs/ARCHITECTURE.md) pour les parcours et les points d’entrée du code.
