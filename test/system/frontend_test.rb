@@ -26,13 +26,10 @@ class FrontendTest < ApplicationSystemTestCase
     find("button[aria-label='Afficher le menu']").click
     assert_selector "#public-navigation.show"
     assert_selector "button[aria-expanded='true']"
-    within "#public-navigation" do
-      click_link "Panier"
-    end
+    find(".svl-navbar-cart").click
     assert_selector "h1", text: "Votre panier"
     assert_selector "#public-navigation", visible: :hidden
-    find("footer").scroll_to(:bottom)
-    assert_selector "footer img"
+    assert_selector ".svl-navbar-logo"
     page.document.synchronize do
       assert_equal 0, page.evaluate_script("Array.from(document.images).filter(image => !image.complete || image.naturalWidth === 0).length")
     end

@@ -26,6 +26,9 @@
 .svl-public .navbar .nav-link { font-size: 0.9375rem; font-weight: 400; text-transform: uppercase; padding: 12px 0; }
 .svl-public .navbar .nav-link:hover { color: var(--svl-accent); text-decoration: underline; text-underline-offset: 0.2em; }
 .svl-public .navbar .nav-link:focus-visible { outline: 2px solid var(--svl-accent); outline-offset: 4px; }
+.svl-public .svl-navbar-cart { min-height: 44px; color: var(--bs-navbar-color); }
+.svl-public .navbar .svl-navbar-cart.active { color: var(--bs-navbar-active-color); }
+.svl-public .svl-cart-badge { background: var(--svl-accent); color: var(--svl-header); }
 .svl-public .svl-editorial-heading { font-family: var(--svl-editorial-font); }
 .svl-public .svl-blog { max-width: 760px; overflow-wrap: anywhere; }
 .svl-public .svl-blog-card { border-color: #dce2d4; }
@@ -102,6 +105,10 @@
 .svl-public .svl-footer-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 36px; }
 .svl-public .svl-footer-columns > * { min-width: 0; overflow-wrap: anywhere; }
 .svl-public .svl-header .navbar-brand { padding-block: 0; }
+
+@media (max-width: 1199.98px) {
+  .svl-public .svl-header .navbar-brand { margin-right: 0; }
+}
 
 .svl-public .svl-home-hero {
   padding-top: clamp(20px, 2.4vw, 34px);
@@ -466,6 +473,17 @@
   .svl-public .svl-cart-quantity { margin-top: .5rem; }
 }
 .svl-public .svl-checkout .svl-shop-button { --bs-btn-color: #fff; --bs-btn-hover-color: #fff; --bs-btn-active-color: #fff; }
+
+.svl-public .svl-cart h1,
+.svl-public .svl-cart h2,
+.svl-public .svl-cart-subtotal { color: var(--svl-header); }
+.svl-public .svl-cart-panel { padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid #dce2d4; border-radius: .75rem; background: #fff; }
+.svl-public .svl-cart-summary { background: #f7f8f2; border-top: 4px solid var(--svl-hero); }
+.svl-public .svl-cart-subtotal { font-size: 1.4rem; }
+.svl-public .svl-cart-line .svl-catalogue-image { flex: 0 0 4.5rem; border-radius: .5rem; }
+.svl-public .svl-cart .svl-cart-quantity { margin-top: 0; }
+.svl-public .svl-cart a.svl-shop-button { color: #fff; }
+.svl-public .svl-cart .svl-shop-link:hover { color: #fff; }
 
 /* Checkout ergonomics: scoped to the guest page, with no fixed or hidden steps. */
 .svl-public .svl-legal { max-width: 52rem; overflow-wrap: anywhere; }

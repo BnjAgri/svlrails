@@ -1,0 +1,7 @@
+<% if item.paillettes_loyalty_lot? %>
+  <span class="d-block small">Tarif fidélité appliqué pour les quatre sachets.</span>
+<% elsif item.quantity_discount_cents.positive? %>
+  <span class="d-block small">Tarif par lots de 10 appliqué : − <%= shop_price(item.quantity_discount_cents) %> TTC.</span>
+<% end %>
+<% if item.product&.packaging_type.present? %><span class="d-block small"><%= item.product.packaging_type %><% if item.product.net_weight_grams %> — <%= item.product.net_weight_grams %> g<% end %></span><% end %>
+<% unless item.available? %><span class="d-block text-danger fw-bold" role="status">Produit indisponible. Retirez cette référence avant de commander.</span><% end %>

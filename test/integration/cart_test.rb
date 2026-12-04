@@ -14,7 +14,7 @@ class CartTest < ActionDispatch::IntegrationTest
 
     add_product
     assert_select "#cart-product-#{@product.id}" do
-      assert_select "td", text: @product.name
+      assert_select "h2", text: @product.name
       assert_select "input[name=quantity][value='1']"
       assert_select ".unit-price", "12,50 €"
       assert_select ".line-total", "12,50 €"
@@ -25,7 +25,7 @@ class CartTest < ActionDispatch::IntegrationTest
   test "adding the same product twice increments a single line" do
     add_product
     add_product
-    assert_select "tbody tr", count: 1
+    assert_select ".svl-cart-line", count: 1
     assert_select "input[name=quantity][value='2']"
     assert_select "#cart-subtotal", "25,00 €"
   end
@@ -43,7 +43,7 @@ class CartTest < ActionDispatch::IntegrationTest
     add_product
     delete cart_item_path(@product)
     follow_redirect!
-    assert_select "tbody tr", count: 0
+    assert_select ".svl-cart-line", count: 0
     assert_select "#cart-subtotal", "0,00 €"
   end
 
@@ -51,7 +51,7 @@ class CartTest < ActionDispatch::IntegrationTest
     add_product
     patch cart_item_path(@product), params: { quantity: 0 }
     follow_redirect!
-    assert_select "tbody tr", count: 0
+    assert_select ".svl-cart-line", count: 0
   end
 
   test "cart can be cleared" do
@@ -60,7 +60,7 @@ class CartTest < ActionDispatch::IntegrationTest
     post cart_items_path, params: { product_id: other.id }
     delete cart_path
     follow_redirect!
-    assert_select "tbody tr", count: 0
+    assert_select ".svl-cart-line", count: 0
     assert_select "#cart-subtotal", "0,00 €"
   end
 
@@ -71,7 +71,7 @@ class CartTest < ActionDispatch::IntegrationTest
       assert_redirected_to cart_path
       follow_redirect!
       assert_select ".alert-danger", "Ce produit est indisponible. Vous pouvez le supprimer du panier."
-      assert_select "tbody tr", count: 0
+      assert_select ".svl-cart-line", count: 0
     end
   end
 
@@ -107,7 +107,7 @@ class CartTest < ActionDispatch::IntegrationTest
     add_product
     @product.update!(active: false)
     get cart_path
-    assert_select "tbody tr", count: 1
+    assert_select ".svl-cart-line", count: 1
     assert_select "[role=status]", text: /Produit indisponible/
     @product.update!(active: true)
     get cart_path
@@ -115,10 +115,10 @@ class CartTest < ActionDispatch::IntegrationTest
     @product.destroy!
     get cart_path
     assert_select "#cart-subtotal", "À vérifier"
-    assert_select "tbody tr", count: 1
+    assert_select ".svl-cart-line", count: 1
     delete cart_item_path(@product.id)
     follow_redirect!
-    assert_select "tbody tr", count: 0
+    assert_select ".svl-cart-line", count: 0
   end
 
   test "different visitors have separate carts" do
@@ -137,12 +137,12 @@ class CartTest < ActionDispatch::IntegrationTest
     assert_redirected_to cart_path
     follow_redirect!
     assert_select ".alert-danger", "Ce produit est indisponible. Vous pouvez le supprimer du panier."
-    assert_select "tbody tr", count: 1
+    assert_select ".svl-cart-line", count: 1
     assert_select "[role=status]", text: /Produit indisponible/
     patch cart_item_path(@product), params: { quantity: 2 }
     follow_redirect!
     assert_select ".alert-danger", "Ce produit est indisponible. Vous pouvez le supprimer du panier."
-    assert_select "tbody tr", count: 1
+    assert_select ".svl-cart-line", count: 1
     assert_equal({ @product.id.to_s => 1 }, session[:cart])
     assert @product.reload.active?
   end

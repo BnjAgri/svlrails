@@ -4,12 +4,12 @@
       <%= link_to root_path, class: "navbar-brand", aria: { label: "Spiruline Ventoux Luberon — Accueil" } do %>
         <%= image_tag "legacy/logo_home.png", alt: "Spiruline Ventoux Luberon", width: 160, height: 120, class: "svl-navbar-logo" %>
       <% end %>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#public-navigation" aria-controls="public-navigation" aria-expanded="false" aria-label="Afficher le menu">
+      <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#public-navigation" aria-controls="public-navigation" aria-expanded="false" aria-label="Afficher le menu">
         <span class="navbar-toggler-icon"></span>
       </button>
-      <div class="collapse navbar-collapse" id="public-navigation">
+      <div class="collapse navbar-collapse order-3 order-xl-0" id="public-navigation">
         <ul class="navbar-nav ms-auto align-items-xl-center">
-          <% [["Accueil", root_path], ["C'est quoi ?", composition_path], ["Comment la consommer ?", consumption_path], ["Ma ferme", farm_path], ["Des questions ?", questions_path], ["Blog", blog_path], ["Boutique", shop_path], ["Panier", cart_path]].each do |label, path| %>
+          <% [["Accueil", root_path], ["C'est quoi ?", composition_path], ["Comment la consommer ?", consumption_path], ["Ma ferme", farm_path], ["Des questions ?", questions_path], ["Blog", blog_path], ["Boutique", shop_path]].each do |label, path| %>
             <% active = current_page?(path) || (path == shop_path && controller_path == "products") || (path == blog_path && controller_path == "articles") %>
             <li class="nav-item">
               <%= link_to label, path, class: ["nav-link", ("active" if active)], aria: { current: ("page" if active) } %>
@@ -17,6 +17,13 @@
           <% end %>
         </ul>
       </div>
+      <% cart_quantity = SessionCart.quantities(session).values.sum %>
+      <% cart_active = current_page?(cart_path) %>
+      <% cart_label = "Panier, #{cart_quantity} #{cart_quantity > 1 ? 'unités' : 'unité'}" %>
+      <%= link_to cart_path, class: ["nav-link svl-navbar-cart d-inline-flex align-items-center gap-2 ms-3", ("active" if cart_active)], aria: { label: cart_label, current: ("page" if cart_active) } do %>
+        Panier
+        <% if cart_quantity.positive? %><span class="badge rounded-pill svl-cart-badge" aria-hidden="true"><%= cart_quantity %></span><% end %>
+      <% end %>
     </div>
   </nav>
 </header>

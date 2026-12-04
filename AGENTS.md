@@ -1,6 +1,10 @@
 # Consignes de développement de SVL Rails
 
-La branche de travail est `preproduction`. Pour reprendre une session, lire ce fichier puis la [passation](docs/HANDOVER.md). Vérifier la branche, le `HEAD` et l’état du dépôt avant d’intervenir. Préserver les modifications préexistantes et les branches locales.
+Pour reprendre une session, lire ce fichier puis la [passation](docs/HANDOVER.md). Vérifier la branche, le `HEAD` et l’état du dépôt avant d’intervenir. Préserver les modifications préexistantes et les branches locales.
+
+## Stack Rails de référence
+
+Pour les projets Silicon Vallis, la stack inspirée du Wagon et utilisée ici repose sur Ruby on Rails, PostgreSQL, ERB, Bootstrap, Simple Form selon le projet, Turbo, Stimulus, Importmap et Propshaft. Conserver les versions et les outils de test du dépôt. Utiliser Devise si le projet a besoin de comptes et que l’outil convient. Motiver toute introduction de React ou d’une autre architecture front-end et la valider ensemble.
 
 ## Développer et vérifier
 

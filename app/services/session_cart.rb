@@ -17,11 +17,16 @@ class SessionCart
     end
   end
 
+  def self.quantities(session)
+    (session[:cart] || {}).select do |id, quantity|
+      id.is_a?(String) && id.match?(/\A[1-9]\d*\z/) && quantity.is_a?(Integer) && quantity.between?(1, 2_147_483_647)
+    end
+  end
+
   def initialize(session)
     @session = session
-    @quantities = (session[:cart] || {}).dup
+    @quantities = self.class.quantities(session)
     @products = Product.where(id: @quantities.keys).index_by { |product| product.id.to_s }
-    @quantities.select! { |id, quantity| id.is_a?(String) && id.match?(/\A[1-9]\d*\z/) && quantity.is_a?(Integer) && quantity.between?(1, 2_147_483_647) }
     session[:cart] = @quantities
   end
 

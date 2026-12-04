@@ -23,7 +23,7 @@
   <% end %>
   <section id="checkout-cart" class="svl-checkout-section" aria-labelledby="checkout-cart-heading">
     <h2 id="checkout-cart-heading" class="h4">1. Votre panier</h2>
-    <%= render "carts/items", cart: @cart, editable: false %>
+    <%= render "carts/items", cart: @cart %>
     <%= link_to "Modifier mon panier", cart_path %>
   </section>
   <%= form_with url: search_commercial_checkout_path, scope: :guest, authenticity_token: form_authenticity_token, data: { turbo: false, action: "input->guest-checkout#invalidate change->guest-checkout#invalidate" } do |form| %>

@@ -1,10 +1,16 @@
 # Passation de SVL Rails — 4 décembre 2026
 
-Pour reprendre le projet, lire les [consignes](../AGENTS.md), puis l’action ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
+La branche de travail de SVL Rails est `preproduction`. Pour reprendre le projet, lire les [consignes](../AGENTS.md), puis l’action ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
 
 ## Prochaine action
 
-Reprendre la **refonte du panier**, puis la revue visuelle du checkout, avec le checkout commercial fermé. Avant le premier paiement réel, confirmer la disponibilité des options Mondial Relay auprès de Sendcloud. Vérifier la reprise du point choisi lors de la recette de transmission d’une commande payée. [Feuille de route](ROADMAP.md#2-régler-les-points-douverture-confirmés)
+Reprendre la **revue visuelle du checkout jusqu’au retour Stripe**, avec le checkout commercial fermé. Avant le premier paiement réel, confirmer la disponibilité des options Mondial Relay auprès de Sendcloud. Vérifier la reprise du point choisi lors de la recette de transmission d’une commande payée. [Feuille de route](ROADMAP.md#2-régler-les-points-douverture-confirmés)
+
+## Panier
+
+Le panier présente les articles et leurs vignettes dans des cartes, avec le récapitulatif à droite sur ordinateur et sous les articles sur mobile. Le sous-total des produits TTC est affiché avant le devis avec livraison. Le panier reste la destination après un ajout, et le bouton « Ajouter d’autres produits » renvoie vers la boutique depuis le bloc « Commander ». Le lien Panier affiche le total des unités, même quand le menu mobile est fermé, et la pastille disparaît à zéro. Les restaurations Turbo redemandent la page publique pour afficher le panier courant.
+
+La recette locale a couvert le panier vide, le Duo à 79 €, le lot fidélité seul à 66 € et le panier mixte à 105,50 € avant livraison. Le barème habituel s’applique au panier mixte. Les contrôles navigateur portent aussi sur la navigation Turbo, le retour boutique, les modifications de quantité, la suppression et le vidage. Les 62 tests d’intégration et de services et les 9 scénarios navigateur ciblés ont réussi. [Capture mobile](screenshots/panier/panier-390x844.png) · [Capture ordinateur](screenshots/panier/panier-1440x1000.png)
 
 ## Aperçu livraison local
 
