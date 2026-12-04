@@ -10,6 +10,8 @@ La branche de travail est `preproduction`. Pour reprendre une session, lire ce f
 - Respecter les textes validés, la voix du producteur et la hiérarchie commerciale. Signaler séparément un doute sur une formulation. Quand une revue visuelle est demandée, comparer mobile et ordinateur avant d’appliquer les arbitrages.
 - Distinguer dans le compte rendu les tests simulés, les vérifications locales, les résultats fournisseurs et les constats en production. Indiquer ce qui a été exécuté, les résultats, le commit s’il existe et les limites de la vérification.
 
+Organiser les tickets autour d’un résultat vérifiable. Regrouper les petites corrections, les tests ciblés et les mises à jour documentaires qui servent le même résultat. Traiter directement les détails réversibles avec les conventions du projet. Si un détail prend du temps sans bloquer la livraison, le noter et poursuivre. Réserver un ticket distinct aux travaux qui ont un résultat autonome ou nécessitent une décision séparée.
+
 ## Autorisations et données
 
 - Obtenir une autorisation explicite pour toute opération distante, avec l’application, l’environnement et le périmètre précisés. Cela couvre notamment push, déploiement, configuration, accès fournisseurs, envois d’emails, commandes, paiements et achats d’étiquettes. Obtenir aussi l’accord explicite avant une fusion.
