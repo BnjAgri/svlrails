@@ -57,6 +57,7 @@ Nous allons préparer votre commande pour sa remise au transporteur. Les informa
 <% if @payment_confirmation && @order.terms_version.present? %>
 
 Les conditions générales de vente acceptées et le formulaire de rétractation sont joints à cet e-mail.
+Pour exercer votre droit de rétractation : <%= @withdrawal_url %>
 <% end %>
 
 Spiruline Ventoux Luberon

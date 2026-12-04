@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 
 class OrderMailerTest < ActionMailer::TestCase
   setup do
@@ -51,6 +52,21 @@ class OrderMailerTest < ActionMailer::TestCase
     [ @order.shipping_first_name, @order.shipping_last_name, @order.shipping_address,
       @order.shipping_postcode, @order.shipping_city ].each { |value| assert_includes body, value }
     assert_not_includes body, "99,99"
+  end
+
+  test "paid customer email links to withdrawal in both formats and attaches the accepted terms" do
+    order = @order.dup
+    order.update!(status: :paid, paid_at: Time.current, **SalesTerms.order_attributes(SalesTerms::VERSION))
+    expected_url = "https://boutique.example.test/retractation"
+
+    OrderMailer.stub(:default_url_options, { host: "boutique.example.test", protocol: "https" }) do
+      email = OrderMailer.order_paid(order)
+      assert_includes email.html_part.body.decoded, "href=\"#{expected_url}\">Exercer votre droit de rétractation</a>"
+      assert_includes email.text_part.body.decoded, "Pour exercer votre droit de rétractation : #{expected_url}"
+      attachment = email.attachments.reject(&:inline?).sole
+      assert_equal "cgv-#{order.terms_version}.txt", attachment.filename
+      assert_equal order.terms_text, attachment.decoded
+    end
   end
 
   test "admin notifications use configured recipient and include customer reference and total" do

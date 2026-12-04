@@ -84,8 +84,7 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
           body = part.body.decoded
           assert_includes body, "Les conditions générales de vente acceptées et le formulaire de rétractation sont joints à cet e-mail."
           assert_includes body, config.from
-          assert_not_includes body, "/retractation"
-          assert_no_match(/exercer votre droit de rétractation/i, body)
+          assert_includes body, "https://www.spiruline-ventoux-luberon.fr/retractation"
         end
       end
       assert_equal snapshot, order.reload.terms_text

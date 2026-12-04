@@ -16,6 +16,8 @@ class OrderMailer < ApplicationMailer
     verified_payment!(order)
     attach_accepted_terms(order)
     @payment_confirmation = true
+    host = default_url_options[:host].presence || ApplicationController.helpers.canonical_site_url("")
+    @withdrawal_url = withdrawal_url(host: host)
     customer_message(order, "Commande payée", "Votre paiement a été confirmé. Merci pour votre commande !", html: true)
   end
 
