@@ -16,7 +16,7 @@ La branche de travail est `preproduction`. Pour reprendre une session, lire ce f
 - Obtenir une autorisation explicite pour toute opération distante, avec l’application, l’environnement et le périmètre précisés. Cela couvre notamment push, déploiement, configuration, accès fournisseurs, envois d’emails, commandes, paiements et achats d’étiquettes. Obtenir aussi l’accord explicite avant une fusion.
 - Une inspection en lecture seule exclut toute écriture, tout paiement, tout déclenchement de job ou d’email et tout appel fournisseur ayant un effet de bord.
 - **Documentation officielle des services.** Suivre la procédure officielle à jour pour le cas rencontré. Si une contrainte concrète impose un écart, expliquer la raison et l’alternative, puis obtenir l’accord du propriétaire avant de l’appliquer.
-- **Déploiement courant.** Partir d’un arbre propre, publier le commit sur GitHub puis, quand un déploiement est demandé, pousser normalement ce même commit vers Heroku. Si le push est rejeté pour divergence, examiner l’écart avant de choisir la suite.
+- **Déploiement Heroku.** Après validation sur `preproduction`, intégrer les changements à la branche principale du dépôt GitHub (`main` ou `master`, selon le dépôt). Publier cette branche, puis déployer sur Heroku le SHA exact publié. Les branches de travail, de recette et temporaires ne sont jamais des sources de déploiement Heroku.
 - Garder secrets, clés, données de clients et valeurs de configuration confidentielles hors des fichiers, diffs, sorties et comptes rendus. Pour les contrôles de configuration, restituer uniquement les noms, la présence et les métadonnées nécessaires.
 
 ## Entretenir la documentation
