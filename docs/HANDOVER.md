@@ -4,7 +4,13 @@ La branche de travail de SVL Rails est `preproduction`. Pour reprendre le projet
 
 ## Prochaine action
 
-Reprendre la **revue visuelle du checkout jusqu’au retour Stripe**, avec le checkout commercial fermé. Avant le premier paiement réel, confirmer la disponibilité des options Mondial Relay auprès de Sendcloud. Vérifier la reprise du point choisi lors de la recette de transmission d’une commande payée. [Feuille de route](ROADMAP.md#2-régler-les-points-douverture-confirmés)
+Valider avec le propriétaire le **trajet raccourci du panier à Stripe**, puis réaliser et recetter les trois corrections retenues avec le checkout commercial fermé. Finaliser les CGV et vérifier la rétractation avant l’ouverture. Avant le premier paiement réel, confirmer la disponibilité des options Mondial Relay auprès de Sendcloud et vérifier la reprise du point choisi lors de la recette de transmission. [Proposition](REVIEW_CHECKOUT.md#parcours-recommandé) · [Feuille de route](ROADMAP.md#2-régler-les-points-douverture-confirmés)
+
+## Revue du checkout local
+
+Sur `7dd4b42`, six parcours Selenium ont réussi à 390 × 844 et 1440 × 1000 px avec 196 assertions. Ils couvrent le domicile, le Point Relais et le Locker, l’achat invité, la conservation des coordonnées en cas de correction, les montants TTC et la redirection vers Stripe bloquée avant tout accès externe. Les retours en attente, après abandon, confirmé par webhook fictif et annulé après vérification ont été observés. L’écran de paiement hébergé par Stripe reste à recetter.
+
+La proposition retire la confirmation intermédiaire du devis pour les trois modes. Au domicile, elle fusionne le choix du mode avec la vérification d’adresse et affiche directement le récapitulatif. Le choix du Point Relais ou du Locker, le total TTC et l’acceptation des CGV restent dans le trajet avant paiement. [Revue et captures](REVIEW_CHECKOUT.md)
 
 ## Panier
 

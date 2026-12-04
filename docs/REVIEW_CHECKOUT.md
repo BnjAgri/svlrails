@@ -1,0 +1,38 @@
+# Revue du panier au paiement — 4 décembre 2026
+
+Revue locale de `preproduction` à partir de `7dd4b42`, en Chrome 143 à **390 × 844** et **1440 × 1000 px**. Les trois modes de livraison ont été parcourus à chaque largeur depuis un panier rempli. Les fournisseurs, la session de paiement et le webhook ont été simulés. Le navigateur a observé la redirection HTTP 303 vers Stripe, bloquée avant tout accès externe. Le formulaire hébergé par Stripe reste à vérifier lors de la recette commerciale. Le checkout Heroku reste fermé selon le [dernier constat de la passation](HANDOVER.md#déploiement-heroku-et-recette-de-la-vitrine-du-4-décembre).
+
+## Parcours actuel
+
+Depuis « Commander » dans le panier, le client arrive sur « Votre commande » et renseigne une seule fois son e-mail, son prénom, son nom, sa rue, son code postal et sa commune. La France et le mode Point Relais / Locker sont présélectionnés. Le domicile demande de changer de mode. Un téléphone peut s’ajouter si le service le demande.
+
+1. « Vérifier les possibilités de livraison » fait apparaître les résultats. Le client choisit un Point Relais, un Locker ou l’unique adresse proposée pour le domicile.
+2. Le choix affiche le récapitulatif des produits et du destinataire, la remise, le port et le total TTC. « Confirmer ce devis » recharge cet état et déverrouille la case d’acceptation des CGV et le bouton de paiement.
+3. Le client accepte les CGV et clique sur « Commander avec obligation de paiement ». Le cas nominal redirige directement vers Stripe. L’écran de suivi sert au retour ou à la reprise si la préparation du paiement est interrompue.
+
+Les « écrans » ci-dessous comptent les états successifs présentés au client, panier de départ et destination Stripe inclus. Recherche, résultats, récapitulatif et confirmation affichent le même formulaire Rails avec des états différents. Les actions comptées incluent le clic de départ et l’acceptation des CGV. Les six champs à saisir et les actions facultatives ou de correction sont hors décompte.
+
+| Livraison | Actuel | Recommandé | Actions retirées |
+| --- | --- | --- | --- |
+| Point Relais | 6 écrans · 6 actions | 5 écrans · 5 actions | « Confirmer ce devis » |
+| Locker | 6 écrans · 6 actions | 5 écrans · 5 actions | « Confirmer ce devis » |
+| Domicile | 6 écrans · 7 actions | 4 écrans · 4 actions | Radio domicile séparée du lancement de la recherche, choix de l’unique résultat domicile et « Confirmer ce devis » |
+
+### Ce que montre la recette
+
+- **Achat invité et corrections.** Aucun compte n’est demandé. Après un code postal invalide sur mobile, les autres valeurs restent renseignées. Sur ordinateur, le passage du domicile au Point Relais puis le retour au domicile conservent les coordonnées, invalident le précédent total et demandent de vérifier la nouvelle livraison. Le lieu sélectionné est nommé dans le récapitulatif. Pour changer le mode, le client doit revenir à la section du formulaire qui contient les choix.
+- **Montants.** Pour deux produits fictifs à 60,00 €, le domicile affiche 8,90 € de port et 68,90 € TTC. Le Point Relais et le Locker affichent la livraison offerte et 60,00 € TTC. En Point Relais sur mobile, un code saisi avant la recherche est pris en compte au choix du point. La remise de 0,01 € ramène les produits à 59,99 €, ajoute 3,90 € de port et donne un total de 63,89 €. Les montants correspondent au contenu de la requête préparée pour Stripe et le code n’a demandé aucun clic sur « Appliquer » dans ce cas. L’e-mail saisi est transmis à Stripe par la requête. [Résumé du checkout](../app/views/commercial_checkouts/_summary.html.erb) · [Requête Stripe](../app/services/stripe_checkout_request.rb)
+- **Lecture.** À 390 px, les montants se lisent sans débordement horizontal. Les conditions de livraison et le texte du devis séparent le total de l’action, et la case CGV apparaît après le rechargement. À 1440 px, la destination et le destinataire se lisent côte à côte, avec davantage d’espace pour voir le total et l’action ensemble. L’intitulé « Actualiser le devis » reste visible à côté du bouton final même après confirmation.
+- **Retour Stripe.** Le retour de succès affiche « Paiement en cours de vérification », invite à patienter et propose « Actualiser le suivi ». Après le webhook fictif, le suivi indique « Paiement confirmé » et annonce le mail avec les CGV jointes. Le retour d’abandon affiche « Commande enregistrée » avec des actions de reprise et d’annulation. Le changement de statut vers « Commande annulée » intervient après l’action dédiée et la preuve simulée que la session est expirée et impayée. Le suivi masque alors l’action de paiement. Le libellé générique au retour d’abandon et les deux actions de reprise laissent hésiter sur la marche à suivre. [Écran de suivi](../app/views/commercial_checkouts/status.html.erb)
+
+Les deux captures mobiles montrent le même total autour de la confirmation intermédiaire. Les CGV et l’action qui mène à Stripe apparaissent au second état. [Avant « Confirmer ce devis »](screenshots/revue-checkout/mobile-avant-confirmation.png) · [Après confirmation](screenshots/revue-checkout/mobile-avant-stripe.png)
+
+## Parcours recommandé
+
+Dans « Votre commande », saisir les coordonnées, puis cliquer sur « Choisir un Point Relais ou Locker » ou « Vérifier la livraison à domicile ». Pour le retrait, sélectionner le lieu dans les résultats. Pour le domicile, afficher directement l’adresse vérifiée et le total. Dans le récapitulatif, vérifier les produits, la remise éventuelle, le lieu, le port et le total TTC, accepter les CGV, puis cliquer sur « Commander avec obligation de paiement » pour rejoindre Stripe.
+
+1. **Réunir la confirmation du devis et l’envoi vers Stripe.** Afficher la case CGV et le bouton final dès que le récapitulatif est valide. Garder la vérification serveur du devis affiché, de son expiration, des montants, de la livraison et de la version des CGV. Si quelque chose change, montrer le nouveau total et redemander une validation avant de créer la commande ou d’émettre une session Stripe. [Contrôleur du checkout](../app/controllers/commercial_checkouts_controller.rb)
+2. **Lancer la vérification en choisissant le mode.** Utiliser les deux actions de livraison sous les coordonnées à la place du couple radio et bouton générique. Au domicile, utiliser l’unique adresse vérifiée pour calculer le total immédiatement. Garder le choix explicite du Point Relais ou du Locker, car il fixe le lieu réel du retrait. Ajouter « Modifier la livraison » près du lieu affiché. Préserver les coordonnées lors d’une correction et demander uniquement les informations manquantes si le service l’exige.
+3. **Rapprocher le total et l’action suivante.** Regrouper total TTC, CGV et bouton final sur mobile, avec le code promo facultatif près du récapitulatif. Donner une action principale par état de retour. Après un abandon, indiquer que le paiement reste à effectuer et proposer « Reprendre le paiement » si la session est réutilisable. Pour une annulation vérifiée, proposer un retour au panier ou à la boutique. Conserver l’actualisation du suivi pendant la vérification et le message de confirmation après paiement vérifié.
+
+Valider ce trajet avant toute modification du code. Lors de la réalisation, rejouer les trois livraisons, les corrections de coordonnées, les remises qui changent le port, l’expiration du devis, la prévention des commandes en double et les retours du paiement. Garder pour la recette commerciale le contrôle de l’écran Stripe, des services disponibles, de la transmission du lieu choisi et des emails. [Feuille de route](ROADMAP.md#3-recetter-la-commande-de-bout-en-bout)
