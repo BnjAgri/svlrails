@@ -139,13 +139,15 @@ module CommercialCheckoutLive
     post cart_items_path, params: { product_id: @product.id, quantity: quantity }
     post search_commercial_checkout_path, params: { guest: @guest }
     assert_response :success
-    @token = css_select("button[name=selection_token]").sole["value"]
-    post quote_commercial_checkout_path, params: { guest: @guest, selection_token: @token }
-    assert_response :success
+    if mode == "relay"
+      @token = css_select("button[name=selection_token]").sole["value"]
+      post quote_commercial_checkout_path, params: { guest: @guest, selection_token: @token }
+      assert_response :success
+    else
+      @token = css_select("input[name=selection_token]").sole["value"]
+    end
     @digest = css_select("input[name=quote_digest]").sole["value"]
     @attempt_token = css_select("input[name=attempt_token]").sole["value"]
-    post confirm_commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_digest: @digest }
-    assert_response :success
   end
 
   def create_live_order

@@ -1,6 +1,9 @@
 <% stripe_success_return = params[:return] == "success" %>
 <% state = checkout_order_state(@order, @generation, stripe_success_return: stripe_success_return) %>
-<% heading, message = checkout_order_status_copy(state) %>
+<% resumable_return = params[:return] == "cancel" && state == :recorded && @generation&.open? && stripe_redirect_enabled? %>
+<% heading, message = resumable_return ? [
+  "Paiement interrompu", "Votre commande est enregistrée. Vous pouvez reprendre le paiement ou demander l’annulation de la commande."
+] : checkout_order_status_copy(state) %>
 <% page_heading = { confirmed: "Merci pour votre commande !", awaiting_confirmation: "Nous vérifions votre paiement" }.fetch(state, "Suivi de votre commande") %>
 <% content_for :title, "#{page_heading} | Spiruline Ventoux Luberon" %>
 <% content_for :head do %><meta name="robots" content="noindex, nofollow"><% end %>
@@ -13,6 +16,9 @@
     <%= tag.h2 heading, id: "commercial-order-status", class: "h4", tabindex: -1, autofocus: flash.any? %>
     <p id="commercial-order-number"><strong>Commande n° <%= @order.id %></strong></p>
     <p role="status"><%= message %></p>
+    <% if resumable_return %>
+      <%= button_to "Reprendre le paiement", payment_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn svl-shop-button mb-3", form: { data: { turbo: false } } %>
+    <% end %>
     <% if state == :confirmed %>
       <p id="commercial-order-confirmation-email">Vous recevrez un e-mail de confirmation à <strong><%= @order.customer_email %></strong><% if @order.terms_version.present? %>, avec les conditions générales de vente que vous avez acceptées en pièce jointe<% end %>.</p>
     <% end %>
@@ -40,15 +46,17 @@
       <% commitment, details = @order.delivery_commitment.split(". ", 2) %>
       <p class="svl-checkout-delivery-commitment" id="order-delivery-commitment"><strong><%= commitment %></strong><% if details %><br><small><%= details %></small><% end %></p>
     <% end %>
-    <% unless state == :confirmed %>
+    <% if state == :cancelled %>
+      <%= link_to "Retour à la boutique", shop_path %>
+    <% elsif state != :confirmed && !resumable_return %>
       <%= link_to "Actualiser le suivi", status_commercial_checkout_path(attempt_token: @attempt.token, return: ("success" if stripe_success_return)), data: { turbo: false } %>
     <% end %>
     <% if checkout_open? && @order.pending? && !%i[review_required awaiting_confirmation].include?(state) %>
       <div class="svl-checkout-actions mt-3">
-        <% if stripe_redirect_enabled? && (@generation&.prepared? || @generation&.creating? || @generation&.open?) %>
+        <% if !resumable_return && stripe_redirect_enabled? && (@generation&.prepared? || @generation&.creating? || @generation&.open?) %>
           <%= button_to @generation.configuration_snapshot["livemode"] ? "Continuer vers le paiement" : "Continuer vers le paiement de test", payment_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn svl-shop-button", form: { data: { turbo: false } } %>
         <% end %>
-        <% if @generation.nil? || @generation.prepared? || @generation.creating? || @generation.open? %>
+        <% if @generation.nil? || @generation.prepared? || @generation.creating? %>
           <%= button_to "Reprendre la préparation du paiement", prepare_payment_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn btn-outline-primary", form: { data: { turbo: false } } %>
         <% end %>
         <%= button_to "Vérifier et annuler la commande", cancel_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn btn-outline-primary", form: { data: { turbo: false } } %>

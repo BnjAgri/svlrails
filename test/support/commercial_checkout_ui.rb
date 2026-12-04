@@ -5,11 +5,12 @@ require_relative "stripe_checkout_preparation_helpers"
 module CommercialCheckoutUi
   class Fixture
     include StripeCheckoutPreparationHelpers
-    attr_reader :preparation, :relay, :home, :resolver, :parcels, :fiscal
+    attr_reader :product, :preparation, :relay, :home, :resolver, :parcels, :fiscal
     attr_accessor :client, :redirect_authorized
 
-    def initialize(product, quantity: 2)
-      @relay = DeliveryFakes::Provider.new
+    def initialize(product, quantity: 2, relay: DeliveryFakes::Provider.new)
+      @product = product
+      @relay = relay
       @home = DeliveryFakes::Provider.new(kind: "home")
       @resolver = DeliveryFakes::Resolver.new
       @preparation = DeliveryFakes.preparation(relay: @relay, home: @home, resolver: @resolver)

@@ -19,7 +19,7 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
           get commercial_checkout_path, params: { enabled: true, sandbox: true }
           assert_response :forbidden
           [ commercial_checkout_path, search_commercial_checkout_path, quote_commercial_checkout_path,
-            confirm_commercial_checkout_path, prepare_payment_commercial_checkout_path,
+            prepare_payment_commercial_checkout_path,
             payment_commercial_checkout_path, cancel_commercial_checkout_path ].each do |path|
             post path, params: { enabled: true, test: true, sandbox: true, guest: @guest }
             assert_response :forbidden

@@ -61,7 +61,6 @@ class SessionCart
     id = product.id.to_s
     @products[id] = product
     @quantities[id] = total_quantity
-    invalidate_confirmation
   end
 
   def update(product_id, quantity)
@@ -73,24 +72,17 @@ class SessionCart
     raise ActiveRecord::RecordNotFound unless @quantities.key?(id) && @products[id]&.purchasable?
 
     @quantities[id] = quantity
-    invalidate_confirmation
   end
 
   def remove(product_id)
     @quantities.delete(product_id.to_s)
-    invalidate_confirmation
   end
 
   def clear
     @quantities.clear
-    invalidate_confirmation
   end
 
   private
-
-  def invalidate_confirmation
-    @session.delete(:commercial_checkout_confirmation)
-  end
 
   def parse_quantity(value)
     quantity = begin

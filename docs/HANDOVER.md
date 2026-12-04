@@ -4,13 +4,13 @@ La branche de travail de SVL Rails est `preproduction`. Pour reprendre le projet
 
 ## Prochaine action
 
-Valider avec le propriétaire le **trajet raccourci du panier à Stripe**, puis réaliser et recetter les trois corrections retenues avec le checkout commercial fermé. Finaliser les CGV et vérifier la rétractation avant l’ouverture. Avant le premier paiement réel, confirmer la disponibilité des options Mondial Relay auprès de Sendcloud et vérifier la reprise du point choisi lors de la recette de transmission. [Proposition](REVIEW_CHECKOUT.md#parcours-recommandé) · [Feuille de route](ROADMAP.md#2-régler-les-points-douverture-confirmés)
+Ouvrir la [recette locale du checkout](REVIEW_CHECKOUT.md#ouvrir-la-recette-dans-un-navigateur) pour la relecture du parcours, puis **finaliser les CGV et vérifier la rétractation**. Avant l’ouverture, contrôler l’écran hébergé par Stripe en mode test, la disponibilité des options Mondial Relay auprès de Sendcloud et la reprise du point choisi lors de la recette de transmission. [Feuille de route](ROADMAP.md#2-régler-les-points-douverture-confirmés)
 
-## Revue du checkout local
+## Checkout sur une page
 
-Sur `7dd4b42`, six parcours Selenium ont réussi à 390 × 844 et 1440 × 1000 px avec 196 assertions. Ils couvrent le domicile, le Point Relais et le Locker, l’achat invité, la conservation des coordonnées en cas de correction, les montants TTC et la redirection vers Stripe bloquée avant tout accès externe. Les retours en attente, après abandon, confirmé par webhook fictif et annulé après vérification ont été observés. L’écran de paiement hébergé par Stripe reste à recetter.
+Le panier mène à `/commande`. La livraison, les totaux, les CGV et « Commander et payer » figurent sur cette page. Le domicile est vérifié automatiquement. Le Point Relais ou Locker reste choisi explicitement. Les changements de total exigent une nouvelle acceptation des CGV avant l’enregistrement de la commande. Le retour après interruption propose la reprise du paiement sur la même commande quand la session est encore ouverte.
 
-La proposition retire la confirmation intermédiaire du devis pour les trois modes. Au domicile, elle fusionne le choix du mode avec la vérification d’adresse et affiche directement le récapitulatif. Le choix du Point Relais ou du Locker, le total TTC et l’acceptation des CGV restent dans le trajet avant paiement. [Revue et captures](REVIEW_CHECKOUT.md)
+La [revue du 4 décembre](REVIEW_CHECKOUT.md) conserve les mesures et captures de `20ff23e`. Les six trajets de la recette cliquable ont réussi sous Chrome 143 à 390 × 844 et 1440 × 1000 px. La suite ciblée a réussi avec 136 tests et 2 092 assertions, dont la remise en validation d’un total devenu obsolète, la reprise après interruption et la confirmation côté serveur. Le formulaire de paiement hébergé et les fournisseurs réels restent à recetter.
 
 ## Panier
 

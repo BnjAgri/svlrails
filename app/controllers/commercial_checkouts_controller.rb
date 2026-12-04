@@ -5,7 +5,7 @@ class CommercialCheckoutsController < ApplicationController
 
   before_action :private_response
   before_action :authorize_commercial_checkout!, except: :status
-  before_action :load_cart, only: [ :show, :search, :quote, :confirm ]
+  before_action :load_cart, only: [ :show, :search, :quote ]
   before_action :load_owned_order, only: [ :status, :prepare_payment, :payment, :cancel ]
 
   rescue_from CommercialCheckoutAccess::Closed, with: :checkout_closed
@@ -28,7 +28,14 @@ class CommercialCheckoutsController < ApplicationController
     return render_invalid_form unless @form.valid?
 
     @listing = delivery_preparation.search(@form.delivery_request, owner: CheckoutAttempt.session_digest(session))
-    @focus_target = "checkout-results-heading"
+    if @form.mode == "home"
+      @selection_token = @listing.fetch("choices").sole.fetch("selection_token")
+      @listing = nil
+      calculate_quote
+      @focus_target = "checkout-summary-heading"
+    else
+      @focus_target = "checkout-results-heading"
+    end
     render :show
   end
 
@@ -36,29 +43,8 @@ class CommercialCheckoutsController < ApplicationController
     prepare_submission
     return render_invalid_form unless @form.valid?
 
-    @quote = checkout_service.quote!(request: @form.delivery_request, token: @selection_token, promotion_code: @form.promotion_code)
+    calculate_quote
     @focus_target = params[:quote_action] == "apply" ? "checkout-promotion-result" : "checkout-summary-heading"
-    render :show
-  end
-
-  def confirm
-    prepare_submission
-    return render_invalid_form unless @form.valid?
-
-    unless @previous_quote && @previous_quoted_at&.between?(CommercialCheckout::QUOTE_LIFETIME.ago, Time.current) &&
-        CommercialQuote.new(@previous_quote).quote_digest == params[:quote_digest]
-      raise CommercialCheckout::Invalid, "Ce devis a expiré ou a changé. Actualisez le devis avant de le confirmer."
-    end
-    @quote = checkout_service.quote!(request: @form.delivery_request, token: @selection_token, promotion_code: @form.promotion_code)
-    if @quote.quote_digest != params[:quote_digest]
-      @error = "Les conditions ont changé. Vérifiez le nouveau total et confirmez à nouveau le devis."
-      @focus_target = "checkout-errors"
-      return render :show, status: :unprocessable_content
-    end
-
-    session[:commercial_checkout_confirmation] = { "attempt_token" => @attempt.token, "quote_digest" => @quote.quote_digest }
-    @confirmed = true
-    @focus_target = "checkout-confirmation"
     render :show
   end
 
@@ -77,18 +63,12 @@ class CommercialCheckoutsController < ApplicationController
     @delivery_policy = delivery_preparation.policy
     return render_invalid_form unless @form.valid?
 
-    accepted = session[:commercial_checkout_confirmation]
-    unless accepted.is_a?(Hash) && accepted["attempt_token"] == @attempt.token &&
-        accepted["quote_digest"].is_a?(String) && accepted["quote_digest"] == params[:quote_digest]
-      raise CommercialCheckout::Invalid, "Ce devis a expiré ou a changé. Actualisez le devis avant de le confirmer."
-    end
     unless params[:terms_accepted] == "1" && params[:terms_version] == SalesTerms::VERSION
-      @quote = CommercialQuote.new(@attempt.commercial_quote_snapshot) if @attempt.commercial_quote_snapshot.is_a?(Hash)
-      @confirmed = @quote.present?
+      calculate_quote
       @error = "Veuillez lire et accepter la version actuelle des conditions générales de vente avant de commander."
       return render_invalid_form
     end
-    @order = checkout_service.create!(quote_digest: accepted.fetch("quote_digest"),
+    @order = checkout_service.create!(quote_digest: params[:quote_digest],
       request: @form.delivery_request, token: @selection_token, promotion_code: @form.promotion_code,
       terms_version: params[:terms_version])
     # Separate transaction, after the order and any reservation have committed.
@@ -97,6 +77,8 @@ class CommercialCheckoutsController < ApplicationController
     return redirect_to_stripe if stripe_redirect_enabled?
 
     redirect_to_order("Votre commande est enregistrée. Consultez ci-dessous l’état de votre paiement.")
+  rescue CommercialCheckout::QuoteChanged
+    refresh_submitted_quote
   end
 
   def status
@@ -223,15 +205,24 @@ class CommercialCheckoutsController < ApplicationController
   def prepare_submission
     @form = CommercialCheckoutForm.new(params.require(:guest).permit(*CommercialCheckoutForm::FIELDS))
     @selection_token = params[:selection_token].is_a?(String) ? params[:selection_token].presence : nil
-    session.delete(:commercial_checkout_confirmation)
     @attempt = CheckoutAttempt.for_session(session)
     @attempt.with_lock do
       @attempt.verify_session!(CheckoutAttempt.session_digest(session))
       raise CommercialCheckout::Invalid, "Cette tentative possède déjà une commande." if @attempt.order_id
-      @previous_quote = @attempt.commercial_quote_snapshot
-      @previous_quoted_at = @attempt.commercial_quoted_at
       @attempt.update!(commercial_quote_snapshot: nil, commercial_quoted_at: nil)
     end
+  end
+
+  def calculate_quote
+    @quote = checkout_service.quote!(request: @form.delivery_request, token: @selection_token, promotion_code: @form.promotion_code)
+  end
+
+  def refresh_submitted_quote
+    calculate_quote
+    @error = "Le récapitulatif a changé ou a expiré. Vérifiez le total et acceptez à nouveau les CGV avant de commander."
+    render_invalid_form
+  rescue CommercialCheckout::Invalid, Delivery::Preparation::Error, CalculateCommercialCheckout::Invalid => error
+    invalid_quote(error)
   end
 
   def render_invalid_form
@@ -240,12 +231,22 @@ class CommercialCheckoutsController < ApplicationController
   end
 
   def invalid_quote(error)
-    session.delete(:commercial_checkout_confirmation)
     @error = helpers.checkout_error_message(error)
+    @form ||= CommercialCheckoutForm.new
+    if @form.mode == "home" && error.is_a?(Delivery::Preparation::Error)
+      case error.code
+      when :service_unavailable, :destination_not_allowed
+        @error = "La livraison à domicile n’est pas disponible à cette adresse. Choisissez un Point Relais ou un Locker."
+      when :invalid_address, :invalid_recipient, :stale_selection
+        @retry_home = error.code == :stale_selection
+      else
+        @retry_home = true
+        @error = "La vérification de la livraison à domicile a échoué. Réessayez."
+      end
+    end
     @focus_target = "checkout-errors"
     @phone_required = error.is_a?(Delivery::Preparation::Error) && error.code == :invalid_recipient
     @selection_token = nil if error.is_a?(Delivery::Preparation::Error)
-    @form ||= CommercialCheckoutForm.new
     render :show, status: :unprocessable_content
   end
 

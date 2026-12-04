@@ -34,22 +34,43 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
       fill_in "Code postal", with: "20000"
       fill_in "Commune", with: "Ville de test"
       choose "guest_mode_home"
-      click_button "Vérifier les possibilités de livraison"
       assert_text "numéro de téléphone"
       fill_in "guest_phone", with: "0600000000"
-      click_button "Vérifier les possibilités de livraison"
-      assert_selector "#checkout-results-heading", text: "Confirmez la livraison à domicile"
-      click_button "Choisir Domicile fictif de test"
       assert_selector "#checkout-summary", text: "Livraison à domicile"
       assert_selector "#checkout-summary", text: "Adresse de livraison à domicile"
       assert_selector "#checkout-total", text: "68,90 €"
       assert_selector "#checkout-summary", text: "0600000000"
-      click_button "Confirmer ce devis"
-      assert_text "Devis confirmé pour votre commande"
       assert_equal 0, Order.where.not(commercial_version: nil).count
     end
   ensure
     ActionController::Base.allow_forgery_protection = previous
+  end
+
+  test "home retries technical failures and recalculates after changing the address" do
+    @fixture.home.failure = Timeout::Error.new
+    add_cart
+    CommercialCheckoutUi.render_with(@fixture) do
+      visit commercial_checkout_url
+      fill_guest
+      choose "guest_mode_home"
+      assert_selector "#checkout-errors", text: "La vérification de la livraison à domicile a échoué. Réessayez."
+      @fixture.home.failure = nil
+      click_button "Réessayer la vérification"
+      assert_selector "#checkout-total", text: "68,90 €"
+      assert_current_path commercial_checkout_path
+      assert_no_button "Réessayer la vérification"
+
+      @fixture.home.overrides["available"] = false
+      fill_in "guest_street", with: "2 rue Fictive"
+      assert_selector "#checkout-errors", text: "La livraison à domicile n’est pas disponible à cette adresse."
+      assert_no_button "Réessayer la vérification"
+      assert_field "guest_email", with: "invite@example.test"
+      @fixture.home.overrides.delete("available")
+      fill_in "guest_street", with: "3 rue Fictive"
+      assert_selector "#checkout-summary", text: "3 rue Fictive"
+      assert_selector "#checkout-total", text: "68,90 €"
+      assert_current_path commercial_checkout_path
+    end
   end
 
   test "responsive guest quote supports keyboard selection promotions and confirmation without payment" do
@@ -69,29 +90,25 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
         page.save_screenshot("/tmp/svl21ob3-checkout-#{width}.png") if [ 390, 1440 ].include?(width)
       end
       fill_guest
-      click_button "Vérifier les possibilités de livraison"
+      click_button "Choisir mon Point Relais ou Locker"
       find("button", text: "Choisir Relais fictif de test").send_keys(:enter)
       assert_selector "#checkout-total", text: "60,00 €"
       fill_in "Code promotionnel", with: "SYSTEMUI"
       assert_text "Vos informations ont changé"
-      assert_button "Confirmer ce devis", disabled: true
+      assert_no_button "checkout-pay"
       click_button "Appliquer"
       assert_selector "#checkout-total", text: "63,89 €"
-      click_button "Confirmer ce devis"
-      assert_text "Devis confirmé pour votre commande"
-      assert_button "Paiement Stripe bientôt disponible", disabled: true
-      capture_complete_checkout("checkout-1440.png")
+      assert_button "checkout-pay"
       page.current_window.resize_to(390, 1100)
       assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Summary overflow"
       page.execute_script("document.getElementById('checkout-summary').scrollIntoView({behavior: 'instant', block: 'start'})")
       page.save_screenshot("/tmp/svl21ob3-summary-390.png")
-      capture_complete_checkout("checkout-390.png")
       fill_in "Adresse de livraison ou de recherche des relais", with: "3 rue Fictive"
-      assert_text "vérifiez à nouveau votre livraison"
+      assert_text "Vérifiez à nouveau votre livraison"
       assert_no_selector "#checkout-total"
-      assert_button "Actualiser le devis", disabled: true
-      assert_button "Commander avec obligation de paiement", disabled: true
-      click_button "Vérifier les possibilités de livraison"
+      assert_button "Actualiser le récapitulatif", disabled: true
+      assert_no_button "checkout-pay"
+      click_button "Choisir mon Point Relais ou Locker"
       click_button "Choisir Relais fictif de test"
       assert_selector "#checkout-total", text: "63,89 €"
     end
@@ -134,7 +151,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
     CommercialCheckoutUi.render_with(@fixture) do
       visit commercial_checkout_url
       fill_guest
-      click_button "Vérifier les possibilités de livraison"
+      click_button "Choisir mon Point Relais ou Locker"
       click_button "Choisir Relais fictif de test"
       assert_selector "#checkout-total", text: "150,00 €"
       assert_selector "#checkout-summary", text: "Remise par lot"
@@ -155,12 +172,13 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
       # Disconnect only the enhancement: forms keep their normal HTTP behavior.
       page.execute_script("const el = document.querySelector('[data-controller=guest-checkout]'); el.removeAttribute('data-controller')")
       fill_guest
-      click_button "Vérifier les possibilités de livraison"
+      click_button "Choisir mon Point Relais ou Locker"
       click_button "Choisir Relais fictif de test"
       assert_selector "#checkout-total"
       page.execute_script("document.querySelector('[data-controller=guest-checkout]').removeAttribute('data-controller')")
       fill_in "Adresse de livraison ou de recherche des relais", with: "3 rue Fictive"
-      click_button "Confirmer ce devis"
+      check "terms_accepted"
+      click_button "checkout-pay"
       assert_selector ".alert-danger", text: "choix a expiré"
       assert_field "Adresse de livraison ou de recherche des relais", with: "3 rue Fictive"
       assert_no_selector "#checkout-total"
@@ -201,7 +219,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
           visit commercial_checkout_url
           assert_no_selector "[autofocus]"
           fill_guest
-          find("button", text: "Vérifier les possibilités de livraison").send_keys(:enter)
+          find("button", text: "Choisir mon Point Relais ou Locker").send_keys(:enter)
           assert_checkout_focus("checkout-results-heading")
           find("#checkout-results-heading").send_keys(:tab)
           assert_selector "button[name=selection_token]:focus"
@@ -215,27 +233,23 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
           assert_selector "#checkout-total", text: "63,89 €"
           assert_equal find("#guest_promotion_code").native.rect.height, find("button[value=apply]").native.rect.height
           assert_operator find("button[value=apply]").native.rect.height, :>=, 44
-          find("button", text: "Actualiser le devis").send_keys(:enter)
+          find("button", text: "Actualiser le récapitulatif").send_keys(:enter)
           assert_checkout_focus("checkout-summary-heading")
-          find("#checkout-summary-heading").send_keys(:tab)
-          assert_selector ".svl-checkout-confirm:focus"
-          page.driver.browser.switch_to.active_element.send_keys(:enter)
-          assert_checkout_focus("checkout-confirmation")
-          assert_button "Paiement Stripe bientôt disponible", disabled: true
+          assert_button "Commander et payer 63,89 €"
           fill_in "Adresse de livraison ou de recherche des relais", with: "3 rue Fictive"
           # A submission without Stimulus must still reject the old selection.
           if stimulus
-            assert_button "Actualiser le devis", disabled: true
-            find("button", text: "Vérifier les possibilités de livraison").send_keys(:enter)
+            assert_button "Actualiser le récapitulatif", disabled: true
+            find("button", text: "Choisir mon Point Relais ou Locker").send_keys(:enter)
             assert_checkout_focus("checkout-results-heading")
           else
-            find("button", text: "Actualiser le devis").send_keys(:enter)
+            find("button", text: "Actualiser le récapitulatif").send_keys(:enter)
             assert_checkout_focus("checkout-errors")
             assert_text "Vérifiez et confirmez à nouveau votre livraison"
             assert_no_selector "#checkout-total"
           end
           fill_in "Prénom", with: " "
-          find("button", text: "Vérifier les possibilités de livraison").send_keys(:enter)
+          find("button", text: "Choisir mon Point Relais ou Locker").send_keys(:enter)
           assert_checkout_focus("checkout-errors")
           find("#checkout-errors").send_keys(:tab)
           assert_selector "#checkout-errors a:focus"
@@ -251,15 +265,6 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
     assert_selector "[autofocus]", count: 1
     assert page.evaluate_script("(() => { const r = document.getElementById('#{id}').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight })()"), "Focus outside viewport: #{id}"
     assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "Horizontal overflow"
-  end
-
-  def capture_complete_checkout(filename)
-    directory = Rails.root.join("docs/screenshots/ticket-21ob3-bis")
-    FileUtils.mkdir_p(directory)
-    size = page.evaluate_script("({width: innerWidth, height: document.documentElement.scrollHeight})")
-    result = page.driver.browser.execute_cdp("Page.captureScreenshot", captureBeyondViewport: true, fromSurface: true,
-      clip: { x: 0, y: 0, width: size.fetch("width"), height: size.fetch("height"), scale: 1 })
-    File.binwrite(directory.join(filename), Base64.decode64(result.fetch("data")))
   end
 
   def add_cart

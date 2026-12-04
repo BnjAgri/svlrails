@@ -44,7 +44,7 @@ class CommercialCheckoutConnectionSystemTest < ApplicationSystemTestCase
       fill_in "Adresse de livraison ou de recherche des relais", with: "1 rue Fictive"
       fill_in "Code postal", with: "84000"
       fill_in "Commune", with: "Ville de test"
-      find("button", text: "Vérifier les possibilités de livraison").send_keys(:enter)
+      find("button", text: "Choisir mon Point Relais ou Locker").send_keys(:enter)
       assert_selector "#checkout-results-heading:focus"
       find("button", text: "Choisir Relais fictif de test").send_keys(:enter)
       assert_selector "#checkout-summary-heading:focus"
@@ -52,10 +52,8 @@ class CommercialCheckoutConnectionSystemTest < ApplicationSystemTestCase
       find("button", text: "Appliquer", exact_text: true).send_keys(:enter)
       assert_selector "#checkout-promotion-result:focus"
       assert_selector "#checkout-total", text: "63,89 €"
-      find("button", text: "Confirmer ce devis").send_keys(:enter)
-      assert_selector "#checkout-confirmation:focus"
       check "terms_accepted"
-      find("button", text: "Commander avec obligation de paiement").send_keys(:enter)
+      find("button", text: /Commander et payer/).send_keys(:enter)
       assert_selector "h1", text: "Suivi de votre commande"
       assert_selector "#commercial-order-status:focus", text: "Commande enregistrée"
       assert_selector "#checkout-total", text: "63,89 €"

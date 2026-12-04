@@ -164,11 +164,13 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "confirmation cannot be bypassed by posting an existing quote" do
+  test "a forged quote digest returns a fresh total without placing an order" do
     connected_checkout do
-      accept_quote(confirm: false)
+      accept_quote
+      @digest = "forged"
       assert_creation_refused
-      assert_select "#checkout-errors", text: /Actualisez-le et vérifiez les nouveaux montants/
+      assert_select "#checkout-total", "60,00 €"
+      assert_select "#terms_accepted:not([checked])"
     end
   end
 
@@ -177,20 +179,35 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
       accept_quote
       patch cart_item_path(@product), params: { quantity: 1 }
       assert_creation_refused
-      assert_nil session[:commercial_checkout_confirmation]
     end
   end
 
-  test "expired quote and changed price require a new acceptance" do
+  test "expired quote and changed price require a new acceptance on the same page" do
     connected_checkout do
       accept_quote
       current_attempt.update!(commercial_quoted_at: 11.minutes.ago)
       assert_creation_refused
-      assert_select "#checkout-errors", text: /devis a expiré ou a changé/
-      accept_quote
+      assert_select "#checkout-errors", text: /récapitulatif a changé ou a expiré/
       @product.update!(price_cents: 3100)
       assert_creation_refused
-      assert_select "#checkout-errors", text: /nouveaux montants/
+      assert_select "#checkout-total", "62,00 €"
+      assert_select "#checkout-pay", "Commander et payer 62,00 €"
+      assert_select "#terms_accepted:not([checked])"
+
+      @digest = css_select("input[name=quote_digest]").sole["value"]
+      submit_order
+      assert_response :see_other
+      assert_equal 6200, current_order.total_cents
+    end
+  end
+
+  test "changing the quoted email requires a new acceptance" do
+    connected_checkout do
+      accept_quote
+      @guest[:email] = "different@example.test"
+      assert_creation_refused
+      assert_select "#checkout-summary", text: /different@example.test/
+      assert_select "#terms_accepted:not([checked])"
     end
   end
 
@@ -444,7 +461,7 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
             get status_commercial_checkout_path, params: { attempt_token: "forged", enabled: true, sandbox: true }
             assert_response :not_found
             [ commercial_checkout_path, search_commercial_checkout_path, quote_commercial_checkout_path,
-              confirm_commercial_checkout_path, prepare_payment_commercial_checkout_path,
+              prepare_payment_commercial_checkout_path,
               payment_commercial_checkout_path, cancel_commercial_checkout_path ].each do |path|
               post path, params: { attempt_token: "forged", guest: @guest, enabled: true, sandbox: true }
               assert_response :forbidden
@@ -499,7 +516,7 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
 
   private
 
-  def accept_quote(promotion: false, confirm: true)
+  def accept_quote(promotion: false)
     @guest[:promotion_code] = promotion ? @promotion.code : ""
     post search_commercial_checkout_path, params: { guest: @guest }
     assert_response :success
@@ -508,10 +525,7 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
     assert_response :success
     @digest = css_select("input[name=quote_digest]").sole["value"]
     @attempt_token = css_select("input[name=attempt_token]").sole["value"]
-    return unless confirm
-    post confirm_commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_digest: @digest }
-    assert_response :success
-    assert_select "button", text: "Commander avec obligation de paiement"
+    assert_select "button", text: /Commander et payer/
   end
 
   def submit_order

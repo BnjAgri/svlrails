@@ -106,13 +106,15 @@ class CommercialCheckoutPaymentSystemTest < ApplicationSystemTestCase
       fill_in "guest_#{field}", with: value
     end
     choose "guest_mode_home" if home
-    click_button "Vérifier les possibilités de livraison"
-    click_button home ? "Choisir Domicile fictif de test" : "Choisir Relais fictif de test"
-    click_button "Confirmer ce devis"
+    unless home
+      click_button "Choisir mon Point Relais ou Locker"
+      click_button "Choisir Relais fictif de test"
+    end
+    assert_selector "#checkout-total"
     check "terms_accepted"
     return unless submit
 
-    click_button "Commander avec obligation de paiement"
+    click_button "checkout-pay"
     assert_selector "h1", text: "Suivi de votre commande"
   end
 
@@ -122,7 +124,7 @@ class CommercialCheckoutPaymentSystemTest < ApplicationSystemTestCase
     connected_checkout do
       create_browser_order(home: home, submit: false)
       command = page.evaluate_script("Array.from(new FormData(document.querySelector('[data-controller=guest-checkout] form')).entries())")
-      stripe_request = follow_stripe_redirect { click_button "Commander avec obligation de paiement" }
+      stripe_request = follow_stripe_redirect { click_button "checkout-pay" }
       assert_no_stripe_referrer stripe_request
       assert_equal commercial_checkout_path, URI(stripe_request.fetch("redirectResponse").fetch("url")).path
       order = browser_order

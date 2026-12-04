@@ -1,6 +1,7 @@
 # One orchestrator for the public checkout and explicitly isolated rehearsals.
 class CommercialCheckout
   class Invalid < StandardError; end
+  class QuoteChanged < Invalid; end
   QUOTE_LIFETIME = 10.minutes
   EVIDENCE_LIFETIME = 1.minute
 
@@ -72,14 +73,14 @@ class CommercialCheckout
       return owned_result(attempt) if attempt.order_id
       unless attempt.commercial_quoted_at && attempt.commercial_quoted_at.between?(QUOTE_LIFETIME.ago, Time.current) &&
           attempt.commercial_quote_snapshot.is_a?(Hash)
-        raise Invalid, "Le devis a expiré. Confirmez un nouveau devis."
+        raise QuoteChanged, "Le devis a expiré. Confirmez un nouveau devis."
       end
       accepted = CommercialQuote.new(attempt.commercial_quote_snapshot)
-      raise Invalid, "Le devis accepté ne correspond pas à cette tentative." unless quote_digest == accepted.quote_digest
+      raise QuoteChanged, "Le devis accepté ne correspond pas à cette tentative." unless quote_digest == accepted.quote_digest
       promotion = find_promotion(promotion_code, lock: true)
       lines = locked_lines
       quote = calculate(lines, promotion, evidence)
-      raise Invalid, "Le devis a changé. Confirmez un nouveau devis." unless quote.quote_digest == accepted.quote_digest
+      raise QuoteChanged, "Le devis a changé. Confirmez un nouveau devis." unless quote.quote_digest == accepted.quote_digest
 
       selection = evidence.fetch(:selection)
       address = selection.fetch("search_address")

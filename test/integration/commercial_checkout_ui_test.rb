@@ -27,7 +27,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
       assert_no_difference [ "Order.count", "CheckoutAttempt.count", "PromotionReservation.count", "StripeCheckoutAttempt.count" ] do
         get commercial_checkout_path, params: { preview: true, enabled: true }
         assert_closed
-        [ search_commercial_checkout_path, quote_commercial_checkout_path, confirm_commercial_checkout_path ].each do |path|
+        [ search_commercial_checkout_path, quote_commercial_checkout_path, commercial_checkout_path ].each do |path|
           post path, params: { guest: @guest, test: true, sandbox: true, commercial_checkout_enabled: true }
           assert_closed
         end
@@ -45,7 +45,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     assert_select "button[type=submit]", text: "Modifier"
   end
 
-  test "guest searches verified relay gets exact quote applies promotion and confirms without order or reservation" do
+  test "guest searches verified relay gets an exact quote with promotion and terms before creating any order" do
     promotion = PromotionCode.create!(code: "SEUILUI", fixed_amount_cents: 1, active: true)
     CommercialCheckoutUi.render_with(@fixture) do
       assert_no_difference [ "Order.count", "PromotionReservation.count", "PromotionCodeRedemption.count", "StripeCheckoutAttempt.count", "SolidQueue::Job.count" ] do
@@ -64,36 +64,40 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
         assert_select "#checkout-summary", text: /2 × Pot fictif 250 g/
         assert_select "#checkout-summary", text: /2 place Fictive/
         digest = css_select("input[name=quote_digest]").sole["value"]
-        post confirm_commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_digest: digest, total_cents: 1 }
-        assert_response :success
-        assert_select "[role=status]", text: /Devis confirmé/
         attempt = CheckoutAttempt.find_by!(token: session[:checkout_cart_token])
         assert_equal digest, CommercialQuote.new(attempt.commercial_quote_snapshot).quote_digest
-        assert_equal({ "attempt_token" => attempt.token, "quote_digest" => digest }, session[:commercial_checkout_confirmation])
-        assert_select "button[disabled]", "Paiement Stripe bientôt disponible"
+        assert_select "#terms_accepted:not([checked])"
+        assert_select "button", "Commander et payer 63,89 €"
       end
     end
   end
 
-  test "server rejects stale changed expired and forged quotes and invalidates previous acceptance" do
+  test "home distinguishes a delivery refusal from a retryable verification failure" do
     CommercialCheckoutUi.render_with(@fixture) do
-      search_relay
-      digest = css_select("input[name=quote_digest]").sole["value"]
-      @product.update!(price_cents: 3100)
-      post confirm_commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_digest: digest }
+      home = @guest.merge(mode: "home")
+      get commercial_checkout_path
+      assert_select "label[for=guest_mode_relay]", text: /En Point Relais ou Locker.*3,90 € · Offert dès 60 € après remise/m
+      assert_select "label[for=guest_mode_home]", text: /À domicile.*8,90 €/m
+      assert_not_includes response.body, "Sous réserve de disponibilité pour votre adresse"
+
+      @fixture.home.overrides["available"] = false
+      post search_commercial_checkout_path, params: { guest: home }
       assert_response :unprocessable_content
-      assert_select ".alert-danger", text: /conditions ont changé/
-      assert_select "#checkout-total", "62,00 €"
-      assert_nil session[:commercial_checkout_confirmation]
-      digest = css_select("input[name=quote_digest]").sole["value"]
-      post confirm_commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_digest: digest }
+      assert_select "#checkout-errors", text: /La livraison à domicile n’est pas disponible à cette adresse. Choisissez un Point Relais ou un Locker./
+      assert_select "#checkout-total", count: 0
+
+      @fixture.home.overrides.delete("available")
+      @fixture.home.failure = Timeout::Error.new
+      post search_commercial_checkout_path, params: { guest: home }
+      assert_response :unprocessable_content
+      assert_select "#checkout-errors", text: /La vérification de la livraison à domicile a échoué. Réessayez./
+      assert_select "button[data-retry-home=true]", "Réessayer la vérification"
+      assert_select "input#guest_street[value=?]", home.fetch(:street)
+      @fixture.home.failure = nil
+      post search_commercial_checkout_path, params: { guest: home }
       assert_response :success
-      assert session[:commercial_checkout_confirmation]
-      patch cart_item_path(@product), params: { quantity: 1 }
-      assert_nil session[:commercial_checkout_confirmation]
-      post confirm_commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_digest: digest }
-      assert_response :unprocessable_content
-      assert_nil session[:commercial_checkout_confirmation]
+      assert_select "#checkout-total", "68,90 €"
+      assert_select "button[name=selection_token]", count: 0
     end
   end
 
@@ -172,28 +176,6 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "expired displayed quote forged digest and changed email need a fresh quote" do
-    CommercialCheckoutUi.render_with(@fixture) do
-      search_relay
-      digest = css_select("input[name=quote_digest]").sole["value"]
-      attempt = CheckoutAttempt.find_by!(token: session[:checkout_cart_token])
-      attempt.update!(commercial_quoted_at: 11.minutes.ago)
-      post confirm_commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_digest: digest }
-      assert_response :unprocessable_content
-      assert_select ".alert-danger", text: /expiré ou a changé/
-      search_relay
-      post confirm_commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_digest: "forged" }
-      assert_response :unprocessable_content
-      search_relay
-      digest = css_select("input[name=quote_digest]").sole["value"]
-      @guest[:email] = "different@example.test"
-      post confirm_commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_digest: digest }
-      assert_response :unprocessable_content
-      assert_select ".alert-danger", text: /conditions ont changé/
-      assert_nil session[:commercial_checkout_confirmation]
-    end
-  end
-
   test "CSRF rejects interface posts before delivery or quote writes" do
     CommercialCheckoutUi.render_with(@fixture) do
       original = ActionController::Base.allow_forgery_protection
@@ -233,10 +215,6 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
       assert_select "#checkout-summary-heading[autofocus]"
       post quote_commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_action: "apply" }
       assert_select "#checkout-promotion-result[autofocus]", text: /Aucun code appliqué/
-      assert_select "[autofocus]", count: 1
-      digest = css_select("input[name=quote_digest]").sole["value"]
-      post confirm_commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_digest: digest }
-      assert_select "#checkout-confirmation[autofocus]", text: /votre commande/
       assert_select "[autofocus]", count: 1
       post search_commercial_checkout_path, params: { guest: @guest.merge(email: "invalid") }
       assert_select "#checkout-errors[autofocus] a[href='#guest_email']"

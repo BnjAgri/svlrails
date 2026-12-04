@@ -36,3 +36,30 @@ Dans « Votre commande », saisir les coordonnées, puis cliquer sur « Choisir 
 3. **Rapprocher le total et l’action suivante.** Regrouper total TTC, CGV et bouton final sur mobile, avec le code promo facultatif près du récapitulatif. Donner une action principale par état de retour. Après un abandon, indiquer que le paiement reste à effectuer et proposer « Reprendre le paiement » si la session est réutilisable. Pour une annulation vérifiée, proposer un retour au panier ou à la boutique. Conserver l’actualisation du suivi pendant la vérification et le message de confirmation après paiement vérifié.
 
 Valider ce trajet avant toute modification du code. Lors de la réalisation, rejouer les trois livraisons, les corrections de coordonnées, les remises qui changent le port, l’expiration du devis, la prévention des commandes en double et les retours du paiement. Garder pour la recette commerciale le contrôle de l’écran Stripe, des services disponibles, de la transmission du lieu choisi et des emails. [Feuille de route](ROADMAP.md#3-recetter-la-commande-de-bout-en-bout)
+
+## Parcours réalisé et recette locale
+
+Avec JavaScript actif, le trajet nominal charge trois pages avant le retour, le panier, `/commande` et le paiement. En reprenant la convention de décompte de la revue `20ff23e`, les résultats et le récapitulatif comptent comme des états même lorsqu’ils s’affichent sur place. L’arrivée au paiement hébergé est représentée localement par le simulateur.
+
+| Livraison | Revue `20ff23e` | Parcours réalisé |
+| --- | --- | --- |
+| Point Relais ou Locker | 6 écrans · 6 actions | 5 états · 5 actions |
+| Domicile | 6 écrans · 7 actions | 4 états · 4 actions |
+
+En Point Relais ou Locker, cliquer sur « Choisir mon Point Relais ou Locker » puis sur le lieu. Au domicile, cocher « À domicile ». Dès que les champs nécessaires sont valides, le récapitulatif affiche l’adresse vérifiée et le total sur place. Un refus de livraison invite à choisir l’autre mode. Un échec technique permet de réessayer. Sans JavaScript, le bouton de vérification à domicile reste disponible.
+
+Le clic sur « Commander et payer » enregistre une commande invitée avant la redirection. Le bouton affiche le montant TTC du récapitulatif. En cas de changement, le serveur réaffiche le total à valider et remet la case CGV à zéro. Un retour Stripe interrompu permet de reprendre le paiement depuis la même commande si sa session est encore ouverte. La reprise vérifie la session côté serveur. Le retour de succès affiche l’attente tant que le serveur n’a pas confirmé le paiement. [Contrôleur](../app/controllers/commercial_checkouts_controller.rb) · [Vérification et reprise Stripe](../app/services/prepare_stripe_checkout_session.rb)
+
+### Ouvrir la recette dans un navigateur
+
+Depuis le dépôt, avec PostgreSQL local démarré, les gems installées et un rôle autorisé à créer une base locale, lancer la commande suivante. Le dossier du socket PostgreSQL est `/var/run/postgresql` par défaut. Pour une instance dédiée, fournir `PGHOST` avec le dossier du socket et `PGPORT` avec son port.
+
+```sh
+bundle exec ruby script/checkout_preview.rb
+```
+
+1. Ouvrir [la recette locale](http://127.0.0.1:3100/recette-checkout), cliquer sur « Préparer le panier de recette », puis « Commander ». Le panier contient deux pots fictifs à 60,00 €.
+2. Saisir `invite@example.test`, Alice, Exemple, `1 rue Fictive`, `84000`, `Ville de test`. La France est préremplie. À domicile, le total attendu est **68,90 €**. Au Point Relais ou Locker, il est de **60,00 €**. Pour vérifier le seuil de port, appliquer le code `RECETTE` au retrait. La remise de 0,01 € donne un port de 3,90 € et un total de **63,89 €**.
+3. Accepter les CGV et cliquer sur « Commander et payer ». Dans « Paiement simulé », choisir le retour confirmé, en attente ou interrompu. Pour essayer l’annulation définitive, interrompre le paiement puis cliquer sur « Vérifier et annuler la commande ». Repartir du lien de recette pour lancer un nouveau parcours.
+
+Le serveur écoute sur `127.0.0.1` et crée ou met à jour la base dédiée `svlrails_checkout_preview`. Il utilise les doubles de recette de Rails et les données de livraison fictives. Les jobs restent en mémoire, sans envoi d’e-mail. Arrêter le serveur avec Ctrl+C. [Lanceur](../script/checkout_preview.rb)

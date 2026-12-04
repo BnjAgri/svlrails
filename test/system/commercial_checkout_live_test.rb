@@ -45,14 +45,6 @@ class CommercialCheckoutLiveSystemTest < ApplicationSystemTestCase
       fill_in "Adresse de livraison ou de recherche des relais", with: @guest[:street]
       fill_in "Code postal", with: @guest[:postcode]
       fill_in "Commune", with: @guest[:city]
-      checkout_window = current_window
-      terms_window = window_opened_by { find("#checkout-terms-link").click }
-      within_window terms_window do
-        assert_selector "h1", text: "Conditions générales de vente"
-        assert_text "1784 chemin des Brunettes"
-      end
-      terms_window.close
-      assert_equal checkout_window, current_window
       assert_current_path commercial_checkout_path
       assert_field "guest_email", with: @guest[:email]
       assert_field "guest_first_name", with: @guest[:first_name]
@@ -60,16 +52,15 @@ class CommercialCheckoutLiveSystemTest < ApplicationSystemTestCase
       assert_field "guest_street", with: @guest[:street]
       assert_field "guest_postcode", with: @guest[:postcode]
       assert_field "guest_city", with: @guest[:city]
-      assert_selector "#checkout-cart", text: "2"
-      assert_selector "#checkout-cart", text: "79,00 €"
       choose "guest_mode_home" if home
-      click_button "Vérifier les possibilités de livraison"
+      click_button "Choisir mon Point Relais ou Locker" unless home
       fill_in "guest_phone", with: @guest[:phone]
-      click_button "Vérifier les possibilités de livraison"
-      click_button home ? "Choisir Mondial Relay à domicile" : "Choisir Relais fictif HTTP"
+      unless home
+        click_button "Choisir mon Point Relais ou Locker"
+        click_button "Choisir Relais fictif HTTP"
+      end
       assert_selector "#checkout-total", text: home ? "87,90 €" : "79,00 €"
-      click_button "Confirmer ce devis"
-      assert_selector "#checkout-confirmation"
+      assert_selector "#checkout-summary", text: /2 × .*79,00 €/
       confirmed_path = page.current_path
       terms_window = window_opened_by { find("#checkout-accepted-terms-link").click }
       within_window terms_window do
@@ -81,8 +72,7 @@ class CommercialCheckoutLiveSystemTest < ApplicationSystemTestCase
       assert_selector "#checkout-total", text: home ? "87,90 €" : "79,00 €"
       check "terms_accepted"
       assert_current_path confirmed_path
-      assert_selector "#checkout-confirmation"
-      assert_button "Commander avec obligation de paiement", disabled: false
+      assert_button "checkout-pay", disabled: false
       assert_selector "#checkout-delivery-commitment", text: SalesTerms::DELIVERY_COMMITMENT
       assert_no_text "À confirmer avant publication"
       if home
@@ -95,7 +85,7 @@ class CommercialCheckoutLiveSystemTest < ApplicationSystemTestCase
       # browser redirects are observed separately with Stripe navigation blocked.
       create = @sessions.on_create
       @sessions.on_create = ->(*) { raise Timeout::Error, "Synthetic Stripe timeout" }
-      click_button "Commander avec obligation de paiement"
+      click_button "checkout-pay"
       assert_selector "h1", text: "Suivi de votre commande"
       assert_button "Continuer vers le paiement"
       assert_text "reprenez son suivi sans créer une autre commande"

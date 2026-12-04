@@ -59,7 +59,6 @@ Rails.application.routes.draw do
   resource :commercial_checkout, path: "commande", only: [ :show, :create ], controller: "commercial_checkouts" do
     post :search
     post :quote
-    post :confirm
     get :status
     post :prepare_payment
     post :payment
