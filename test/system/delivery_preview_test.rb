@@ -17,10 +17,10 @@ class DeliveryPreviewSystemTest < ApplicationSystemTestCase
     click_link "Aperçu livraison"
     assert_text "Votre livraison"
     assert_text "Cet aperçu ne crée ni commande ni paiement"
-    assert_text "3,90 €"
-    assert_text "8,90 €"
+    assert_selector "label[for='delivery_mode_relay']", text: "3,90 € sous 60,00 € de produits après remise ; gratuit dès ce montant."
+    assert_selector "label[for='delivery_mode_home']", text: "8,90 €, sans seuil de gratuité."
     fill_recipient
-    click_button "Vérifier les possibilités de livraison"
+    submit_preview "Vérifier les possibilités de livraison"
     assert_text "n’est pas encore configurée"
     assert_no_button "Choisir Relais fictif de test"
     assert_equal 0, Order.where.not(commercial_version: nil).count
@@ -32,7 +32,7 @@ class DeliveryPreviewSystemTest < ApplicationSystemTestCase
       page.current_window.resize_to(390, 844)
       visit admin_delivery_preview_url
       fill_recipient
-      click_button "Vérifier les possibilités de livraison"
+      submit_preview "Vérifier les possibilités de livraison"
       assert_text "points proposés sont fictifs"
       assert_button "Choisir Relais fictif de test"
       assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Mobile overflow"
@@ -40,17 +40,24 @@ class DeliveryPreviewSystemTest < ApplicationSystemTestCase
       fill_in "Adresse", with: "3 rue Fictive"
       assert_text "Relancez la vérification"
       assert_no_button "Choisir Relais fictif de test"
-      click_button "Vérifier les possibilités de livraison"
-      click_button "Choisir Relais fictif de test"
+      submit_preview "Vérifier les possibilités de livraison"
+      submit_preview "Choisir Relais fictif de test"
       assert_text "Choix revérifié pour cet aperçu"
+      assert_text "Relais fictif de test — 2 place Fictive"
       find("#delivery_mode_home").send_keys(:space)
       assert_checked_field "delivery_mode_home"
       assert_text "Relancez la vérification"
-      click_button "Vérifier les possibilités de livraison"
+      submit_preview "Vérifier les possibilités de livraison"
       assert_button "Choisir Domicile fictif de test"
-      click_button "Choisir Domicile fictif de test"
+      submit_preview "Choisir Domicile fictif de test"
       assert_text "Choix revérifié pour cet aperçu"
-      assert_text "3 rue Fictive"
+      assert_text "Domicile fictif de test — 3 rue Fictive"
+      fill_in "Adresse", with: "4 rue Fictive"
+      assert_text "Relancez la vérification"
+      assert_no_text "Choix revérifié pour cet aperçu"
+      submit_preview "Vérifier les possibilités de livraison"
+      submit_preview "Choisir Domicile fictif de test"
+      assert_text "Domicile fictif de test — 4 rue Fictive"
       assert_equal 0, Order.where.not(commercial_version: nil).count
     end
   ensure
@@ -64,16 +71,56 @@ class DeliveryPreviewSystemTest < ApplicationSystemTestCase
     Delivery::Preparation.stub(:build, DeliveryFakes.preparation(relay: relay)) do
       visit admin_delivery_preview_url
       fill_recipient
-      click_button "Vérifier les possibilités de livraison"
+      submit_preview "Vérifier les possibilités de livraison"
       assert_text "Aucun point relais disponible dans cette recherche"
       assert_no_button "Choisir Relais fictif de test"
       relay.empty = false
-      click_button "Vérifier les possibilités de livraison"
+      submit_preview "Vérifier les possibilités de livraison"
       assert_button "Choisir Relais fictif de test"
     end
   end
 
+  test "a Locker is identified and an address change requires a new choice" do
+    sign_in users(:admin)
+    locker = DeliveryFakes::Provider.new(kind: "locker")
+    locker.overrides = { "name" => "Locker fictif de test", "reference" => "000043" }
+
+    Delivery::Preparation.stub(:build, DeliveryFakes.preparation(relay: locker)) do
+      visit admin_delivery_preview_url
+      fill_recipient
+      submit_preview "Vérifier les possibilités de livraison"
+      within("article", text: "Locker fictif de test") do
+        assert_selector "p", exact_text: "Locker"
+      end
+      submit_preview "Choisir Locker fictif de test"
+      assert_text "Choix revérifié pour cet aperçu"
+      assert_text "Locker fictif de test — 2 place Fictive"
+
+      locker.overrides = { "name" => "Autre casier de test", "reference" => "000044" }
+      fill_in "Adresse", with: "3 rue Fictive"
+      assert_text "Relancez la vérification"
+      assert_no_text "Choix revérifié pour cet aperçu"
+      submit_preview "Vérifier les possibilités de livraison"
+      assert_no_button "Choisir Locker fictif de test"
+      submit_preview "Choisir Autre casier de test"
+      assert_text "Choix revérifié pour cet aperçu"
+      assert_text "Autre casier de test — 2 place Fictive"
+      assert_equal 0, Order.where.not(commercial_version: nil).count
+    end
+  end
+
   private
+
+  def submit_preview(button)
+    # Native form submissions replace the document, even when the path stays the same.
+    previous_document = page.evaluate_script("performance.timeOrigin")
+    click_button button
+    page.document.synchronize(errors: [ Capybara::ExpectationNotMet ]) do
+      unless page.evaluate_script("performance.timeOrigin !== arguments[0] && document.readyState === 'complete'", previous_document)
+        raise Capybara::ExpectationNotMet, "Le nouveau document de l’aperçu n’est pas chargé"
+      end
+    end
+  end
 
   def fill_recipient
     fill_in "Prénom", with: "Alice"

@@ -4,7 +4,14 @@ Pour reprendre le projet, lire les [consignes](../AGENTS.md), puis l’action ci
 
 ## Prochaine action
 
-Recetter **l’aperçu livraison avant tout paiement réel**. Garder le checkout fermé pendant ce contrôle. Vérifier en navigateur le domicile, la recherche de Point Relais ou Locker et la reprise de la recherche après modification d’adresse. Consigner le résultat avant de préparer une recette commerciale de bout en bout.
+Reprendre la **refonte du panier**, puis la revue visuelle du checkout, avec le checkout commercial fermé. Avant le premier paiement réel, confirmer la disponibilité des options Mondial Relay auprès de Sendcloud. Vérifier la reprise du point choisi lors de la recette de transmission d’une commande payée. [Feuille de route](ROADMAP.md#2-régler-les-points-douverture-confirmés)
+
+## Aperçu livraison local
+
+- La recette Selenium avait échoué au contrôle de visibilité pendant le remplacement du document après un POST de l’aperçu. Le rejeu a reproduit cette erreur sur le scénario mobile. Rails renvoyait la page attendue. Le test attend désormais le nouveau document avant d’inspecter les résultats. Les règles de livraison et de tarification restent celles de l’application.
+- En simulation navigateur, le Point Relais apparaît et sa sélection peut être confirmée puis invalidée après un changement d’adresse ou de mode. Une recherche vide peut être relancée. Le domicile peut être choisi au clavier, confirmé puis repris pour une nouvelle adresse. Le Locker est distingué dans les résultats, sa sélection apparaît dans le récapitulatif et un nouveau casier peut être choisi après modification de l’adresse.
+- L’aperçu affiche le barème TTC de 3,90 € pour Point Relais ou Locker sous 60 € après remise, offert dès ce seuil, et de 8,90 € à domicile. Le calcul du montant se fait au checkout. La recette commerciale devra confirmer la disponibilité effective des trois services, l’identité et les coordonnées des points, la reprise du point choisi dans Sendcloud et les montants du panier réel, y compris les offres validées.
+- Les quatre scénarios Selenium ont réussi deux fois sous Chrome 143, avec 35 assertions à chaque exécution. Les tests d’intégration de l’aperçu et les tests de livraison et d’offres du checkout ont réussi sur PostgreSQL local isolé, avec 24 tests et 228 assertions.
 
 ## Déploiement Heroku et recette de la vitrine du 4 décembre
 
@@ -103,6 +110,6 @@ Le 4 décembre, `bundle check`, `bin/rails zeitwerk:check` et la précompilation
 
 La suite navigateur complète a donné 42 tests, 1 008 assertions, 4 échecs et 4 erreurs. Trois écarts sur Consommation et la FAQ se reproduisent sur la référence locale `9785a0a`. Le test système CGV attend une ancienne formulation du délai, alors que le texte v5 a été conservé. Le rejeu navigateur ciblé a donné 28 tests et 814 assertions, avec deux écarts d’attentes liés à la refonte du pied de page, sur le libellé de connexion et la présence d’une image. Les cinq tests de contrôle d’accès administrateur ont réussi. La page Ferme a passé son rejeu isolé.
 
-L’aperçu livraison a passé ses 7 tests d’intégration (59 assertions). Sous Chrome 143, deux scénarios de l’aperçu ont encore rencontré une erreur Selenium sur le candidat, tandis que les trois tests ont réussi sur `9785a0a` lors du rejeu de comparaison. L’origine de cet écart navigateur reste à établir. Recetter l’aperçu admin en navigateur avant de qualifier la livraison pour l’ouverture commerciale.
+Lors de la préparation du déploiement, deux scénarios de l’aperçu avaient rencontré une erreur Selenium sous Chrome 143. Le [rejeu local ciblé](#aperçu-livraison-local) a permis de corriger la synchronisation du test et de vérifier les trois modes simulés.
 
 Le [brouillon de consignes](passation/AGENTS.md), la [note d’origine](passation/SVL-rails_PASSATION.md) et les tickets historiques restent consultables. L’export de l’ancienne conversation est attendu comme source complémentaire pour retrouver les décisions dont l’origine ou la justification manque, ainsi que les preuves de recette disponibles. La reprise ci-dessus s’appuie sur le dépôt et les éléments déjà transmis.
