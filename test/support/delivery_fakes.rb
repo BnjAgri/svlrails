@@ -54,6 +54,35 @@ module DeliveryFakes
     end
   end
 
+  # Fictional addresses and positions for the pickup selector.
+  class NearbyPoints < Provider
+    def search(address:)
+      return [] if address["street"] == "90 rue Fictive"
+      raise Timeout::Error if address["street"] == "99 rue Fictive"
+
+      [ choice(address), locker(address) ]
+    end
+
+    def verify(address:, reference:, **)
+      reference == "000043" ? locker(address) : choice(address)
+    end
+
+    def choice(address)
+      super.merge("position" => { "latitude" => 43.951, "longitude" => 4.798 })
+    end
+
+    private
+
+    def locker(address)
+      choice(address).merge("kind" => "locker", "name" => "Locker fictif de test", "reference" => "000043",
+        "street" => "20 avenue Fictive", "position" => { "latitude" => 43.943, "longitude" => 4.816 })
+    end
+  end
+
+  def self.map_resolver
+    Resolver.new.tap { |resolver| resolver.overrides["position"] = { "latitude" => 43.947, "longitude" => 4.805 } }
+  end
+
   def self.preparation(resolver: Resolver.new, relay: Provider.new, home: Provider.new(kind: "home"), **options)
     Delivery::Preparation.new(address_resolver: resolver, relay_provider: relay, home_provider: home,
       simulation: true, **options)

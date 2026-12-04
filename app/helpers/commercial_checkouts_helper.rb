@@ -1,4 +1,35 @@
 module CommercialCheckoutsHelper
+  def checkout_pickup_map(listing)
+    origin = listing["map_origin"]
+    return {} unless origin
+
+    longitude_scale = Math.cos(origin.fetch("latitude") * Math::PI / 180)
+    locations = listing.fetch("choices").each_with_index.filter_map do |choice, index|
+      position = choice["position"]
+      next unless position
+
+      east = (position.fetch("longitude") - origin.fetch("longitude")) * longitude_scale
+      north = position.fetch("latitude") - origin.fetch("latitude")
+      [ index, east, north ]
+    end
+    extent = locations.flat_map { |_index, east, north| [ east.abs, north.abs ] }.max || 0
+    extent = [ extent, 0.001 ].max
+
+    locations.to_h do |index, east, north|
+      distance = Math.hypot(east, north) * 111_195
+      [ index, { x: 50 + 17 * (2 * east / extent).round, y: 50 - 17 * (2 * north / extent).round,
+        distance: distance } ]
+    end
+  end
+
+  def checkout_pickup_distance(meters)
+    if meters < 1_000
+      "#{meters.round} m"
+    else
+      "#{number_with_precision(meters / 1_000, precision: 1, strip_insignificant_zeros: true, separator: ",")} km"
+    end
+  end
+
   def checkout_payment_label
     # Card is the qualified B9 launch method; read overrides without changing Stripe.
     methods = ENV.fetch("STRIPE_PAYMENT_METHOD_TYPES", "card").split(",")

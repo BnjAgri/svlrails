@@ -43,6 +43,29 @@ class SendcloudDeliveryTest < ActiveSupport::TestCase
     assert_equal "000042", snapshot.dig("service", "reference")
   end
 
+  test "map uses verified IGN geometry and Sendcloud position without changing the signed selection" do
+    @handlers[[ "GET", "data.geopf.fr", "/geocodage/search" ]] = lambda do |request|
+      query = URI.decode_www_form(request.uri.query).to_h.fetch("q")
+      data = geocoded(query.start_with?("2 ") ? "2 rue Fictive" : "1 rue Fictive")
+      data.fetch("features").sole["geometry"] = { "type" => "Point", "coordinates" => [ 4.805, 43.947 ] }
+      Response.new(data)
+    end
+    @point["position"] = { "latitude" => 43.951, "longitude" => 4.798 }
+    results = @preparation.search(@request, owner: @owner)
+    assert_equal({ "latitude" => 43.947, "longitude" => 4.805 }, results.fetch("map_origin"))
+    choice = results.fetch("choices").sole
+    assert_equal @point["position"], choice.fetch("position")
+
+    @point["position"]["longitude"] = 220
+    snapshot = @preparation.select(@request, token: choice.fetch("selection_token"), owner: @owner)
+    assert_equal "000042", snapshot.dig("service", "reference")
+    assert_nil snapshot.dig("service", "position")
+    assert_nil snapshot.dig("search_address", "position")
+
+    results = @preparation.search(@request, owner: @owner)
+    assert_nil results.fetch("choices").sole["position"]
+  end
+
   test "search returns an empty list when every point is IGN unrecognized" do
     @point["address"]["house_number"] = "99"
     second_point = @point.merge("id" => "000043")

@@ -46,7 +46,9 @@ Avec JavaScript actif, le trajet nominal charge trois pages avant le retour, le 
 | Point Relais ou Locker | 6 écrans · 6 actions | 5 états · 5 actions |
 | Domicile | 6 écrans · 7 actions | 4 états · 4 actions |
 
-En Point Relais ou Locker, cliquer sur « Choisir mon Point Relais ou Locker » puis sur le lieu. Au domicile, cocher « À domicile ». Dès que les champs nécessaires sont valides, le récapitulatif affiche l’adresse vérifiée et le total sur place. Un refus de livraison invite à choisir l’autre mode. Un échec technique permet de réessayer. Sans JavaScript, le bouton de vérification à domicile reste disponible.
+En Point Relais ou Locker, cliquer sur « Choisir mon Point Relais ou Locker » puis sur le lieu, sur la carte ou dans la liste. La carte de proximité sans fond de rues situe les lieux autour de l’adresse et donne des distances à vol d’oiseau. La liste reste disponible si des positions manquent. Un clic affiche le récapitulatif, avec une action pour changer le point. En cas de recherche vide, le client peut changer d’adresse ou de mode. Un échec technique invite à réessayer.
+
+Au domicile, cocher « À domicile ». Dès que les champs nécessaires sont valides, le récapitulatif affiche l’adresse vérifiée et le total sur place. Un refus de livraison invite à choisir l’autre mode. Un échec technique permet de réessayer. Sans JavaScript, le bouton de vérification à domicile reste disponible.
 
 Le clic sur « Commander et payer » enregistre une commande invitée avant la redirection. Le bouton affiche le montant TTC du récapitulatif. En cas de changement, le serveur réaffiche le total à valider et remet la case CGV à zéro. Un retour Stripe interrompu permet de reprendre le paiement depuis la même commande si sa session est encore ouverte. La reprise vérifie la session côté serveur. Le retour de succès affiche l’attente tant que le serveur n’a pas confirmé le paiement. [Contrôleur](../app/controllers/commercial_checkouts_controller.rb) · [Vérification et reprise Stripe](../app/services/prepare_stripe_checkout_session.rb)
 
@@ -63,3 +65,5 @@ bundle exec ruby script/checkout_preview.rb
 3. Accepter les CGV et cliquer sur « Commander et payer ». Dans « Paiement simulé », choisir le retour confirmé, en attente ou interrompu. Pour essayer l’annulation définitive, interrompre le paiement puis cliquer sur « Vérifier et annuler la commande ». Repartir du lien de recette pour lancer un nouveau parcours.
 
 Le serveur écoute sur `127.0.0.1` et crée ou met à jour la base dédiée `svlrails_checkout_preview`. Il utilise les doubles de recette de Rails et les données de livraison fictives. Les jobs restent en mémoire, sans envoi d’e-mail. Arrêter le serveur avec Ctrl+C. [Lanceur](../script/checkout_preview.rb)
+
+Pour vérifier les variantes du sélecteur, choisir le repère du Locker, rouvrir les résultats avec « Changer le point de retrait » et sélectionner le Point Relais dans la liste. Avec `90 rue Fictive`, la recherche ne retourne aucun point. Avec `99 rue Fictive`, elle simule un échec technique. Revenir à `1 rue Fictive` pour retrouver les deux lieux.

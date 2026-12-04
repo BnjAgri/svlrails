@@ -18,20 +18,22 @@ La référence distante a ensuite été récupérée depuis Heroku Git et ses ci
 
 1. **Terminé en local —** Aperçu livraison vérifié pour le domicile, le Point Relais et le Locker avec intégrations simulées. Les contrôles Sendcloud en conditions réelles restent dans la recette commerciale. [Recette locale](HANDOVER.md#aperçu-livraison-local)
 2. **Terminé en local —** Panier refait pour mobile et ordinateur. La redirection après ajout est conservée, « Ajouter d’autres produits » rejoint le bloc « Commander » et le badge Panier affiche le total des unités, visible sur mobile et masqué à zéro. [Recette du panier](HANDOVER.md#panier)
-3. **Terminé en local —** Les coordonnées, la livraison, le total et les CGV tiennent sur une seule page avant Stripe. Les trois livraisons et les retours sont accessibles dans la [recette locale](REVIEW_CHECKOUT.md#ouvrir-la-recette-dans-un-navigateur). Vérifier l’écran hébergé par Stripe en mode test avant la recette commerciale.
-4. **Finaliser les CGV et vérifier la rétractation.** Préparer des CGV courtes en français courant, le formulaire type en annexe et l’encadré officiel des garanties. Vérifier la version acceptée et jointe au mail de confirmation, le lien et le parcours de rétractation en ligne ainsi que son accusé de réception. Arrêter avec le propriétaire une règle pour les colis non retirés en Point Relais ou Locker. Valider aussi les coordonnées du vendeur, la médiation, le traitement fiscal et la cohérence du texte avec le port compris du lot fidélité.
+3. **Terminé en local —** Les coordonnées, la livraison, le total et les CGV tiennent sur une seule page avant Stripe. Le Point Relais ou Locker se choisit sur la carte de proximité ou dans la liste. Relire le sélecteur dans la [recette locale](REVIEW_CHECKOUT.md#ouvrir-la-recette-dans-un-navigateur).
+4. **Finaliser les CGV et vérifier la rétractation.** Préparer des CGV courtes en français courant, le formulaire type en annexe et l’encadré officiel des garanties. Vérifier la version acceptée et jointe au mail de confirmation, le lien et le parcours de rétractation en ligne ainsi que son accusé de réception. Reprendre la clause de non-retrait déjà validée. La réexpédition se fait à la demande du client et au coût réel du nouvel envoi, sans supplément si l’erreur vient de SVL ou du transporteur. Valider aussi les coordonnées du vendeur, la médiation, le traitement fiscal et la cohérence du texte avec le port compris du lot fidélité. [CGV v5, article 4](../config/sales_terms/b10-e2-2026-11-18-v5.txt)
 5. Vérifier avec le propriétaire les références et textes à publier. Reprendre les preuves datées disponibles pour Stripe, Sendcloud, les emails et les sauvegardes et compléter les vérifications manquantes.
 
 **Résultat attendu** — Cible de recette prête, catalogue et conditions validés, parcours de paiement, notifications et expédition configurés pour le périmètre autorisé. [Règles de livraison et de TVA](DECISIONS.md#livraison-et-calcul-commercial) · [Contrat et demandes clients](ARCHITECTURE.md#emails-demandes-clients-et-administration)
 
 ### Contenus à préparer en parallèle
 
-- Relire les textes et images du blog repris de WordPress, compléter les contenus et médias manquants et valider leur rendu avant publication. [Snapshot WordPress](../db/blog_wordpress_2026_10_08.json)
+- Poursuivre la récupération du blog WordPress, relire les textes et images repris, compléter les contenus et médias manquants et valider leur rendu avant publication. [Snapshot WordPress](../db/blog_wordpress_2026_10_08.json)
 - Vérifier avec le propriétaire la liste complète des points de vente, leurs coordonnées et leur affichage sur la carte Mapbox et dans la liste publique. [Liste confirmée](../db/stockists_confirmed.yml) · [Carte](../app/javascript/controllers/stockist_map_controller.js)
 
 ## 3. Recetter la commande de bout en bout
 
 Préparer avec le propriétaire un scénario borné, les destinataires, le montant, l’autorisation de test et le critère d’arrêt. Couvrir le panier, le devis et ses remises, le choix Mondial Relay et les CGV, la redirection Stripe, le paiement et le webhook, le suivi client, les deux mails, la fiche admin et la transmission Sendcloud. Vérifier en particulier la reprise du point sélectionné dans Sendcloud. L’achat ou l’impression d’une étiquette et le remboursement d’une transaction live éventuelle sont des opérations à autoriser selon le scénario. Tester les variantes domicile, Point Relais et Locker au niveau nécessaire pour couvrir les écarts constatés.
+
+Vérifier l’écran de paiement hébergé par Stripe en mode test. Avec Sendcloud réel, vérifier les positions des points, la disponibilité des trois modes et la reprise du lieu sélectionné dans la commande transmise.
 
 **Résultat attendu** — Chaîne démontrée et références de recette datées, rapprochement des montants et du statut, reprise du bon point confirmée, blocages restants consignés. [Parcours](ARCHITECTURE.md#checkout-invité-commande-et-stripe) · [Expédition](ARCHITECTURE.md#livraison-et-expédition)
 

@@ -20,10 +20,11 @@ module Delivery
       candidates = data["features"].filter_map do |feature|
         properties = feature["properties"] if feature.is_a?(Hash)
         next unless properties.is_a?(Hash) && properties["score"].is_a?(Numeric) && properties["score"] >= 0.85
-        properties
+        feature
       end
       invalid! unless candidates.one?
-      found = candidates.sole
+      candidate = candidates.sole
+      found = candidate.fetch("properties")
       unless found["type"] == "housenumber" && found["postcode"] == address["postcode"] &&
           %w[name city id citycode context].all? { |key| found[key].is_a?(String) && found[key].present? && found[key].length <= 200 } &&
           normalized(found["name"]) == normalized(address["street"]) && normalized(found["city"]) == normalized(address["city"])
@@ -32,9 +33,16 @@ module Delivery
       # Department comes from IGN's resolved administrative context, not postcode.
       department = found["context"].split(",").first
       invalid! unless department.match?(/\A(?:\d{2,3}|2[AB])\z/) && found["citycode"].start_with?(department)
-      { "country_code" => "FR", "department_code" => department, "street" => found["name"],
+      result = { "country_code" => "FR", "department_code" => department, "street" => found["name"],
         "postcode" => found["postcode"], "city" => found["city"], "reference" => "ign:#{found['id']}",
         "source" => "ign-geoplateforme", "verified" => true, "simulated" => false }
+      geometry = candidate["geometry"]
+      if geometry.is_a?(Hash) && geometry["type"] == "Point" && geometry["coordinates"].is_a?(Array)
+        longitude, latitude = geometry.fetch("coordinates")
+        position = MapPosition.read("latitude" => latitude, "longitude" => longitude)
+        result["position"] = position if position
+      end
+      result
     end
 
     private

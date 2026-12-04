@@ -73,6 +73,76 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
     end
   end
 
+  test "pickup map and list share the selection at mobile and desktop widths" do
+    @fixture = CommercialCheckoutUi::Fixture.new(@product, relay: DeliveryFakes::NearbyPoints.new, resolver: DeliveryFakes.map_resolver)
+    PromotionCode.create!(code: "SYSTEMUI", fixed_amount_cents: 1, active: true)
+    add_cart
+
+    CommercialCheckoutUi.render_with(@fixture) do
+      [ [ 390, 844 ], [ 1440, 1000 ] ].each do |width, height|
+        page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+          width: width, height: height, deviceScaleFactor: 1, mobile: false)
+        visit commercial_checkout_url
+        fill_guest
+        fill_in "Code promotionnel", with: "SYSTEMUI"
+        click_button "Choisir mon Point Relais ou Locker"
+        assert_selector ".svl-pickup-map", text: "Votre adresse"
+        assert_selector "button[data-pickup-map-choice]", count: 2
+        assert_selector "#checkout-pickup-1", text: /Point Relais.*\d+ m/m
+        assert_selector "#checkout-pickup-2", text: /Locker.*\d+ m/m
+        assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+        marker = find(".svl-pickup-pin.svl-pickup-locker")
+        assert_operator marker.native.rect.width, :>=, 44
+        assert_equal find("#checkout-pickup-2 button").value, marker.value
+        marker.click
+
+        assert_current_path commercial_checkout_path
+        assert_selector "#checkout-summary-heading:focus"
+        assert_selector "#checkout-summary", text: /Locker fictif de test.*20 avenue Fictive/m
+        assert_selector ".svl-checkout-shipping", text: "3,90 €"
+        assert_button "Commander et payer 63,89 €"
+        assert page.evaluate_script(<<~JS), "Pickup, total and payment should fit the viewport at #{width}px"
+          ['#checkout-relay-heading', '#checkout-total', '#checkout-pay'].every(selector => {
+            const rect = document.querySelector(selector).getBoundingClientRect()
+            return rect.top >= 0 && rect.bottom <= innerHeight
+          })
+        JS
+        click_button "Changer le point de retrait"
+        assert_field "guest_email", with: "invite@example.test"
+        click_button "Choisir Relais fictif de test", exact: true
+        assert_selector "#checkout-summary", text: /Relais fictif de test.*2 place Fictive/m
+        assert_selector "#checkout-total", text: "63,89 €"
+      end
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "empty and failed pickup searches preserve the address and allow another mode" do
+    @fixture = CommercialCheckoutUi::Fixture.new(@product, relay: DeliveryFakes::NearbyPoints.new, resolver: DeliveryFakes.map_resolver)
+    add_cart
+
+    CommercialCheckoutUi.render_with(@fixture) do
+      visit commercial_checkout_url
+      fill_guest
+      fill_in "guest_street", with: "90 rue Fictive"
+      click_button "Choisir mon Point Relais ou Locker"
+      assert_text "Aucun Point Relais ou Locker disponible près de cette adresse."
+      assert_no_selector "#checkout-errors"
+      assert_no_selector ".svl-pickup-map"
+      assert_field "guest_street", with: "90 rue Fictive"
+
+      fill_in "guest_street", with: "99 rue Fictive"
+      click_button "Choisir mon Point Relais ou Locker"
+      assert_selector "#checkout-errors", text: "La recherche des points de retrait a échoué. Réessayez."
+      assert_no_text "Aucun Point Relais ou Locker disponible près de cette adresse."
+      assert_field "guest_street", with: "99 rue Fictive"
+      choose "guest_mode_home"
+      assert_selector "#checkout-total", text: "68,90 €"
+      assert_field "guest_email", with: "invite@example.test"
+    end
+  end
+
   test "responsive guest quote supports keyboard selection promotions and confirmation without payment" do
     PromotionCode.create!(code: "SYSTEMUI", fixed_amount_cents: 1, active: true)
     initial_orders = Order.count

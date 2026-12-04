@@ -21,20 +21,6 @@ unless Order.connection.select_value("SELECT current_database()") == "svlrails_c
 end
 
 module CheckoutPreview
-  class Points < DeliveryFakes::Provider
-    def search(address:)
-      [ choice(address), locker(address) ]
-    end
-
-    def verify(address:, reference:, **)
-      reference == "000043" ? locker(address) : choice(address)
-    end
-
-    def locker(address)
-      choice(address).merge("kind" => "locker", "name" => "Locker fictif de test", "reference" => "000043")
-    end
-  end
-
   class PaymentSessions
     include StripeCheckoutPreparationHelpers
 
@@ -126,7 +112,7 @@ end
 product = Product.find_or_initialize_by(sku: "RECETTE-CHECKOUT")
 product.update!(name: "Pot fictif de recette", slug: "pot-recette-checkout", price_cents: 3000, active: true)
 PromotionCode.find_or_initialize_by(code: "RECETTE").update!(fixed_amount_cents: 1, active: true)
-fixture = CommercialCheckoutUi::Fixture.new(product, relay: CheckoutPreview::Points.new)
+fixture = CommercialCheckoutUi::Fixture.new(product, relay: DeliveryFakes::NearbyPoints.new, resolver: DeliveryFakes.map_resolver)
 fixture.client = fixture.fake_client(CheckoutPreview::PaymentSessions.new)
 fixture.redirect_authorized = true
 

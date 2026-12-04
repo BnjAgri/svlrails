@@ -27,5 +27,3 @@
   <div class="svl-checkout-shipping"><dt><%= selection.fetch("mode") == "home" ? "Livraison à domicile" : "Livraison Point Relais / Locker" %></dt><dd><%= totals.fetch("shipping_cents").zero? ? "Offerte" : shop_price(totals.fetch("shipping_cents")) %></dd></div>
   <div class="svl-checkout-total"><dt>Total à payer TTC</dt><dd id="checkout-total"><%= shop_price(totals.fetch("total_cents")) %></dd></div>
 </dl>
-<p class="svl-checkout-delivery-commitment" id="checkout-delivery-commitment"><strong><%= SalesTerms::DELIVERY_COMMITMENT %></strong><br><small><%= SalesTerms::DELIVERY_NOTE %></small></p>
-<p class="small">Les montants et la disponibilité sont vérifiés avant le paiement.</p>

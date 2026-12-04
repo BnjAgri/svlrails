@@ -63,7 +63,7 @@ module Delivery
 
     def search(request, owner:)
       validate_owner!(owner)
-      address = resolved_address(request)
+      address, origin = resolved_address(request, map: request.mode == "relay")
       choices = if request.mode == "relay"
         @relay_provider.search(address: address)
       else
@@ -77,12 +77,15 @@ module Delivery
         token = @verifier.generate({ "owner" => owner, "request" => request.fingerprint,
           "address" => digest(address), "choice" => digest(choice), "reference" => choice.fetch("reference"),
           "mode" => request.mode, "policy_version" => policy.version }, expires_in: TOKEN_LIFETIME, purpose: PURPOSE)
-        choice.merge("selection_token" => token)
+        result = choice.merge("selection_token" => token)
+        position = MapPosition.read(raw["position"]) if origin
+        result["position"] = position if position
+        result
       end
       if choices.map { |choice| [ choice["country_code"], choice["reference"] ] }.uniq.size != choices.size
         raise Error, "La liste des services de livraison est incohérente. Relancez la recherche."
       end
-      CommercialQuote.deep_freeze({ "address" => address, "choices" => choices, "test_data" => @simulation })
+      CommercialQuote.deep_freeze({ "address" => address, "choices" => choices, "map_origin" => origin, "test_data" => @simulation })
     rescue Timeout::Error, IOError, SocketError
       raise Error, "Le service de livraison ne répond pas. Veuillez réessayer sans conserver une ancienne sélection."
     end
@@ -94,7 +97,7 @@ module Delivery
           payload["mode"] == request.mode && payload["policy_version"] == policy.version
         raise Error.new("Ce choix a expiré ou ne correspond plus à votre adresse. Relancez la recherche.", code: :stale_selection)
       end
-      address = resolved_address(request)
+      address, = resolved_address(request)
       unless payload["address"] == digest(address)
         raise Error.new("L’adresse vérifiée a changé. Relancez la recherche et confirmez le nouveau choix.", code: :stale_selection)
       end
@@ -133,12 +136,13 @@ module Delivery
       value.slice(*fields).transform_values(&:dup)
     end
 
-    def resolved_address(request)
+    def resolved_address(request, map: false)
       raise Error.new("Vérifiez les coordonnées de livraison.", code: :invalid_address) unless request.valid?
 
-      address = proof!(@address_resolver.resolve(address: request.address_attributes), ADDRESS_FIELDS)
+      raw = @address_resolver.resolve(address: request.address_attributes)
+      address = proof!(raw, ADDRESS_FIELDS)
       validate_geography!(address)
-      address
+      [ address, map ? MapPosition.read(raw["position"]) : nil ]
     end
 
     def validate_geography!(address)

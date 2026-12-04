@@ -77,17 +77,7 @@
       <div data-guest-checkout-target="listing" aria-live="polite" class="mt-3">
         <% if @listing %>
           <%= tag.h3("Choisissez votre Point Relais ou Locker", class: "h5", id: "checkout-results-heading", tabindex: -1, autofocus: @focus_target == "checkout-results-heading") %>
-          <% if @listing.fetch("choices").empty? %><p role="status">Aucune livraison disponible. Vérifiez votre adresse ou réessayez plus tard.</p><% end %>
-          <div class="row g-3">
-            <% @listing.fetch("choices").each do |choice| %>
-              <div class="col-md-6"><article class="card h-100 p-3">
-                <h4 class="h6"><%= choice.fetch("name") %></h4>
-                <p class="small"><%= { "home" => "Domicile", "locker" => "Locker", "relay" => "Point Relais" }.fetch(choice.fetch("kind")) %><br><%= choice.fetch("street") %><br><%= choice.fetch("postcode") %> <%= choice.fetch("city") %></p>
-                <% if choice.fetch("phone_required") %><p class="small">Ce service exige un numéro de téléphone.</p><% end %>
-                <%= button_tag "Choisir #{choice.fetch('name')}", name: "selection_token", value: choice.fetch("selection_token"), formaction: quote_commercial_checkout_path, class: "btn svl-shop-button", data: { guest_checkout_target: "choose" } %>
-              </article></div>
-            <% end %>
-          </div>
+          <%= render "pickup_choices", listing: @listing %>
         <% end %>
       </div>
     </section>
@@ -112,7 +102,6 @@
       <div data-guest-checkout-target="summary" aria-live="polite">
         <% if @quote %><%= render "summary", quote: @quote %><% else %><p>Votre récapitulatif apparaîtra après la vérification de la livraison et de vos coordonnées.</p><% end %>
         <% if @quote %>
-          <p><%= link_to "Modifier la livraison", "#guest_mode", data: { turbo: false } %></p>
           <div class="svl-checkout-actions">
             <%= hidden_field_tag :quote_digest, @quote.quote_digest %>
             <%= hidden_field_tag :attempt_token, @attempt.token %>
@@ -122,6 +111,13 @@
               <%= label_tag :terms_accepted, class: "form-check-label" do %>J’accepte les <%= link_to "conditions générales de vente", terms_path, target: "_blank", rel: "noopener", id: "checkout-accepted-terms-link", aria: { label: "Conditions générales de vente (nouvel onglet)" } %>.<% end %>
             </div>
             <%= button_tag "Commander et payer #{shop_price(@quote.data.fetch("totals").fetch("total_cents"))}", id: "checkout-pay", formaction: commercial_checkout_path, class: "btn svl-shop-button svl-checkout-confirm", data: { guest_checkout_target: "payment" } %>
+          </div>
+          <p class="svl-checkout-delivery-commitment mt-3" id="checkout-delivery-commitment"><strong><%= SalesTerms::DELIVERY_COMMITMENT %></strong><br><small><%= SalesTerms::DELIVERY_NOTE %></small></p>
+          <div class="d-flex flex-wrap column-gap-3 align-items-center mt-2">
+            <% if @form.mode == "relay" %>
+              <%= button_tag "Changer le point de retrait", class: "btn btn-link px-0" %>
+            <% end %>
+            <%= link_to "Modifier la livraison", "#guest_mode", data: { turbo: false } %>
           </div>
         <% end %>
       </div>

@@ -1,0 +1,5 @@
+<%= button_tag(index + 1, name: "selection_token", value: choice.fetch("selection_token"),
+  formaction: quote_commercial_checkout_path,
+  class: "svl-pickup-pin svl-pickup-#{choice.fetch('kind')}",
+  aria: { label: "Choisir #{choice.fetch('name')} sur la carte" },
+  data: { guest_checkout_target: "choose", pickup_map_choice: true }) %>

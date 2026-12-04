@@ -243,6 +243,9 @@ class CommercialCheckoutsController < ApplicationController
         @retry_home = true
         @error = "La vérification de la livraison à domicile a échoué. Réessayez."
       end
+    elsif action_name == "search" && error.is_a?(Delivery::Preparation::Error) &&
+        !%i[invalid_address invalid_recipient destination_not_allowed service_unavailable].include?(error.code)
+      @error = "La recherche des points de retrait a échoué. Réessayez."
     end
     @focus_target = "checkout-errors"
     @phone_required = error.is_a?(Delivery::Preparation::Error) && error.code == :invalid_recipient

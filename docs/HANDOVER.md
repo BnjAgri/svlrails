@@ -4,13 +4,17 @@ La branche de travail de SVL Rails est `preproduction`. Pour reprendre le projet
 
 ## Prochaine action
 
-Ouvrir la [recette locale du checkout](REVIEW_CHECKOUT.md#ouvrir-la-recette-dans-un-navigateur) pour la relecture du parcours, puis **finaliser les CGV et vérifier la rétractation**. Avant l’ouverture, contrôler l’écran hébergé par Stripe en mode test, la disponibilité des options Mondial Relay auprès de Sendcloud et la reprise du point choisi lors de la recette de transmission. [Feuille de route](ROADMAP.md#2-régler-les-points-douverture-confirmés)
+Valider visuellement le sélecteur Point Relais / Locker dans la [recette locale du checkout](REVIEW_CHECKOUT.md#ouvrir-la-recette-dans-un-navigateur), puis **finaliser les CGV et vérifier la rétractation**, en conservant la clause de non-retrait validée. Avant l’ouverture, recetter le paiement hébergé par Stripe en mode test et vérifier les positions, la disponibilité et la reprise du point choisi avec Sendcloud réel. Le parcours local remanié reste à déployer après validation. Dernier état Heroku confirmé dans ce dépôt, release `v54` et checkout commercial fermé. [Feuille de route](ROADMAP.md#2-régler-les-points-douverture-confirmés)
 
 ## Checkout sur une page
 
 Le panier mène à `/commande`. La livraison, les totaux, les CGV et « Commander et payer » figurent sur cette page. Le domicile est vérifié automatiquement. Le Point Relais ou Locker reste choisi explicitement. Les changements de total exigent une nouvelle acceptation des CGV avant l’enregistrement de la commande. Le retour après interruption propose la reprise du paiement sur la même commande quand la session est encore ouverte.
 
-La [revue du 4 décembre](REVIEW_CHECKOUT.md) conserve les mesures et captures de `20ff23e`. Les six trajets de la recette cliquable ont réussi sous Chrome 143 à 390 × 844 et 1440 × 1000 px. La suite ciblée a réussi avec 136 tests et 2 092 assertions, dont la remise en validation d’un total devenu obsolète, la reprise après interruption et la confirmation côté serveur. Le formulaire de paiement hébergé et les fournisseurs réels restent à recetter.
+La [revue du 4 décembre](REVIEW_CHECKOUT.md) conserve les mesures et captures de `20ff23e`. Le parcours sur une page livré par `cfc11a1` avait passé six trajets sous Chrome 143 et 136 tests ciblés avec 2 092 assertions.
+
+Le sélecteur ajoute sur `/commande` une carte de proximité sans fond de rues. L’adresse de départ et les lieux se repèrent sur la carte, et les distances à vol d’oiseau figurent dans la liste. Carte et liste partagent le même choix signé et revérifié côté serveur. Le récapitulatif reprend aussitôt le nom, l’adresse, le port, le total TTC et l’action de paiement. La recette simulée utilise un Point Relais et un Locker fictifs, avec des adresses de test pour reproduire une recherche vide et un échec technique. [Mode d’emploi](REVIEW_CHECKOUT.md#ouvrir-la-recette-dans-un-navigateur)
+
+Le choix sur la carte, le choix dans la liste et les retours du paiement simulé ont été vérifiés à 390 × 844 et 1440 × 1000 px. La suite ciblée a réussi avec 148 tests et 2 401 assertions.
 
 ## Panier
 
@@ -18,7 +22,7 @@ Le panier présente les articles et leurs vignettes dans des cartes, avec le ré
 
 La recette locale a couvert le panier vide, le Duo à 79 €, le lot fidélité seul à 66 € et le panier mixte à 105,50 € avant livraison. Le barème habituel s’applique au panier mixte. Les contrôles navigateur portent aussi sur la navigation Turbo, le retour boutique, les modifications de quantité, la suppression et le vidage. Les 62 tests d’intégration et de services et les 9 scénarios navigateur ciblés ont réussi. [Capture mobile de la refonte](screenshots/panier/panier-390x844.png) · [Capture ordinateur de la refonte](screenshots/panier/panier-1440x1000.png)
 
-La finition du panier centre « Modifier » et l’aligne avec le champ quantité. Les cartes omettent les détails de conditionnement sous le titre et conservent le tarif fidélité. En ouverture simulée, « Commander » reprend le bouton vert des fiches et précède le bouton secondaire « Ajouter d’autres produits ». Le rendu ouvert et fermé et la modification de quantité ont été vérifiés à 390 et 1440 px.
+La finition du panier dans `7dd4b42` centre « Modifier » et l’aligne avec le champ quantité. Les cartes omettent les détails de conditionnement sous le titre et conservent le tarif fidélité. En ouverture simulée, « Commander » reprend le bouton vert des fiches et précède le bouton secondaire « Ajouter d’autres produits ». Le rendu ouvert et fermé et la modification de quantité ont été vérifiés à 390 et 1440 px.
 
 ## Aperçu livraison local
 

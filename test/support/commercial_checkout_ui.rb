@@ -8,11 +8,11 @@ module CommercialCheckoutUi
     attr_reader :product, :preparation, :relay, :home, :resolver, :parcels, :fiscal
     attr_accessor :client, :redirect_authorized
 
-    def initialize(product, quantity: 2, relay: DeliveryFakes::Provider.new)
+    def initialize(product, quantity: 2, relay: DeliveryFakes::Provider.new, resolver: DeliveryFakes::Resolver.new)
       @product = product
       @relay = relay
       @home = DeliveryFakes::Provider.new(kind: "home")
-      @resolver = DeliveryFakes::Resolver.new
+      @resolver = resolver
       @preparation = DeliveryFakes.preparation(relay: @relay, home: @home, resolver: @resolver)
       config = Delivery::SendcloudConfiguration.new(shipping_option_code: "mondial_relay:synthetic",
         contract_mode: "sendcloud", weight_grams: "999", length_cm: "30", width_cm: "20", height_cm: "10",

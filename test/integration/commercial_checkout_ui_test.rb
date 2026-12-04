@@ -156,7 +156,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     CommercialCheckoutUi.render_with(@fixture) do
       @fixture.relay.empty = true
       post search_commercial_checkout_path, params: { guest: @guest }
-      assert_select "[role=status]", text: /Aucune livraison disponible/
+      assert_select "[role=status]", text: /Aucun Point Relais ou Locker disponible/
       @fixture.relay.empty = false
       search_relay
       @fixture.relay.overrides["available"] = false
@@ -172,7 +172,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
       @fixture.resolver.overrides.clear
       @fixture.relay.failure = Delivery::Preparation::Error.new("Service indisponible, réessayez plus tard.")
       post search_commercial_checkout_path, params: { guest: @guest }
-      assert_select ".alert-danger", text: /livraison ne peut pas être confirmée/
+      assert_select ".alert-danger", text: /La recherche des points de retrait a échoué/
     end
   end
 

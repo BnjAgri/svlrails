@@ -86,6 +86,7 @@ class CommercialCheckoutLiveSystemTest < ApplicationSystemTestCase
       create = @sessions.on_create
       @sessions.on_create = ->(*) { raise Timeout::Error, "Synthetic Stripe timeout" }
       click_button "checkout-pay"
+      assert_current_path status_commercial_checkout_path, ignore_query: true
       assert_selector "h1", text: "Suivi de votre commande"
       assert_button "Continuer vers le paiement"
       assert_text "reprenez son suivi sans créer une autre commande"

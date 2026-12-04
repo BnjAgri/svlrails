@@ -250,6 +250,8 @@ module Delivery
         "verified" => true, "simulated" => false, "available" => true, "contract_validated" => true, "phone_required" => true }.tap do |choice|
           # Qualification for this preview is not permission to purchase a label.
           choice["sendcloud_contract"] = contract if contract
+          position = MapPosition.read(point["position"])
+          choice["position"] = position if position
         end
     rescue KeyError, TypeError, ArgumentError
       invalid!

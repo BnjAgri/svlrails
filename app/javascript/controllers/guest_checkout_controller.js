@@ -62,6 +62,7 @@ export default class extends Controller {
 
   refresh(form, button, { automatic }) {
     const revision = ++this.revision
+    const pickupSelected = this.chooseTargets.includes(button)
     const action = button.hasAttribute("formaction") ? button.formAction : form.action
     const data = new FormData(form, button)
     this.paymentTargets.forEach(payment => { payment.disabled = true })
@@ -97,7 +98,12 @@ export default class extends Controller {
         checkout.querySelector('[data-guest-checkout-target="progress"]').textContent = "Livraison et total actualisés."
       } else {
         this.element.replaceWith(checkout)
-        destination?.focus()
+        if (pickupSelected && destination?.id === "checkout-summary-heading") {
+          destination.focus({ preventScroll: true })
+          destination.scrollIntoView({ block: "start", behavior: "instant" })
+        } else {
+          destination?.focus()
+        }
       }
     }).catch(() => {
       if (revision !== this.revision) return
