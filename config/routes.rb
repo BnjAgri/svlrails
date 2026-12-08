@@ -15,6 +15,7 @@ Rails.application.routes.draw do
   end
 
   get "/", to: redirect("/blog/"), constraints: ->(request) { request.query_parameters["page_id"] == "1776" }, format: false
+  get "/", to: "stockists#legacy", constraints: ->(request) { request.query_parameters["p"] == "2420" }, format: false
   {
     "1782" => Article::MEDIA_PATH,
     "2026" => "/spiruline-et-trail/",

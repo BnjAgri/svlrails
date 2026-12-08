@@ -102,7 +102,7 @@ class BlogTest < ActionDispatch::IntegrationTest
     importer = WordpressBlogImport.new
     admin = users(:admin)
     assert_difference "Article.count", 5 do
-      assert_difference "Article.published.count", 1 do
+      assert_difference "Article.published.count", 3 do
         importer.import!(admin:)
       end
     end
@@ -110,7 +110,29 @@ class BlogTest < ActionDispatch::IntegrationTest
     media = Article.find_by!(legacy_path: Article::MEDIA_PATH)
     get blog_path
     assert_select "article:first-of-type h2 a[href=?]", Article::MEDIA_PATH, text: media.title
-    assert_select "article", count: 2
+    assert_select "article", count: 4
+    {
+      "/spiruline-et-trail/" => "/?p=2026",
+      "/spiruline-et-cyclisme/" => "/?p=2037"
+    }.each do |legacy_path, query_path|
+      article = Article.find_by!(legacy_path:)
+      destination = blog_article_path(slug: article.slug)
+      assert_equal article.wordpress_published_at, article.published_at
+      get blog_path
+      assert_select "article h2 a[href=?]", destination, text: article.title
+      assert_select "article time[datetime=?]", article.published_at.iso8601, text: "31/12/2021"
+
+      [ legacy_path, query_path ].each do |entry|
+        get entry
+        assert_response :moved_permanently
+        assert_redirected_to destination
+        follow_redirect!
+        assert_response :ok
+        assert_select "article h1", text: article.title
+        assert_select "article img[src=?]", article.image_url
+        assert_select "article > p time", text: "31/12/2021"
+      end
+    end
 
     get Article::MEDIA_PATH
     assert_response :success
@@ -128,11 +150,11 @@ class BlogTest < ActionDispatch::IntegrationTest
     assert_redirected_to Article::MEDIA_PATH
     assert_response :moved_permanently
 
-    review = Article.find_by!(legacy_path: "/spiruline-et-trail/")
-    get review.legacy_path
-    assert_response :not_found
-    get blog_article_path(slug: review.slug)
-    assert_response :not_found
+    review = Article.find_by!(legacy_path: "/proteines-que-vous-apporte-vraiment-la-spiruline/")
+    [ review.legacy_path, blog_article_path(slug: review.slug), "/?p=2107", "/category/alimentation/" ].each do |path|
+      get path
+      assert_response :not_found
+    end
 
     sign_in admin
     patch admin_article_path(media), params: { article: {

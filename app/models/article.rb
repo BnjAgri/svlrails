@@ -18,7 +18,7 @@ class Article < ApplicationRecord
     message: "must be an HTTP or HTTPS URL or a local WordPress image"
   }, allow_blank: true
 
-  scope :published, -> { where("published_at <= ?", Time.current) }
+  scope :published, -> { where("published_at <= ? AND legacy_path IS DISTINCT FROM ?", Time.current, STOCKISTS_PATH) }
 
   def published?
     published_at.present? && published_at <= Time.current

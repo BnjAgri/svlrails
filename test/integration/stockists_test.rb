@@ -51,7 +51,7 @@ class StockistsTest < ActionDispatch::IntegrationTest
     ENV["MAPBOX_ACCESS_TOKEN"] = previous_token
   end
 
-  test "the public market link stays available and the old URL follows the last visible reseller" do
+  test "both historical URLs lead to the points of sale even without a visible reseller" do
     stockist = Stockist.create!(name: "Comptoir", address: "1 rue de Test 84400", city: "Apt")
     assert_not stockist.visible?
     get stockists_path
@@ -65,31 +65,30 @@ class StockistsTest < ActionDispatch::IntegrationTest
       assert_select "section[aria-labelledby=market-heading] a[href=?]", stockists_path,
         text: "Points de vente", count: 1
 
-      get Article::STOCKISTS_PATH
-      assert_equal "no-store", response.headers["Cache-Control"]
-      if visible
+      [ Article::STOCKISTS_PATH, "/?p=2420" ].each do |path|
+        get path
         assert_response :moved_permanently
         assert_redirected_to stockists_path
-      else
-        assert_response :not_found
-        assert_nil response.headers["Location"]
+        follow_redirect!
+        assert_response :ok
+        assert_select "main h3", text: stockist.name, count: visible ? 1 : 0
       end
     end
   end
 
-  test "the published reseller archive stays reachable until a confirmed reseller is visible" do
+  test "a previously published reseller archive stays private and the old URL serves the current list" do
     archive = Article.create!(user: users(:admin), title: "Archive des revendeurs", slug: "2420-2", legacy_path: Article::STOCKISTS_PATH)
     archive.update_column(:published_at, 1.day.ago)
     get Article::STOCKISTS_PATH
     assert_response :moved_permanently
-    assert_redirected_to blog_article_path(slug: archive.slug)
+    assert_redirected_to stockists_path
     follow_redirect!
     assert_response :ok
 
-    Stockist.create!(name: "Comptoir", address: "1 rue de Test 84400", city: "Apt", visible: true)
-    get Article::STOCKISTS_PATH
-    assert_redirected_to stockists_path
-    assert archive.reload.published?
+    get blog_path
+    assert_select "main a", text: archive.title, count: 0
+    get blog_article_path(slug: archive.slug)
+    assert_response :not_found
   end
 
   test "the old reseller article stays a draft and its Rails URL stays private" do

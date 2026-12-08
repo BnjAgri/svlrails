@@ -4,19 +4,17 @@ L’objectif immédiat est l’ouverture de la boutique après vérification de 
 
 ## Chantiers de contenu
 
-L’inventaire du blog et de ses URL historiques est terminé sur Rails local. La revue Heroku et la validation des points de vente peuvent avancer en parallèle du ticket de correction.
+### Auditer le parcours « Mes commandes »
 
-### Publier les articles relus et rétablir les URL historiques
+Prochain ticket après le bouclage du blog. Examiner l’achat invité, l’identification facultative, le préremplissage des coordonnées et la proposition du dernier mode de livraison. Établir ce qu’un invité peut consulter après sa commande, comment les anciennes commandes peuvent être rattachées à un compte et à quel moment les coordonnées du client authentifié peuvent être proposées. Vérifier les contrôles d’accès et la possibilité de modifier les coordonnées ou le mode de livraison avant paiement. [Parcours actuel](ARCHITECTURE.md#checkout-invité-commande-et-stripe)
 
-Les cinq articles déjà présents en base correspondent à l’export du 8 octobre 2026 par titre, date WordPress et chemin historique. Un seul est actuellement visible dans l’index du blog. Les cinq couvertures sont servies par Rails. [Inventaire des cinq articles](HANDOVER.md#inventaire-du-blog-wordpress-et-des-url-historiques)
+### Blog historique — terminé en local
 
-1. Faire valider les brouillons Trail, Cyclisme et Protéines, y compris les attributions et les trois références externes de Protéines. Publier les articles approuvés depuis l’administration à leur date historique. Vérifier les entrées de l’index, les pages directes et les **301** des anciens chemins, des liens `/?p=` et de la catégorie Alimentation.
-2. Conserver l’ancien billet des revendeurs en brouillon. Raccorder `/?p=2420` à la logique de `/2420-2/` et vérifier la redirection des deux entrées vers `/points-de-vente/` quand les revendeurs confirmés sont visibles. Gérer leur validation dans le chantier des points de vente.
-3. Rejouer les anciennes URL recensées et confirmer que chacune aboutit à l’article attendu ou à la page de remplacement validée. Les images actuelles restent servies depuis les fichiers Rails versionnés. [Routes et import existants](ARCHITECTURE.md#vitrine-blog-et-continuité-wordpress)
+Trail et Cyclisme ont été publiés à leur date historique après validation de Benjamin. Protéines reste en brouillon sur décision éditoriale. Les anciennes URL de Trail et Cyclisme aboutissent en 301 à leurs fiches et les deux anciennes entrées des revendeurs aboutissent à `/points-de-vente/`. « Dans les médias... » reste accessible sur son URL historique. [Verdicts et relevé HTTP](HANDOVER.md#bouclage-du-blog-historique) · [Inventaire initial](HANDOVER.md#inventaire-du-blog-wordpress-et-des-url-historiques)
 
 ### Valider les points de vente et la carte Mapbox
 
-Reprendre la page locale `/points-de-vente/`. Rails affiche le marché et la liste des revendeurs visibles par commune. Le fichier de référence contient sept revendeurs confirmés. La carte Stimulus place le marché et les revendeurs qui possèdent des coordonnées, lorsque le jeton public Mapbox est configuré. Le dernier contrôle local a renvoyé HTTP 200 et le HTML inclut le bloc de carte. Le précédent relevé public comptait huit repères. [Page Rails](../app/views/stockists/index.html.erb) · [Liste confirmée](../db/stockists_confirmed.yml) · [Carte](../app/javascript/controllers/stockist_map_controller.js) · [Relevé précédent](passation/SVL-rails_PASSATION.md)
+Reprendre la page locale `/points-de-vente/`. Rails affiche le marché et la liste des revendeurs visibles par commune. Le fichier de référence contient sept revendeurs confirmés. La carte Stimulus place le marché et les revendeurs qui possèdent des coordonnées, lorsque le jeton public Mapbox est configuré. Les sept fiches confirmées ont été importées et vérifiées dans le HTML local. Vérifier leur présence sur la cible et reprendre la recette de la carte. Le précédent relevé public comptait huit repères. [Page Rails](../app/views/stockists/index.html.erb) · [Liste confirmée](../db/stockists_confirmed.yml) · [Carte](../app/javascript/controllers/stockist_map_controller.js) · [Relevé précédent](passation/SVL-rails_PASSATION.md)
 
 Faire confirmer avec le propriétaire les points toujours actifs, les adresses et les coordonnées. Rapprocher le fichier et les entrées visibles sur la cible, puis inscrire les manques éventuels. Vérifier sur mobile et ordinateur que chaque repère correspond à la bonne fiche et que les itinéraires sont utilisables. Tester la carte chargée, absente et en échec de chargement, avec la liste et ses liens toujours consultables. Vérifier aussi la redirection de l’ancienne URL des points de vente. [Comportement prévu](ARCHITECTURE.md#vitrine-blog-et-continuité-wordpress)
 

@@ -12,13 +12,34 @@ La branche de travail de SVL Rails est `preproduction`. Pour reprendre le projet
 
 ## Prochaine action
 
-**Faire valider la publication de Trail, Cyclisme et Protéines, puis corriger la continuité de leurs URL et de celles de l’ancienne page des revendeurs.** Les cinq articles sont déjà en base locale et leurs cinq couvertures sont servies. Le prochain ticket porte sur la publication des trois brouillons après accord et sur les redirections vers la liste des points de vente. [Inventaire et périmètre de correction](#inventaire-du-blog-wordpress-et-des-url-historiques)
+**Auditer le parcours « Mes commandes ».** Rejouer l’achat invité et l’identification facultative, puis vérifier le préremplissage des coordonnées et la proposition du dernier mode de livraison. Décrire les conditions de rattachement et d’accès à l’historique invité avant de proposer des modifications. [Prochain ticket](ROADMAP.md#auditer-le-parcours-mes-commandes)
 
 **En parallèle, ouvrir la revue de préouverture Heroku en lecture seule** et préparer la validation de la liste des revendeurs et des repères Mapbox sur `/points-de-vente/`. La revue doit identifier le candidat et les écarts sur la cible, reprendre les écarts navigateur Consommation, FAQ et CGV et confirmer les prérequis de la commande réelle. Finaliser les CGV et vérifier la rétractation en conservant la clause de non-retrait validée. La commande réelle, la bascule du domaine et l’ouverture du checkout suivent leurs accords explicites. [Revue Heroku](ROADMAP.md#1-revue-de-préouverture-heroku-en-lecture-seule) · [Points de vente](ROADMAP.md#valider-les-points-de-vente-et-la-carte-mapbox)
 
+## Bouclage du blog historique
+
+Le 8 décembre, Benjamin a validé les textes de Trail et Cyclisme avec leurs attributions actuelles. La migration `20261208180000` publie les deux brouillons qui correspondent aux textes approuvés à leur date historique, sans écraser un contenu modifié ni une publication existante. Le snapshot reprend cette décision pour les prochains imports. Protéines reste en brouillon sur décision de Benjamin. Aucun texte ni média n’a été remplacé. [Migration éditoriale](../db/migrate/20261208180000_publish_approved_wordpress_interviews.rb) · [Snapshot](../db/blog_wordpress_2026_10_08.json)
+
+| Verdict éditorial | Vérification |
+| --- | --- |
+| **Trail — publié le 31/12/2021** | Le texte correspond à l’export. L’introduction est attribuée à SVL et le témoignage entre guillemets à Stéphane Noel. Texte approuvé tel quel. |
+| **Cyclisme — publié le 31/12/2021** | Le texte correspond à l’export. L’introduction et les questions sont attribuées à SVL et les réponses à Fred Reggiani. Texte approuvé tel quel. |
+| **Protéines — brouillon conservé** | Le texte correspond à l’export. Les trois liens Wayback n’ont pas pu être ouverts lors du contrôle. La page Anses actuelle confirme un repère de 0,83 g/kg/j chez l’adulte en bonne santé. Le mode de calcul par rapport au poids du steak et la comparaison de portions doivent être repris avant toute publication. La référence du National Research Council de 1989 traite de la définition et de l’usage des apports recommandés. Le lien Wikipédia sur l’historique des DRI est accessible en direct, mais n’établit pas à lui seul l’affirmation sur les rations militaires. [Anses](https://www.anses.fr/fr/article/proteines-role-sources-et-apports-recommandes) · [Ciqual](https://ciqual.anses.fr/cms/fr/la-table-ciqual-2025) · [National Research Council](https://www.nationalacademies.org/read/1349/chapter/3) · [Rapport primaire sur les DRI](https://www.nationalacademies.org/read/10490/chapter/3) |
+
+| Anciennes URL | HTTP local et destination finale |
+| --- | --- |
+| `/dans-les-medias/` | **200** sur le chemin historique |
+| `/?p=1782`, `/category/media/` | **301 → 200** `/dans-les-medias/` |
+| `/spiruline-et-trail/`, `/?p=2026` | **301 → 200** `/blog/spiruline-et-trail` |
+| `/spiruline-et-cyclisme/`, `/?p=2037` | **301 → 200** `/blog/spiruline-et-cyclisme` |
+| `/proteines-que-vous-apporte-vraiment-la-spiruline/`, `/?p=2107`, `/category/alimentation/` | **404**, aucune redirection vers le brouillon. La destination prévue à sa publication reste `/blog/proteines-que-vous-apporte-vraiment-la-spiruline`. |
+| `/2420-2/`, `/?p=2420` | **301 → 200** `/points-de-vente/` |
+
+L’index local affiche « Dans les médias... », Cyclisme et Trail avec leurs dates. Leurs fiches affichent les couvertures locales en HTTP 200. Le billet des revendeurs reste privé et absent de l’index. Les sept fiches du fichier confirmé ont été importées dans la base de développement avec le script existant et vérifiées une à une dans le HTML de `/points-de-vente/`. La disponibilité des données sur la cible et la recette visuelle de la carte restent au chantier Points de vente. Heroku a répondu **403** sur `/commande`. Les tests ciblés du blog, de la continuité SEO et des revendeurs ont réussi avec **16 tests et 352 assertions**. [Liste confirmée](../db/stockists_confirmed.yml) · [Import local des revendeurs](../script/import_confirmed_stockists.rb)
+
 ## Inventaire du blog WordPress et des URL historiques
 
-Contrôle du 8 décembre à partir de `8bf65ac`, avec Rails sur `127.0.0.1:3111` et la base locale `svlrails_development` en lecture seule. Les cinq articles de l’export `svl-migration-files/exports/spiruline.WordPress.2026-10-08.xml` correspondent au snapshot et aux lignes Rails par titre, date de publication WordPress et chemin historique. Les dates du tableau sont en UTC. `/blog/` répond 200 et affiche le seul article publié, « Dans les médias... ». La recette livraison sur le port 3100 utilise une autre base, sans ces cinq articles. Heroku a répondu 403 sur `/commande`. [Snapshot vérifié](../db/blog_wordpress_2026_10_08.json)
+État avant le bouclage. Contrôle du 8 décembre à partir de `8bf65ac`, avec Rails sur `127.0.0.1:3111` et la base locale `svlrails_development` en lecture seule. Les cinq articles de l’export `svl-migration-files/exports/spiruline.WordPress.2026-10-08.xml` correspondent au snapshot et aux lignes Rails par titre, date de publication WordPress et chemin historique. Les dates du tableau sont en UTC. `/blog/` répond 200 et affiche le seul article publié, « Dans les médias... ». La recette livraison sur le port 3100 utilise une autre base, sans ces cinq articles. Heroku a répondu 403 sur `/commande`. [Snapshot vérifié](../db/blog_wordpress_2026_10_08.json)
 
 | Article et date WordPress | URL historiques et HTTP local | Destination Rails et présence dans l’index | Médias et liens internes | Action |
 | --- | --- | --- | --- | --- |

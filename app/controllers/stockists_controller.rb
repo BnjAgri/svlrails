@@ -26,14 +26,6 @@ class StockistsController < ApplicationController
   end
 
   def legacy
-    # Visibility can change again if the last confirmed location is hidden.
-    response.headers["Cache-Control"] = "no-store"
-    if Stockist.visible.exists?
-      redirect_to stockists_path, status: :moved_permanently
-    elsif (article = Article.published.find_by(legacy_path: Article::STOCKISTS_PATH))
-      redirect_to blog_article_path(slug: article.slug), status: :moved_permanently
-    else
-      head :not_found
-    end
+    redirect_to stockists_path, status: :moved_permanently
   end
 end
