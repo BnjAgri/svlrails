@@ -100,15 +100,25 @@
 .svl-public .svl-header .navbar > .container,
 .svl-public .svl-footer > .container { width: 80%; max-width: 1080px; padding-inline: 0; }
 .svl-public .svl-header .navbar { padding-block: 6px; }
-.svl-public .svl-header .navbar-nav { gap: 20px; }
-.svl-public .svl-header .navbar-brand { margin-right: 48px; }
+@media (min-width: 1200px) {
+  .svl-public .svl-header .navbar {
+    --svl-nav-gap: 16px;
+  }
+
+  .svl-public .svl-header .navbar > .container {
+    width: calc(100% - 48px);
+    max-width: 1160px;
+  }
+
+  .svl-public .svl-header .navbar-brand { margin-right: 24px; }
+  .svl-public .svl-header .navbar-nav { gap: var(--svl-nav-gap); }
+  .svl-public .svl-header .svl-navbar-basket { margin-inline-start: var(--svl-nav-gap); }
+  .svl-public .svl-header .nav-link { white-space: nowrap; }
+}
+
 .svl-public .svl-footer-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 36px; }
 .svl-public .svl-footer-columns > * { min-width: 0; overflow-wrap: anywhere; }
 .svl-public .svl-header .navbar-brand { padding-block: 0; }
-
-@media (max-width: 1199.98px) {
-  .svl-public .svl-header .navbar-brand { margin-right: 0; }
-}
 
 .svl-public .svl-home-hero {
   padding-top: clamp(20px, 2.4vw, 34px);
@@ -258,7 +268,6 @@
 
 @media (max-width: 991.98px) {
   .svl-public .svl-header .navbar { padding-block: 10px; }
-  .svl-public .svl-header .navbar-nav { gap: 0; }
   .svl-public .svl-editorial-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .svl-public .svl-editorial-card__heading { min-height: 0; }
   .svl-public .svl-editorial-card__image { max-width: 280px; }
@@ -297,8 +306,8 @@
 
 @media (max-width: 1199.98px) {
   .svl-public .svl-header .navbar { padding-block: 10px; }
-  .svl-public .svl-header .navbar-nav { gap: 0; }
   .svl-public .svl-header .navbar-brand { margin-right: 24px; }
+  .svl-public .svl-header .svl-navbar-basket { margin-inline-start: 1rem; }
 }
 
 @media (max-width: 991.98px) {
@@ -323,12 +332,6 @@
 .svl-public .svl-questions-contact { border-top: 0; border-left: 5px solid var(--svl-secondary); }
 .svl-public .svl-questions-answer a,
 .svl-public .svl-questions-contact a { color: var(--svl-header); text-underline-offset: 3px; }
-
-@media (min-width: 1200px) and (max-width: 1399.98px) {
-  .svl-public .svl-header .navbar-nav { gap: 12px; }
-  .svl-public .svl-header .navbar-brand { margin-right: 24px; }
-  .svl-public .svl-header .nav-link { font-size: 14px; }
-}
 
 /* Catalogue and product pages share the farm's palette and editorial typography. */
 .svl-public .svl-catalogue { background: #f7f8f2; color: var(--svl-text); }

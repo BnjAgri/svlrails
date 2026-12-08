@@ -21,7 +21,7 @@
       <% cart_quantity = SessionCart.quantities(session).values.sum %>
       <% cart_active = current_page?(cart_path) %>
       <% cart_label = "Panier, #{cart_quantity} #{cart_quantity > 1 ? 'unités' : 'unité'}" %>
-      <%= link_to cart_path, class: ["nav-link svl-navbar-cart d-inline-flex align-items-center gap-1 ms-3", ("active" if cart_active)], aria: { label: cart_label, current: ("page" if cart_active) } do %>
+      <%= link_to cart_path, class: ["nav-link svl-navbar-cart svl-navbar-basket d-inline-flex align-items-center gap-1", ("active" if cart_active)], aria: { label: cart_label, current: ("page" if cart_active) } do %>
         Panier
         <% if cart_quantity.positive? %><span class="badge rounded-pill svl-cart-badge" aria-hidden="true"><%= cart_quantity %></span><% end %>
       <% end %>
