@@ -12,9 +12,15 @@ La branche de travail de SVL Rails est `preproduction`. Pour reprendre le projet
 
 ## Prochaine action
 
-**Auditer le parcours « Mes commandes ».** Rejouer l’achat invité et l’identification facultative, puis vérifier le préremplissage des coordonnées et la proposition du dernier mode de livraison. Décrire les conditions de rattachement et d’accès à l’historique invité avant de proposer des modifications. [Prochain ticket](ROADMAP.md#auditer-le-parcours-mes-commandes)
+**Implémenter « Mes commandes » et la reprise du checkout.** L’audit recommande de réutiliser Devise, de confirmer l’adresse e-mail avant tout rattachement d’une commande invitée, puis de reprendre le panier et la saisie après connexion. Préremplir les coordonnées habituelles et proposer la dernière livraison après les vérifications utiles. Faire valider le rattachement initial commande par commande et le traitement des anciennes adresses inaccessibles. Le renouvellement et l’opt-in newsletter ont leurs propres critères de recette. [Ticket d’implémentation](TICKET_MES_COMMANDES.md#ticket-suivant--retrouver-ses-commandes-reprendre-ses-coordonnées-et-sa-livraison)
 
 **En parallèle, ouvrir la revue de préouverture Heroku en lecture seule** et préparer la validation de la liste des revendeurs et des repères Mapbox sur `/points-de-vente/`. La revue doit identifier le candidat et les écarts sur la cible, reprendre les écarts navigateur Consommation, FAQ et CGV et confirmer les prérequis de la commande réelle. Finaliser les CGV et vérifier la rétractation en conservant la clause de non-retrait validée. La commande réelle, la bascule du domaine et l’ouverture du checkout suivent leurs accords explicites. [Revue Heroku](ROADMAP.md#1-revue-de-préouverture-heroku-en-lecture-seule) · [Points de vente](ROADMAP.md#valider-les-points-de-vente-et-la-carte-mapbox)
+
+## Audit « Mes commandes » et réachat
+
+L’audit du 8 décembre a repris `65228a1` sur `preproduction`, après `f7fab77`. Deux commandes fictives ont été payées avec le banc sur mobile et ordinateur, respectivement à domicile et en Locker simulé. Le suivi s’ouvre dans le navigateur d’achat. L’URL du suivi renvoie 404 dans une session neuve, même après inscription avec le même e-mail. Les courriels capturés contiennent le reçu, les CGV et un lien de rétractation, sans lien d’historique ni de suivi. La connexion depuis « Compte client » conserve le panier et renvoie à l’accueil. Les coordonnées saisies au checkout sont perdues et le profil comme la dernière livraison ne sont pas repris.
+
+L’audit a aussi vérifié le prix courant et le refus d’une référence indisponible lors d’un ajout manuel. Le bouton de renouvellement, le lien d’identification en haut de commande, l’historique client et le consentement newsletter sont absents. Les 61 tests ciblés existants ont réussi. Le checkout Heroku a répondu **403**. [Parcours, preuves et comparaison des accès](TICKET_MES_COMMANDES.md)
 
 ## Bouclage du blog historique
 

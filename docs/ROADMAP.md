@@ -4,9 +4,11 @@ L’objectif immédiat est l’ouverture de la boutique après vérification de 
 
 ## Chantiers de contenu
 
-### Auditer le parcours « Mes commandes »
+### Implémenter « Mes commandes » et la reprise du checkout
 
-Prochain ticket après le bouclage du blog. Examiner l’achat invité, l’identification facultative, le préremplissage des coordonnées et la proposition du dernier mode de livraison. Établir ce qu’un invité peut consulter après sa commande, comment les anciennes commandes peuvent être rattachées à un compte et à quel moment les coordonnées du client authentifié peuvent être proposées. Vérifier les contrôles d’accès et la possibilité de modifier les coordonnées ou le mode de livraison avant paiement. [Parcours actuel](ARCHITECTURE.md#checkout-invité-commande-et-stripe)
+L’audit local est terminé. Réutiliser Devise avec vérification de l’adresse avant rattachement des commandes invitées. Afficher « Mes commandes » dans le pied de page et proposer la connexion facultative en haut du checkout avec reprise du panier et de la saisie. Préremplir le profil, permettre une adresse ponctuelle et proposer la dernière livraison, avec une nouvelle validation Sendcloud pour le Point Relais ou Locker. [Audit et ticket d’implémentation](TICKET_MES_COMMANDES.md)
+
+Préparer ensuite le renouvellement des commandes et l’opt-in newsletter après paiement. Le premier doit reprendre les quantités historiques et tenir compte des prix et disponibilités courants. Le second reste facultatif et indépendant du reçu et de l’historique. [Critères des suites](TICKET_MES_COMMANDES.md#suites-distinctes-à-préparer)
 
 ### Blog historique — terminé en local
 
