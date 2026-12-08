@@ -4,15 +4,15 @@ L’objectif immédiat est l’ouverture de la boutique après vérification de 
 
 ## Chantiers de contenu
 
-Lancer d’abord l’inventaire du blog et de ses URL historiques. La validation des points de vente et la revue Heroku peuvent avancer en parallèle dès cette étape.
+L’inventaire du blog et de ses URL historiques est terminé sur Rails local. La revue Heroku et la validation des points de vente peuvent avancer en parallèle du ticket de correction.
 
-### Inventorier le blog WordPress et ses URL historiques
+### Publier les articles relus et rétablir les URL historiques
 
-L’export `spiruline.WordPress.2026-10-08.xml` a été retrouvé dans le dossier `svl-migration-files/exports` repéré lors de l’audit du checkout. Ses cinq articles publiés ont chacun une URL et leurs cinq chemins figurent dans le snapshot Rails. L’export recense aussi 72 pièces jointes pour le site entier. Des fichiers sont disponibles dans `uploads`, `wp-content` et dans les médias déjà versionnés, dont cinq sous `public/wp-content/uploads`. La présence d’un fichier n’établit pas son rattachement à un article. [Audit WordPress](TICKET_B10E_AUDIT_CHECKOUT.md#anciennes-cgv-retrouvées) · [Snapshot Rails](../db/blog_wordpress_2026_10_08.json) · [Médias versionnés](../public/wp-content/uploads)
+Les cinq articles déjà présents en base correspondent à l’export du 8 octobre 2026 par titre, date WordPress et chemin historique. Un seul est actuellement visible dans l’index du blog. Les cinq couvertures sont servies par Rails. [Inventaire des cinq articles](HANDOVER.md#inventaire-du-blog-wordpress-et-des-url-historiques)
 
-1. Relever pour chaque article publié son titre, sa date, son contenu, ses images et leurs fichiers, ses liens internes et les anciennes URL repérées, y compris les variantes. Comparer avec le snapshot et le contenu déjà publié dans Rails.
-2. Préparer les reprises avec le service d’import existant. Prévisualiser les écarts et collisions, préserver les éditions déjà faites dans Rails, reprendre les médias et corriger les liens internes. Conserver les URL historiques quand c’est possible et associer les autres à une destination pertinente avec une redirection permanente. Tenir compte du traitement déjà prévu pour `/2420-2/`. [Import et routes existants](ARCHITECTURE.md#vitrine-blog-et-continuité-wordpress)
-3. Valider chaque article dans Rails avec son titre, sa date, son contenu et ses images. Vérifier la destination et le statut HTTP de chaque ancienne URL inventoriée, ainsi que l’absence de boucle de redirection.
+1. Faire valider les brouillons Trail, Cyclisme et Protéines, y compris les attributions et les trois références externes de Protéines. Publier les articles approuvés depuis l’administration à leur date historique. Vérifier les entrées de l’index, les pages directes et les **301** des anciens chemins, des liens `/?p=` et de la catégorie Alimentation.
+2. Conserver l’ancien billet des revendeurs en brouillon. Raccorder `/?p=2420` à la logique de `/2420-2/` et vérifier la redirection des deux entrées vers `/points-de-vente/` quand les revendeurs confirmés sont visibles. Gérer leur validation dans le chantier des points de vente.
+3. Rejouer les anciennes URL recensées et confirmer que chacune aboutit à l’article attendu ou à la page de remplacement validée. Les images actuelles restent servies depuis les fichiers Rails versionnés. [Routes et import existants](ARCHITECTURE.md#vitrine-blog-et-continuité-wordpress)
 
 ### Valider les points de vente et la carte Mapbox
 
