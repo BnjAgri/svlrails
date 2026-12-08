@@ -4,25 +4,27 @@ L’objectif immédiat est l’ouverture de la boutique après vérification de 
 
 ## Chantiers de contenu
 
-### « Mes commandes » et reprise du checkout — terminé en local
+### « Mes commandes » — reprendre la recette fonctionnelle le 9 décembre
 
-L’accès est visible dans la navbar sur ordinateur et dans le menu compact fermé. Devise fournit la connexion, la création du compte, la confirmation et la récupération du mot de passe. Le rattachement se fait depuis le reçu, une commande à la fois, après vérification de l’adresse. Rails conserve le panier, les coordonnées en cours et la livraison choisie. Le profil complète les champs vides et son adresse se met à jour sur accord explicite. La dernière livraison peut être proposée après nouvelle vérification du point de retrait. Sur la cible de préouverture, vérifier la migration, la remise des messages Devise et l’hôte de leurs liens. [Résultats et captures](HANDOVER.md#recette--mes-commandes--et-reprise-du-checkout)
+L’audit `6d024f7` a confirmé l’achat invité et relevé les limites de rattachement et de reprise. `d265710` implémente ces parcours. Le banc local a validé le rattachement depuis un autre navigateur après vérification de l’e-mail, la reprise du panier et des champs, et l’adresse ponctuelle avec ou sans enregistrement. `60a128e` valide l’accès depuis la navbar sur ordinateur et en mode compact. [Preuves par scénario et captures](HANDOVER.md#reprise-du-9-décembre--recette-fonctionnelle-de--mes-commandes)
+
+Commencer par la proposition automatique du domicile quand il s’agit de la dernière livraison payée et que le checkout n’a encore aucun choix. La vérification et la confirmation de l’ancien point sont déjà couvertes avec une livraison simulée. La vérification avec Sendcloud réel reste à faire sur une cible autorisée, avec la remise des messages Devise et du reçu et l’hôte de leurs liens. La revue de préouverture peut avancer en parallèle.
 
 ### Renouveler une commande depuis l’historique
 
-Préparer un aperçu avec les références et quantités historiques, aux prix du catalogue courant. Signaler les articles supprimés ou indisponibles et les changements de prix. Faire arbitrer la fusion avec le panier en cours ou son remplacement. Le client confirme le panier obtenu, la livraison et le paiement. [Critères](TICKET_MES_COMMANDES.md#suites-distinctes-à-préparer)
+Après la recette de l’historique, préparer l’action « Renouveler cette commande » depuis une fiche du compte, avec un aperçu des références et quantités historiques aux prix du catalogue courant. Signaler les articles supprimés ou indisponibles et les changements de prix. Faire arbitrer la fusion avec le panier en cours ou son remplacement. Le client confirme le panier obtenu, la livraison et le paiement. [Critères](TICKET_MES_COMMANDES.md#suites-distinctes-à-préparer)
 
 ### Proposer le consentement newsletter après paiement
 
-Traiter ce sujet dans un ticket séparé. Le consentement reste facultatif, accessible en invité et indépendant du reçu et de l’historique. Faire valider le libellé et le moyen de retrait. [Critères](TICKET_MES_COMMANDES.md#suites-distinctes-à-préparer)
+Préparer un ticket séparé à partir du suivi après paiement confirmé, accessible également en invité. Le consentement reste facultatif et indépendant du reçu, de l’historique et du renouvellement. Son cadrage peut avancer en parallèle. Faire valider le libellé, la preuve de consentement et le moyen de retrait. [Critères](TICKET_MES_COMMANDES.md#suites-distinctes-à-préparer)
 
-### Blog historique — terminé en local
+### Blog historique — publications et redirections vérifiées en local
 
-Trail et Cyclisme ont été publiés à leur date historique après validation de Benjamin. Protéines est publié en local au 21/01/2022 à la demande de Benjamin. Les anciennes URL de Trail, Cyclisme et Protéines aboutissent en 301 à leurs fiches et les deux anciennes entrées des revendeurs aboutissent à `/points-de-vente/`. « Dans les médias... » reste accessible sur son URL historique. [Verdicts et relevé HTTP](HANDOVER.md#bouclage-du-blog-historique) · [Inventaire initial](HANDOVER.md#inventaire-du-blog-wordpress-et-des-url-historiques)
+`f7fab77` publie Trail et Cyclisme à leur date historique avec les attributions validées. Leurs anciennes URL redirigent en 301 vers leurs fiches, et « Dans les médias... » garde son URL historique. Les deux anciennes entrées des revendeurs mènent à `/points-de-vente/`. Protéines était en brouillon à ce jalon, puis `65228a1` l’a publié au 21/01/2022. La fiche et les trois redirections historiques ont été vérifiées sur Rails local à la clôture. L’état souhaité pour Protéines reste à confirmer au vu de la demande de le garder en brouillon. [Verdicts et relevé HTTP](HANDOVER.md#bouclage-du-blog-historique)
 
 ### Valider les points de vente et la carte Mapbox
 
-Reprendre la page locale `/points-de-vente/`. Rails affiche le marché et la liste des revendeurs visibles par commune. Le fichier de référence contient sept revendeurs confirmés. La carte Stimulus place le marché et les revendeurs qui possèdent des coordonnées, lorsque le jeton public Mapbox est configuré. Les sept fiches confirmées ont été importées et vérifiées dans le HTML local. Vérifier leur présence sur la cible et reprendre la recette de la carte. Le précédent relevé public comptait huit repères. [Page Rails](../app/views/stockists/index.html.erb) · [Liste confirmée](../db/stockists_confirmed.yml) · [Carte](../app/javascript/controllers/stockist_map_controller.js) · [Relevé précédent](passation/SVL-rails_PASSATION.md)
+Reprendre la page locale `/points-de-vente/`. Rails affiche le marché et la liste des revendeurs visibles par commune. Le fichier de référence contient sept revendeurs confirmés. La carte Stimulus place le marché et les revendeurs qui possèdent des coordonnées, lorsque le jeton public Mapbox est configuré. Le HTML local du 8 décembre affiche les sept fiches confirmées sans conteneur Mapbox. Vérifier leur présence sur la cible. Le précédent relevé public comptait huit repères. [Page Rails](../app/views/stockists/index.html.erb) · [Liste confirmée](../db/stockists_confirmed.yml) · [Carte](../app/javascript/controllers/stockist_map_controller.js) · [Relevé précédent](passation/SVL-rails_PASSATION.md)
 
 Faire confirmer avec le propriétaire les points toujours actifs, les adresses et les coordonnées. Rapprocher le fichier et les entrées visibles sur la cible, puis inscrire les manques éventuels. Vérifier sur mobile et ordinateur que chaque repère correspond à la bonne fiche et que les itinéraires sont utilisables. Tester la carte chargée, absente et en échec de chargement, avec la liste et ses liens toujours consultables. Vérifier aussi la redirection de l’ancienne URL des points de vente. [Comportement prévu](ARCHITECTURE.md#vitrine-blog-et-continuité-wordpress)
 
