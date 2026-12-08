@@ -6,7 +6,20 @@ Le 8 décembre, la recette de `8a1104c` sur la base `svlrails_checkout_preview` 
 
 ## Prochaine action
 
-La prochaine recette porte sur **Sendcloud Orders API v3**. Préparer avec le propriétaire la transmission d’une commande payée et comparer l’identifiant du Point Relais ou Locker dans Rails et dans Sendcloud. Finaliser aussi les CGV et vérifier la rétractation avant l’ouverture, en conservant la clause de non-retrait validée. [Feuille de route](ROADMAP.md#3-recetter-la-commande-de-bout-en-bout)
+**Finaliser les CGV et vérifier la rétractation** avant l’ouverture, en conservant la clause de non-retrait validée. La recette Stripe test et la transmission d’un Point Relais et d’un Locker à Sendcloud sont vérifiées. La concordance relevée porte sur la commande importée dans Orders API v3. La préparation manuelle et le rattachement d’une expédition restent à vérifier au stade opérationnel. [Feuille de route](ROADMAP.md#3-recetter-la-commande-de-bout-en-bout)
+
+## Recette Sendcloud Orders API v3
+
+Le 8 décembre, Benjamin a autorisé deux imports de recette dans l’intégration API Sendcloud terminant par `7229`. Les commandes Stripe n° 8 et 9 utilisaient le relais fictif du banc. Deux nouvelles commandes ont donc été payées via Stripe Checkout test et confirmées par webhook, dans la base locale dédiée `svlrails_stripe_sandbox`. L’interface de recette locale a repris le widget Sendcloud et la vérification Rails du point réel, avec un destinataire fictif et un article marqué « NE PAS EXPÉDIER ». Les références Rails ci-dessous appartiennent à cette recette. Le montant était de 37,90 € TTC pour chaque commande.
+
+| Livraison | Commande Rails | Commande Sendcloud | Id choisi dans le widget | Id conservé dans Rails | Id relu dans Sendcloud | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| Point Relais | `212612080000001` | `922612901` | `14727103` | `14727103` | `14727103` | Conforme |
+| Locker | `212612080000002` | `922612916` | `13684643` | `13684643` | `13684643` | Conforme |
+
+Les deux imports sont passés par le bouton « Transmettre à Sendcloud » de la fiche administrateur. La relecture indépendante `GET /api/v3/orders/{id}` a confirmé `service_point_details.id` et la référence de chaque commande. `GET /api/v3/shipments`, filtré par intégration et numéro de commande, a retourné zéro colis pour chacune. Le bouton « Actualiser le suivi » a affiché **Importée** et « Aucun colis rattaché trouvé » pour les deux commandes. La recette s’est arrêtée à cette étape, sans création d’expédition, annonce transporteur ni achat d’étiquette. Le panneau Sendcloud de préparation manuelle n’a pas été inspecté. [Import Orders v3](https://sendcloud.dev/api/v3/orders/create-update-orders-in-batch) · [Détail d’une commande](https://sendcloud.dev/api/v3/orders/retrieve-an-order)
+
+Les contrôles simulés de l’import, de l’éligibilité et du back-office ont réussi sur PostgreSQL local avec **31 tests et 317 assertions**. Le contrôle public de `/commande` sur Heroku a renvoyé **HTTP 403**.
 
 ## Recette Stripe Checkout en mode test
 
