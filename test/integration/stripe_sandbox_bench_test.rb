@@ -105,6 +105,7 @@ class StripeSandboxBenchTest < ActionDispatch::IntegrationTest
       attempt = @bench.run.order.stripe_checkout_attempts.sole
       assert_equal attempt.idempotency_key, headers["Idempotency-Key"]
       params = URI.decode_www_form(body).to_h
+      assert_equal "fr", params["locale"]
       assert_equal "2", params["line_items[0][quantity]"]
       assert_equal "1700", params["line_items[0][price_data][unit_amount]"]
       assert_equal "390", params["shipping_options[0][shipping_rate_data][fixed_amount][amount]"]
@@ -191,6 +192,7 @@ class StripeSandboxBenchTest < ActionDispatch::IntegrationTest
 
   test "timeout reuses persisted key and SDK parameters without creating a second generation" do
     in_sandbox do
+      freeze_time
       prepare
       @timeout = true
       with_sdk_transport { assert_raises(StripeCheckoutRequest::Invalid) { emit } }

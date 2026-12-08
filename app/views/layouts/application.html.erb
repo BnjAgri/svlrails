@@ -4,7 +4,7 @@
     <%= render "layouts/head" %>
   </head>
 
-  <body>
+  <body data-controller="form-validation" data-action="invalid->form-validation#translate:capture input->form-validation#clear change->form-validation#clear">
     <main class="container py-5">
       <% if notice.present? %>
         <div class="alert alert-success" role="status"><%= notice %></div>

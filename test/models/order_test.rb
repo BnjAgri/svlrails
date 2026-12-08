@@ -38,7 +38,7 @@ class OrderTest < ActiveSupport::TestCase
       order = @order.dup
       order.public_send("#{attribute}=", nil)
       assert_not order.valid?
-      assert_includes order.errors[attribute], "can't be blank"
+      assert order.errors.of_kind?(attribute, :blank)
     end
   end
 

@@ -48,7 +48,7 @@ class AdminOrderTransitionsTest < ActionDispatch::IntegrationTest
         original = @order.attributes
         assert_no_enqueued_emails { patch transition_path(transition) }
         assert_response :unprocessable_entity
-        assert_select ".alert-danger", text: "Cannot change #{status} order to #{transition[:to]}"
+        assert_select ".alert-danger", text: "Impossible de passer du statut « #{I18n.t("orders.statuses.#{status}")} » au statut « #{I18n.t("orders.statuses.#{transition[:to]}")} »."
         assert_equal original, @order.reload.attributes
       end
     end
@@ -88,7 +88,7 @@ class AdminOrderTransitionsTest < ActionDispatch::IntegrationTest
 
   test "show displays only the valid transition button and index has none" do
     sign_in users(:admin)
-    labels = { cancel: "Cancel order", mark_sent: "Mark as sent", mark_done: "Mark as completed" }
+    labels = { cancel: "Annuler la commande", mark_sent: "Marquer comme expédiée", mark_done: "Marquer comme terminée" }
     Order.statuses.keys.each do |status|
       @order.update!(status: status)
       get admin_order_path(@order)
@@ -134,7 +134,7 @@ class AdminOrderTransitionsTest < ActionDispatch::IntegrationTest
       assert_no_enqueued_emails { patch cancel_admin_order_path(@order) }
     end
     assert_response :unprocessable_entity
-    assert_select ".alert-danger", text: /has not been cancelled/
+    assert_select ".alert-danger", text: /La commande reste active/
     assert @order.reload.pending?
   ensure
     config.secret_key = previous
@@ -147,12 +147,12 @@ class AdminOrderTransitionsTest < ActionDispatch::IntegrationTest
       checkout_session_id: "cs_admin", payment_intent_id: "pi_admin", amount_cents: 2400, currency: "eur")
     get admin_order_path(@order)
     assert_response :success
-    assert_select ".alert-danger", text: /Administrative review required/
-    assert_select "section[aria-label='Payment incident']", text: /evt_admin/
-    assert_select "section[aria-label='Payment incident']", text: /pi_admin/
+    assert_select ".alert-danger", text: /Vérification administrative requise/
+    assert_select "section[aria-label='Incident de paiement']", text: /evt_admin/
+    assert_select "section[aria-label='Incident de paiement']", text: /pi_admin/
     assert_select "form[action=?]", mark_sent_admin_order_path(@order), count: 0
     get admin_orders_path
-    assert_select "td", text: /Payment requires review/
+    assert_select "td", text: /Paiement à vérifier/
   end
 
   private

@@ -35,20 +35,20 @@ class OrderWorkflow
       CommercialCheckoutAccess.historical!(@order)
       return false if @order.cancelled?
       unless @order.pending?
-        raise InvalidTransition, "Cannot change #{@order.status} order to cancelled"
+        raise InvalidTransition, transition_error(:cancelled)
       end
       if @order.stripe_checkout_creation_pending?
-        raise InvalidTransition, "A Checkout creation has an unknown outcome. Recover it before cancelling."
+        raise InvalidTransition, "Récupérez la demande de création de la session de paiement avant d’annuler."
       end
       if @order.stripe_payment_intent_id.present?
-        raise InvalidTransition, "An existing payment requires reconciliation before cancellation."
+        raise InvalidTransition, "Vérifiez le paiement existant auprès de Stripe avant d’annuler."
       end
 
       session_id = @order.stripe_checkout_session_id
       ExpireOrderCheckout.new(@order).call
       @order.with_lock do
         unless @order.pending? && @order.stripe_checkout_session_id == session_id
-          raise InvalidTransition, "Payment state changed during cancellation. Review the order and Stripe."
+          raise InvalidTransition, "L’état du paiement a changé pendant l’annulation. Vérifiez la commande et le paiement dans Stripe."
         end
         transition!(:cancelled, from: %w[pending])
       end
@@ -59,13 +59,19 @@ class OrderWorkflow
 
   private
 
+  def transition_error(target)
+    I18n.t("orders.invalid_transition",
+      from: I18n.t("orders.statuses.#{@order.status}"),
+      to: I18n.t("orders.statuses.#{target}"))
+  end
+
   def transition!(status, from:, timestamp: nil)
     CommercialCheckoutAccess.historical!(@order)
     @order.with_lock do
       CommercialCheckoutAccess.historical!(@order)
       return false if @order.status == status.to_s
       unless from.include?(@order.status)
-        raise InvalidTransition, "Cannot change #{@order.status} order to #{status}"
+        raise InvalidTransition, transition_error(status)
       end
 
       attributes = { status: status }

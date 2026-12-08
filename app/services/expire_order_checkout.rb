@@ -11,13 +11,13 @@ class ExpireOrderCheckout
     return if @order.stripe_checkout_session_id.blank?
 
     secret = Rails.application.config.x.stripe.secret_key
-    raise Unavailable, "Stripe is not configured; cancellation has not been confirmed." if secret.blank?
+    raise Unavailable, "Stripe n’est pas configuré. L’annulation reste à confirmer." if secret.blank?
 
     client = Stripe::StripeClient.new(secret)
     sessions = client.v1.checkout.sessions
     checkout = sessions.retrieve(@order.stripe_checkout_session_id)
     unless checkout.id == @order.stripe_checkout_session_id
-      raise Unavailable, "Stripe session could not be verified. Cancellation refused."
+      raise Unavailable, "Impossible de vérifier la session Stripe. L’annulation est refusée."
     end
     if checkout.status == "open" && checkout.payment_status == "unpaid"
       begin
@@ -30,7 +30,7 @@ class ExpireOrderCheckout
 
     unless checkout.id == @order.stripe_checkout_session_id &&
         checkout.status == "expired" && checkout.payment_status == "unpaid"
-      raise Unavailable, "Payment is completed, in progress or unverified. Cancellation refused; reconcile with Stripe."
+      raise Unavailable, "Le paiement est finalisé, en cours ou non vérifié. Vérifiez son état dans Stripe avant d’annuler."
     end
 
     # An expired Checkout alone is insufficient if an associated payment can settle.
@@ -38,12 +38,12 @@ class ExpireOrderCheckout
     if intent.present?
       intent = client.v1.payment_intents.retrieve(intent.is_a?(String) ? intent : intent.id)
       unless intent.status == "canceled"
-        raise Unavailable, "A payment may still settle. Cancellation refused; reconcile with Stripe."
+        raise Unavailable, "Un paiement peut encore aboutir. Vérifiez son état dans Stripe avant d’annuler."
       end
     end
   rescue CommercialCheckoutAccess::Closed => error
     raise Unavailable, error.message
   rescue Stripe::StripeError
-    raise Unavailable, "Stripe could not verify cancellation. The order has not been cancelled; please retry."
+    raise Unavailable, "Stripe n’a pas pu vérifier l’annulation. La commande reste active. Réessayez."
   end
 end

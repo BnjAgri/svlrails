@@ -9,7 +9,7 @@
     <%= stylesheet_link_tag "https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Merriweather:wght@400;700&family=Poppins:wght@400;600;700&display=swap" %>
     <%= stylesheet_link_tag "site", "data-turbo-track": "reload" %>
   </head>
-  <body class="svl-public">
+  <body class="svl-public" data-controller="form-validation" data-action="invalid->form-validation#translate:capture input->form-validation#clear change->form-validation#clear">
     <a class="visually-hidden-focusable svl-skip-link" href="#main-content">Aller au contenu</a>
     <%= render "shared/navbar" %>
     <main id="main-content" class="svl-main" tabindex="-1">

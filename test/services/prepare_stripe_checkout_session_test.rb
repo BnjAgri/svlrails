@@ -46,6 +46,9 @@ class PrepareStripeCheckoutSessionTest < ActiveSupport::TestCase
   end
 
   test "timeout keeps the same generation key payload dates and version on retry after catalogue changes" do
+    prepared = stripe_service.prepare!
+    previous_payload = prepared.request_payload.except("locale")
+    StripeCheckoutAttempt.where(id: prepared.id).update_all(request_payload: previous_payload, request_digest: StripeCheckoutRequest.digest(previous_payload))
     @sessions.on_create = ->(*) { raise Stripe::APIConnectionError, "synthetic timeout" }
     assert_stripe_invalid(:network_uncertain) { stripe_service.call }
     original = @order.stripe_checkout_attempts.sole
@@ -58,6 +61,7 @@ class PrepareStripeCheckoutSessionTest < ActiveSupport::TestCase
     assert stripe_service(settings: changed_settings).call
     assert_equal 1, @order.stripe_checkout_attempts.count
     assert_equal @sessions.creates.first, @sessions.creates.last
+    assert_equal previous_payload, @sessions.creates.last.first
     assert_equal first_sent, original.reload.first_sent_at
     assert original.open?
     assert_equal [ false, false ], @sessions.transactions
@@ -121,6 +125,8 @@ class PrepareStripeCheckoutSessionTest < ActiveSupport::TestCase
   test "expired unpaid session with absent intent permits exactly one successor and preserves the frozen contract" do
     stripe_service.call
     previous = @order.stripe_checkout_attempts.sole
+    previous_payload = previous.request_payload.except("locale")
+    StripeCheckoutAttempt.where(id: previous.id).update_all(request_payload: previous_payload, request_digest: StripeCheckoutRequest.digest(previous_payload))
     @sessions.on_retrieve = ->(id, *) { remote_session(previous, id: id, status: "expired") }
     @products.sole.update!(name: "Changed", price_cents: 1)
     checkout = stripe_service(settings: stripe_settings(cancel_url: "https://changed.example.test/cancel")).call
@@ -133,7 +139,9 @@ class PrepareStripeCheckoutSessionTest < ActiveSupport::TestCase
     assert_equal checkout.id, current.stripe_session_id
     assert_not_equal previous.idempotency_key, current.idempotency_key
     assert_not_equal previous.request_digest, current.request_digest
-    assert_equal previous.request_payload.except("metadata", "payment_intent_data"), current.request_payload.except("metadata", "payment_intent_data")
+    assert_equal previous_payload, previous.request_payload
+    assert_equal "fr", current.request_payload.fetch("locale")
+    assert_equal previous_payload.except("metadata", "payment_intent_data"), current.request_payload.except("metadata", "payment_intent_data", "locale")
     assert_equal previous.api_version, current.api_version
     assert_equal [ false, false, false ], @sessions.transactions
   end

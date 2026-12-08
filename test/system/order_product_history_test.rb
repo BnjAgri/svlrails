@@ -18,8 +18,8 @@ class OrderProductHistoryTest < ApplicationSystemTestCase
     within "tbody" do
       assert_text "Nom commandé"
       assert_no_text "Nom catalogue modifié"
-      assert_text "17.50"
-      assert_text "35.00"
+      assert_text "17,50"
+      assert_text "35,00"
     end
     OrderItem.where(id: item.id).update_all(product_name: nil)
     visit admin_order_url(order)

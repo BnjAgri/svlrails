@@ -4,6 +4,7 @@ ruby "3.3.13"
 
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
 gem "rails", "~> 8.1.3", ">= 8.1.3.1"
+gem "rails-i18n", "~> 8.1.0"
 # Rails 8.1 passes positional options to JSON.parse; JSON 3 requires keywords.
 gem "json", "~> 2.18"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
@@ -54,6 +55,7 @@ group :test do
 end
 
 gem "devise", "~> 5.0"
+gem "devise-i18n", "~> 1.16.1"
 gem "simple_form", "~> 5.4"
 
 gem "dotenv-rails", "~> 3.2", groups: [ :development, :test ]

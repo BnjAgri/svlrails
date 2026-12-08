@@ -1,15 +1,15 @@
-<h1>Order #<%= @order.id %></h1>
-<p>Status: <%= @order.status %></p>
+<h1>Commande n°<%= @order.id %></h1>
+<p>Statut : <%= order_status_label(@order.status) %></p>
 <% if @order.pending? %>
-  <p>Payment confirmation is pending. Returning from Stripe does not confirm payment.</p>
+  <p>Le paiement est en attente de confirmation par Stripe.</p>
 <% end %>
 <table class="table">
-  <thead><tr><th>Product</th><th>Quantity</th><th>Unit price (EUR)</th><th>Line total after discount (EUR)</th></tr></thead>
+  <thead><tr><th>Produit</th><th>Quantité</th><th>Prix unitaire (€)</th><th>Total après remise (€)</th></tr></thead>
   <tbody>
     <% @items.each do |item| %>
       <tr><td><%= item.display_product_name %></td><td><%= item.quantity %></td><td><%= cart_price(item.unit_price_cents) %></td><td><%= cart_price(item.unit_price_cents * item.quantity - item.discount_cents.to_i) %></td></tr>
     <% end %>
   </tbody>
 </table>
-<p class="fw-bold">Total: <%= cart_price(@order.total_cents) %> EUR</p>
-<%= link_to "Back to cart", cart_path, class: "btn btn-outline-secondary" %>
+<p class="fw-bold">Total : <%= shop_price(@order.total_cents) %></p>
+<%= link_to "Retour au panier", cart_path, class: "btn btn-outline-secondary" %>

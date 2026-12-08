@@ -46,15 +46,15 @@ module Admin
     end
 
     def mark_sent
-      transition_order(:mark_sent!, "Order marked as sent.")
+      transition_order(:mark_sent!, "Commande marquée comme expédiée.")
     end
 
     def mark_done
-      transition_order(:mark_done!, "Order marked as completed.")
+      transition_order(:mark_done!, "Commande marquée comme terminée.")
     end
 
     def cancel
-      transition_order(:cancel!, "Order cancelled.")
+      transition_order(:cancel!, "Commande annulée.")
     end
 
     private
@@ -78,7 +78,7 @@ module Admin
       @order = Order.find(params[:id])
       changed = OrderWorkflow.new(@order).public_send(action)
       redirect_to admin_order_path(@order), status: :see_other,
-        notice: changed ? notice : "Order is already in that status."
+        notice: changed ? notice : "La commande est déjà dans ce statut."
     rescue OrderWorkflow::InvalidTransition => error
       @items = @order.order_items.includes(:product).order(:id)
       flash.now[:alert] = error.message

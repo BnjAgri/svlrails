@@ -8,7 +8,7 @@ class CheckoutTest < ActionDispatch::IntegrationTest
     product = Product.create!(name: "Sample", slug: "sample", price_cents: 1200)
     post cart_items_path, params: { product_id: product.id, quantity: 2 }
     original_cart = session[:cart].dup
-    routes = [ [ :get, "/checkout/new" ], [ :post, "/checkout" ],
+    routes = [ [ :get, "/checkout/new" ], [ :post, "/checkout" ], [ :post, "/commande/confirm" ],
       [ :post, "/orders/#{orders(:guest).id}/payment" ] ]
 
     Stripe::StripeClient.stub(:new, ->(*) { flunk "Removed purchases must never reach Stripe" }) do
@@ -39,7 +39,7 @@ class CheckoutTest < ActionDispatch::IntegrationTest
           assert_response :forbidden
           get "/commande/status"
           assert_response :not_found
-          [ "/commande", "/commande/search", "/commande/quote", "/commande/confirm",
+          [ "/commande", "/commande/search", "/commande/quote",
             "/commande/prepare_payment", "/commande/payment", "/commande/cancel" ].each do |path|
             post path
             assert_response :forbidden

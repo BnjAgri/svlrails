@@ -21,7 +21,7 @@ class OrderPaymentsTest < ActionDispatch::IntegrationTest
       end
     end
     assert_response :success
-    assert_select "p", text: /Payment confirmation is pending/
+    assert_select "p", text: /Le paiement est en attente de confirmation/
     assert_select "form[action$='/payment']", count: 0
     assert @order.reload.pending?
     assert_nil @order.paid_at
@@ -82,7 +82,7 @@ class OrderPaymentsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "tbody td", text: "Sample"
     assert_select "tbody td", text: "New catalogue name", count: 0
-    assert_select "p", text: "Total: 24.00 EUR"
+    assert_select "p", text: "Total : 24,00 €"
     assert_equal original, @order.reload.attributes
     assert_equal 1200, @order.order_items.sole.unit_price_cents
     assert_select "form[action$='/payment']", count: 0
@@ -101,11 +101,11 @@ class OrderPaymentsTest < ActionDispatch::IntegrationTest
     restore_guest_cookie
     get order_path(@order)
     assert_response :success
-    assert_select "tbody tr td:last-child", text: "150.00"
+    assert_select "tbody tr td:last-child", text: "150,00"
     sign_in users(:admin)
     get admin_order_path(@order)
     assert_response :success
-    assert_select "tbody tr td:last-child", text: "150.00"
+    assert_select "tbody tr td:last-child", text: "150,00"
   end
 
   private

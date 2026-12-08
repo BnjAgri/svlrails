@@ -22,6 +22,8 @@ module Svlrails
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
+    config.i18n.available_locales = %i[fr en]
+    config.i18n.default_locale = :fr
 
     # Use the primary database so order changes and mail jobs commit together.
     config.active_job.queue_adapter = :solid_queue

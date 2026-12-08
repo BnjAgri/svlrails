@@ -3,13 +3,14 @@ require "application_system_test_case"
 class FrontendTest < ApplicationSystemTestCase
   test "admin keeps Bootstrap presentation after navigating from the storefront" do
     visit root_url
-    click_link "Connexion"
+    click_link "Compte client"
+    assert_text "Connexion"
     find("#user_email").set(users(:admin).email)
     find("#user_password").set("password123")
     find("input[type=submit]").click
     assert_selector "body.svl-public"
     visit admin_root_url
-    assert_selector "h1", text: "Admin dashboard"
+    assert_selector "h1", text: "Tableau de bord"
     assert_selector "main.container.py-5"
     assert_no_selector "body.svl-public"
     assert_no_selector ".svl-header, .svl-footer"

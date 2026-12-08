@@ -19,14 +19,14 @@ class AdminAccessTest < ActionDispatch::IntegrationTest
     sign_in users(:customer)
     get admin_root_path
     assert_response :forbidden
-    assert_no_match "Admin dashboard", response.body
+    assert_no_match "Tableau de bord", response.body
   end
 
   test "admins can access the dashboard" do
     sign_in users(:admin)
     get admin_root_path
     assert_response :success
-    assert_select "h1", "Admin dashboard"
+    assert_select "h1", "Tableau de bord"
   end
 
   test "admin permission is checked on every request" do

@@ -5,6 +5,7 @@ require "json"
 # Builds from persisted commercial snapshots only. Never reads Product or a code.
 class StripeCheckoutRequest
   VERSION = "21N-v1"
+  LOCALE = "fr"
 
   class Invalid < StandardError
     attr_reader :code
@@ -113,7 +114,7 @@ class StripeCheckoutRequest
     raise Invalid, :invalid_delivery unless %w[relay home].include?(delivery["mode"]) && delivery["net_cents"] == order.shipping_cents
     metadata = { "order_id" => order.id.to_s, "payment_generation" => generation.to_s, "quote_digest" => order.quote_digest }
     payload = {
-      "mode" => "payment", "currency" => "eur", "customer_email" => order.customer_email,
+      "mode" => "payment", "currency" => "eur", "locale" => LOCALE, "customer_email" => order.customer_email,
       "client_reference_id" => order.id.to_s, "metadata" => metadata,
       "payment_intent_data" => { "metadata" => metadata.deep_dup }, "line_items" => lines,
       "custom_text" => { "submit" => { "message" => "Nous avons bien reçu votre commande n°#{order.id}. Votre paiement reste à effectuer." } },
@@ -138,6 +139,7 @@ class StripeCheckoutRequest
 
   def self.successor(previous)
     payload = previous.request_payload.deep_dup
+    payload["locale"] = LOCALE
     generation = (previous.generation + 1).to_s
     payload.fetch("metadata")["payment_generation"] = generation
     payload.fetch("payment_intent_data").fetch("metadata")["payment_generation"] = generation

@@ -61,7 +61,7 @@ class Product < ApplicationRecord
 
   def shipping_weight_covers_net_weight
     if net_weight_grams && shipping_weight_grams && shipping_weight_grams < net_weight_grams
-      errors.add(:shipping_weight_grams, "must be at least the net weight")
+      errors.add(:shipping_weight_grams, "doit être au moins égal au poids net")
     end
   end
 
@@ -70,9 +70,9 @@ class Product < ApplicationRecord
 
     uri = URI.parse(image_url)
     unless uri.is_a?(URI::HTTPS) && uri.host.present? && uri.userinfo.nil?
-      errors.add(:image_url, "must be an HTTPS URL without credentials")
+      errors.add(:image_url, "doit être une URL HTTPS sans identifiants")
     end
   rescue URI::InvalidURIError
-    errors.add(:image_url, "must be a valid HTTPS URL")
+    errors.add(:image_url, "doit être une URL HTTPS valide")
   end
 end

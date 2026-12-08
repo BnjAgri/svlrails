@@ -21,6 +21,25 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
     page.current_window.resize_to(1400, 1000)
   end
 
+  test "browser validation speaks French and accepts corrected checkout fields" do
+    add_cart
+    CommercialCheckoutUi.render_with(@fixture) do
+      visit commercial_checkout_url
+      click_button "Choisir mon Point Relais ou Locker"
+      assert_equal "Ce champ est obligatoire.", page.evaluate_script("document.querySelector('#guest_email').validationMessage")
+      fill_in "E-mail", with: "invite"
+      click_button "Choisir mon Point Relais ou Locker"
+      assert_equal "Saisissez une adresse e-mail valide.", page.evaluate_script("document.querySelector('#guest_email').validationMessage")
+
+      fill_guest
+      fill_in "Code postal", with: "123"
+      click_button "Choisir mon Point Relais ou Locker"
+      assert_equal "Saisissez un code postal à cinq chiffres.", page.evaluate_script("document.querySelector('#guest_postcode').validationMessage")
+      fill_in "Code postal", with: "84000"
+      assert_equal "", page.evaluate_script("document.querySelector('#guest_postcode').validationMessage")
+    end
+  end
+
   test "Home and Corsica use the real multi-action form with CSRF enabled" do
     previous = ActionController::Base.allow_forgery_protection
     ActionController::Base.allow_forgery_protection = true

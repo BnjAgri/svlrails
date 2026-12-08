@@ -9,7 +9,9 @@ class StripeCheckoutRequestTest < ActiveSupport::TestCase
     request = build(order)
     payload = request.fetch(:request_payload)
     assert_equal [ [ 2, 3950 ] ], technical_prices(payload)
+    assert_equal "fr", payload.fetch("locale")
     assert_equal "Pot historique", payload.dig("line_items", 0, "price_data", "product_data", "name")
+    assert_equal "Livraison en relais", payload.dig("shipping_options", 0, "shipping_rate_data", "display_name")
     assert_equal 0, shipping(payload)
     assert_equal 7900, request.fetch(:total_cents)
     assert_equal 1, order.order_items.count

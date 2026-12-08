@@ -9,11 +9,11 @@ class UserTest < ActiveSupport::TestCase
   test "email is required and unique regardless of case" do
     user = User.new(password: "password123")
     assert_not user.valid?
-    assert_includes user.errors[:email], "can't be blank"
+    assert user.errors.of_kind?(:email, :blank)
 
     user.email = users(:customer).email.upcase
     assert_not user.valid?
-    assert_includes user.errors[:email], "has already been taken"
+    assert user.errors.of_kind?(:email, :taken)
   end
 
   test "database rejects duplicate emails even when validations are bypassed" do

@@ -15,7 +15,7 @@ class ProductTest < ActiveSupport::TestCase
     product = Product.new
     assert_not product.valid?
     %i[name slug price_cents].each do |attribute|
-      assert_includes product.errors[attribute], "can't be blank"
+      assert product.errors.of_kind?(attribute, :blank)
     end
   end
 
@@ -23,7 +23,7 @@ class ProductTest < ActiveSupport::TestCase
     @product.save!
     duplicate = @product.dup
     assert_not duplicate.valid?
-    assert_includes duplicate.errors[:slug], "has already been taken"
+    assert duplicate.errors.of_kind?(:slug, :taken)
   end
 
   test "database rejects duplicate slugs when validations are bypassed" do
@@ -38,7 +38,7 @@ class ProductTest < ActiveSupport::TestCase
   test "negative price is rejected and zero is allowed" do
     @product.price_cents = -1
     assert_not @product.valid?
-    assert_includes @product.errors[:price_cents], "must be greater than or equal to 0"
+    assert @product.errors.of_kind?(:price_cents, :greater_than_or_equal_to)
 
     @product.price_cents = 0
     assert @product.valid?
@@ -60,7 +60,7 @@ class ProductTest < ActiveSupport::TestCase
     assert_equal "SAMPLE-PRODUCT", @product.sku
     duplicate = Product.new(name: "Other", slug: "other", sku: @product.sku, price_cents: 100)
     assert_not duplicate.valid?
-    assert_includes duplicate.errors[:sku], "has already been taken"
+    assert duplicate.errors.of_kind?(:sku, :taken)
     assert_raises ActiveRecord::RecordNotUnique do
       Product.transaction(requires_new: true) { duplicate.save!(validate: false) }
     end

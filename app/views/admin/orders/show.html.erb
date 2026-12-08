@@ -1,34 +1,34 @@
-<h1>Order #<%= @order.id %></h1>
-<p>Current status: <%= @order.status %></p>
+<h1>Commande n°<%= @order.id %></h1>
+<p>Statut actuel : <%= order_status_label(@order.status) %></p>
 <% if @order.payment_review_required? %>
-  <div class="alert alert-danger" role="alert">Administrative review required. A payment incident was recorded; the order status is unchanged. Do not ship or assume a refund has been issued.</div>
+  <div class="alert alert-danger" role="alert">Vérification administrative requise. Un incident de paiement a été enregistré. Le statut de la commande reste inchangé. Attendez la vérification avant toute expédition et confirmez tout remboursement auprès de Stripe.</div>
 <% end %>
 <% if @order.stripe_checkout_creation_pending? %>
-  <div class="alert alert-warning" role="alert">Checkout creation has an unknown outcome. Recover the existing request before cancellation.</div>
+  <div class="alert alert-warning" role="alert">La création de la session de paiement reste à confirmer. Récupérez la demande existante avant d’annuler la commande.</div>
 <% end %>
 <% if @order.pending? %>
-  <%= button_to "Cancel order", cancel_admin_order_path(@order), method: :patch, class: "btn btn-danger" %>
+  <%= button_to "Annuler la commande", cancel_admin_order_path(@order), method: :patch, class: "btn btn-danger" %>
 <% elsif @order.paid? %>
-  <%= button_to "Mark as sent", mark_sent_admin_order_path(@order), method: :patch, class: "btn btn-primary" %>
+  <%= button_to "Marquer comme expédiée", mark_sent_admin_order_path(@order), method: :patch, class: "btn btn-primary" %>
 <% elsif @order.sent? %>
-  <%= button_to "Mark as completed", mark_done_admin_order_path(@order), method: :patch, class: "btn btn-primary" %>
+  <%= button_to "Marquer comme terminée", mark_done_admin_order_path(@order), method: :patch, class: "btn btn-primary" %>
 <% end %>
 
-<h2>Customer details</h2>
+<h2>Coordonnées du client</h2>
 <p><%= @order.shipping_first_name %> <%= @order.shipping_last_name %></p>
 <p><%= @order.customer_email %></p>
 
-<h2>Shipping address</h2>
+<h2>Adresse de livraison</h2>
 <address>
   <%= @order.shipping_first_name %> <%= @order.shipping_last_name %><br>
   <%= @order.shipping_address %><br>
   <%= @order.shipping_postcode %> <%= @order.shipping_city %>
 </address>
 
-<h2>Order items</h2>
+<h2>Articles commandés</h2>
 <div class="table-responsive">
   <table class="table">
-    <thead><tr><th scope="col">Product</th><th scope="col">Quantity</th><th scope="col">Unit price (EUR)</th><th scope="col">Line total after discount (EUR)</th></tr></thead>
+    <thead><tr><th scope="col">Produit</th><th scope="col">Quantité</th><th scope="col">Prix unitaire (€)</th><th scope="col">Total après remise (€)</th></tr></thead>
     <tbody>
       <% @items.each do |item| %>
         <tr><td><%= item.display_product_name %></td><td><%= item.quantity %></td><td><%= cart_price(item.unit_price_cents) %></td><td><%= cart_price(item.unit_price_cents * item.quantity - item.discount_cents.to_i) %></td></tr>
@@ -40,29 +40,29 @@
 <%= render "packaging", items: @items %>
 <%= render "sendcloud", order: @order %>
 
-<h2>Totals</h2>
+<h2>Montants</h2>
 <dl>
-  <dt>Subtotal</dt><dd><%= cart_price(@order.subtotal_cents) %> EUR</dd>
-  <dt>Discount</dt><dd><%= cart_price(@order.discount_cents) %> EUR</dd>
-  <dt>Shipping</dt><dd><%= cart_price(@order.shipping_cents) %> EUR</dd>
+  <dt>Sous-total</dt><dd><%= cart_price(@order.subtotal_cents) %> EUR</dd>
+  <dt>Remise</dt><dd><%= cart_price(@order.discount_cents) %> EUR</dd>
+  <dt>Livraison</dt><dd><%= cart_price(@order.shipping_cents) %> EUR</dd>
   <dt>Total</dt><dd><%= cart_price(@order.total_cents) %> EUR</dd>
 </dl>
 
-<h2>Payment and timeline</h2>
+<h2>Paiement et historique</h2>
 <% @order.stripe_payment_incidents.order(:id).each do |incident| %>
-  <section class="border p-3 mb-3" aria-label="Payment incident">
-    <p>Stripe event: <%= incident.stripe_event_id %> (<%= incident.event_type %>)</p>
-    <p>Checkout: <%= incident.checkout_session_id %> — Payment intent: <%= incident.payment_intent_id.presence || "—" %></p>
-    <p>Received: <%= incident.created_at.to_fs(:long) %> — <%= cart_price(incident.amount_cents) %> <%= incident.currency.upcase %></p>
-    <p>Review: <%= incident.resolved_at ? "Resolved at #{incident.resolved_at.to_fs(:long)}" : "Required" %></p>
+  <section class="border p-3 mb-3" aria-label="Incident de paiement">
+    <p>Événement Stripe : <%= incident.stripe_event_id %> (<%= incident.event_type %>)</p>
+    <p>Session de paiement : <%= incident.checkout_session_id %> — Intention de paiement : <%= incident.payment_intent_id.presence || "—" %></p>
+    <p>Reçu le <%= l(incident.created_at, format: :long) %> — <%= cart_price(incident.amount_cents) %> <%= incident.currency.upcase %></p>
+    <p>Vérification : <%= incident.resolved_at ? "Résolue le #{l(incident.resolved_at, format: :long)}" : "Requise" %></p>
   </section>
 <% end %>
 <dl>
-  <dt>Stripe checkout session ID</dt><dd><%= @order.stripe_checkout_session_id.presence || "—" %></dd>
-  <dt>Stripe payment intent ID</dt><dd><%= @order.stripe_payment_intent_id.presence || "—" %></dd>
-  <dt>Created at</dt><dd><%= @order.created_at.to_fs(:long) %></dd>
-  <dt>Paid at</dt><dd><%= @order.paid_at&.to_fs(:long) || "—" %></dd>
-  <dt>Sent at</dt><dd><%= @order.sent_at&.to_fs(:long) || "—" %></dd>
-  <dt>Completed at</dt><dd><%= @order.completed_at&.to_fs(:long) || "—" %></dd>
+  <dt>Identifiant de la session Stripe</dt><dd><%= @order.stripe_checkout_session_id.presence || "—" %></dd>
+  <dt>Identifiant de l’intention de paiement Stripe</dt><dd><%= @order.stripe_payment_intent_id.presence || "—" %></dd>
+  <dt>Créée le</dt><dd><%= l(@order.created_at, format: :long) %></dd>
+  <dt>Payée le</dt><dd><%= @order.paid_at ? l(@order.paid_at, format: :long) : "—" %></dd>
+  <dt>Expédiée le</dt><dd><%= @order.sent_at ? l(@order.sent_at, format: :long) : "—" %></dd>
+  <dt>Terminée le</dt><dd><%= @order.completed_at ? l(@order.completed_at, format: :long) : "—" %></dd>
 </dl>
-<%= link_to "Back to orders", admin_orders_path %>
+<%= link_to "Retour aux commandes", admin_orders_path %>

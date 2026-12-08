@@ -7,7 +7,7 @@ class StripeOrderLock
     Order.connection_pool.with_connection do |connection|
       key = "hashtextextended(#{connection.quote("stripe-order-#{order.id}")}, 0)"
       acquired = connection.select_value("SELECT pg_try_advisory_lock(#{key})")
-      raise Busy, "A payment operation is in progress. Please try again." unless acquired
+      raise Busy, "Une opération de paiement est en cours. Réessayez." unless acquired
 
       begin
         yield

@@ -28,7 +28,7 @@
           <div class="<%= [:email, :street].include?(field) ? 'col-12' : 'col-sm-6' %>">
             <%= form.label field, "#{label} *", class: "form-label" %>
             <% options = { value: @form.public_send(field), required: true, autocomplete: autocomplete, maxlength: field == :email ? 254 : (field == :street ? 200 : 100), class: "form-control", aria: { invalid: @form.errors[field].any?, describedby: (@form.errors[field].any? ? "guest_#{field}_error" : nil) } } %>
-            <% options[:pattern] = "[0-9]{5}" if field == :postcode %>
+            <% options.merge!(pattern: "[0-9]{5}", title: "Saisissez un code postal à cinq chiffres.") if field == :postcode %>
             <%= field == :email ? form.email_field(field, **options) : form.text_field(field, **options) %>
             <% if @form.errors[field].any? %><p id="guest_<%= field %>_error" class="text-danger small mt-1"><%= @form.errors[field].join(" ") %></p><% end %>
           </div>

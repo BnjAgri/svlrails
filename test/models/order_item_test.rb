@@ -30,15 +30,15 @@ class OrderItemTest < ActiveSupport::TestCase
     @item.order = nil
     @item.product = nil
     assert_not @item.valid?
-    assert_includes @item.errors[:order], "must exist"
-    assert_includes @item.errors[:product], "must exist"
+    assert @item.errors.of_kind?(:order, :blank)
+    assert @item.errors.of_kind?(:product, :blank)
   end
 
   test "duplicate product in the same order is rejected" do
     @item.save!
     duplicate = @item.dup
     assert_not duplicate.valid?
-    assert_includes duplicate.errors[:product_id], "has already been taken"
+    assert duplicate.errors.of_kind?(:product_id, :taken)
   end
 
   test "database rejects duplicate products in an order when validations are bypassed" do
