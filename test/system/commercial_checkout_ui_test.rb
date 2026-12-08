@@ -112,6 +112,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
         assert_current_path commercial_checkout_path
         assert_selector "#checkout-summary-heading:focus"
         assert_selector "#checkout-summary", text: /Locker fictif de test.*20 avenue Fictive/m
+        assert_equal "000043", quoted_pickup_reference
         assert_selector ".svl-checkout-shipping", text: "3,90 €"
         assert_button "Commander et payer 63,89 €"
         assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
@@ -119,6 +120,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
         choose_pickup_point(button: "Changer le point de retrait")
         assert_field "guest_email", with: "invite@example.test"
         assert_selector "#checkout-summary", text: /Relais fictif de test.*2 place Fictive/m
+        assert_equal "000042", quoted_pickup_reference
         assert_selector "#checkout-total", text: "63,89 €"
       end
     end
@@ -135,6 +137,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
       page.execute_script("window.testPicker.failure(['Closed'])")
       assert_selector 'button[data-guest-checkout-target="search"]:focus'
       assert_field "guest_street", with: "1 rue Fictive"
+      assert_no_selector "#checkout-total"
       open_pickup_picker
       page.execute_script("window.testPicker.failure(['Indisponible'])")
       assert_text "Le sélecteur de points de retrait ne répond pas. Réessayez."
@@ -349,6 +352,13 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
     click_button "Ajouter au panier"
     assert_current_path cart_path
     assert_selector "h1", text: "Votre panier"
+  end
+
+  def quoted_pickup_reference
+    token = find("input[name=attempt_token]", visible: false).value
+    CheckoutAttempt.uncached do
+      CheckoutAttempt.find_by!(token:).commercial_quote_snapshot.dig("delivery", "selection", "service", "reference")
+    end
   end
 
   def fill_guest

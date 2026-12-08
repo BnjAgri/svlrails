@@ -8,6 +8,29 @@ Le 8 décembre, la recette de `8a1104c` sur la base `svlrails_checkout_preview` 
 
 **Finaliser les CGV et vérifier la rétractation** avant l’ouverture, en conservant la clause de non-retrait validée. La recette Stripe test et la transmission d’un Point Relais et d’un Locker à Sendcloud sont vérifiées. La concordance relevée porte sur la commande importée dans Orders API v3. La préparation manuelle et le rattachement d’une expédition restent à vérifier au stade opérationnel. [Feuille de route](ROADMAP.md#3-recetter-la-commande-de-bout-en-bout)
 
+## Traduction du sélecteur Point Relais et Locker
+
+La recette du 8 décembre a repris `272ddf6` sur `preproduction`. Rails transmet `language: "fr-fr"` au widget officiel, avec le pays France et le transporteur Mondial Relay. Le navigateur a confirmé ce paramètre dans l’iframe hébergée par Sendcloud. Chrome 143 est resté réglé sur `en-US`, à 400 × 824 et 1440 × 1000 px. La recette utilise la base PostgreSQL locale et Stripe simulé. Le contrôle public de `/commande` sur Heroku a renvoyé HTTP 403. [Options officielles du sélecteur](https://sendcloud.github.io/spp-integration-example/)
+
+| Texte relevé | Origine et résultat |
+| --- | --- |
+| « Essayez une autre endroit. » | Message de zone sans résultat hébergé par Sendcloud. À l’Île-de-Sein, il reste affiché avec `fr-fr`. Correction attendue côté fournisseur « Essayez un autre endroit. » |
+| « Opening hours unknown » et « Please check with the location directly » | Messages de la fiche du Point Relais dans l’iframe Sendcloud. Traductions attendues « Horaires non renseignés » et « Vérifiez directement auprès du point de retrait ». |
+| « Service point picker » | Titre `h1` dans le document Sendcloud. Traduction attendue « Choisir un point de retrait ». Le nom accessible de l’iframe, distinct de ce titre, est déjà « Sélectionner un point relais » avec `fr-fr`. |
+| « Improve this map » et « Popes’ Palace » | Le premier est un lien d’attribution Mapbox et le second un libellé cartographique. Les attributions et leurs liens sont présents. Les réglages de langue de Mapbox s’appliquent à l’instance qui crée la carte. Le SDK Sendcloud n’expose aucun réglage dédié pour cette carte. |
+
+Le widget reçoit le français par son paramètre documenté. Le SDK ne propose ni personnalisation de ces textes ni événement de zone sans résultat que Rails pourrait traduire. Les chaînes de l’iframe et les libellés de la carte restent à corriger par le fournisseur. [SDK public Sendcloud](https://embed.sendcloud.sc/spp/1.0.0/api.min.js) · [Langue des cartes Mapbox](https://docs.mapbox.com/help/dive-deeper/maps-internationalization/) · [Attribution Mapbox](https://docs.mapbox.com/help/dive-deeper/attribution/)
+
+| Parcours réel | Chrome 400 × 824 et 1440 × 1000 px |
+| --- | --- |
+| Point Relais Superette de la Campane | Identifiant `14727103` reçu du widget et retrouvé dans le devis enregistré par Rails. Nom et adresse du relais affichés, port offert, total de 60,00 € TTC. |
+| Locker Laverie Factory | Identifiant `13684643` reçu du widget et retrouvé dans le devis enregistré par Rails. Nom et adresse du Locker affichés, port offert, total de 60,00 € TTC. |
+| Aucun point à l’Île-de-Sein | Message de Sendcloud reproduit aux deux tailles. Aucun point proposé et aucun devis affiché. |
+
+Un premier devis du Point Relais sur ordinateur a affiché « La livraison ne peut pas être confirmée ». Le rejeu a validé le même identifiant. La recette s’est arrêtée au devis, sans création ni transmission de commande. Les **27 tests ciblés** ont réussi avec **514 assertions**. Le test navigateur relit désormais le devis Rails après chaque sélection pour comparer l’identifiant du Locker ou du Point Relais. [Récapitulatif Locker mobile](screenshots/selecteur-fr/locker-400.png) · [Récapitulatif Point Relais sur ordinateur](screenshots/selecteur-fr/relay-1440.png) · [Carte et attributions](screenshots/selecteur-fr/carte-ordinateur.png) · [Aucun résultat sur mobile](screenshots/selecteur-fr/aucun-resultat-mobile.png) · [Aucun résultat sur ordinateur](screenshots/selecteur-fr/aucun-resultat-ordinateur.png)
+
+Les panneaux Stripe et Sendcloud ont ouvert leurs pages de connexion dans le navigateur de recette. Une session vendeur authentifiée reste nécessaire pour contrôler le français après connexion et ouvrir les commandes Sendcloud existantes `922612901` et `922612916`. Le profil pourra être modifié après confirmation du réglage et de l’autorisation. [Paramètres utilisateur Stripe](https://dashboard.stripe.com/settings/user) · [Profil Sendcloud](https://support.sendcloud.com/hc/fr/articles/4418777976212-Comment-changer-votre-mot-de-passe-et-g%C3%A9rer-la-connexion-%C3%A0-votre-compte-Sendcloud)
+
 ## Recette des interfaces en français
 
 Le 8 décembre, la recette a démarré sur `preproduction` à `d0ea037`. Chrome 143 réglé sur `en-US` a été utilisé à 400 × 824 et 1440 × 1000 px. Le contrôle public de `/commande` sur Heroku a renvoyé HTTP 403. Les essais Stripe ont utilisé le bac à sable sur base locale et la livraison simulée. La vérification du widget réel Sendcloud a utilisé la recette de livraison locale, sans transmission de commande.
