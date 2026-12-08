@@ -78,6 +78,9 @@ class StripeCheckoutRequest
           raise Invalid, :unverified_configuration
         end
         data.merge!("account_id" => account_id, "payment_method_types" => payment_method_types)
+      elsif payment_method_types
+        raise Invalid, :unverified_configuration unless payment_method_types == [ "card" ]
+        data["payment_method_types"] = payment_method_types
       end
       @snapshot = CommercialQuote.deep_freeze(CommercialQuote.canonical(data))
       freeze
@@ -124,7 +127,9 @@ class StripeCheckoutRequest
       } } ],
       "success_url" => settings.snapshot.fetch("success_url"), "cancel_url" => settings.snapshot.fetch("cancel_url")
     }
-    payload["payment_method_types"] = settings.snapshot.fetch("payment_method_types") if settings.snapshot.fetch("livemode")
+    if settings.snapshot.key?("payment_method_types")
+      payload["payment_method_types"] = settings.snapshot.fetch("payment_method_types")
+    end
     validate_total!(payload, order.total_cents)
     CommercialQuote.deep_freeze({ request_payload: CommercialQuote.canonical(payload), request_digest: digest(payload),
       quote_digest: order.quote_digest, total_cents: order.total_cents, currency: "EUR",
@@ -150,12 +155,14 @@ class StripeCheckoutRequest
       raise Invalid, :request_mismatch
     end
     raise Invalid, :below_minimum if attempt.total_cents < attempt.configuration_snapshot.fetch("minimum_cents")
-    if attempt.configuration_snapshot.fetch("livemode")
-      unless attempt.configuration_snapshot["verified"] == true &&
-          attempt.configuration_snapshot["account_id"].to_s.match?(/\Aacct_[A-Za-z0-9]+\z/) &&
-          payload["payment_method_types"] == attempt.configuration_snapshot.fetch("payment_method_types")
-        raise Invalid, :unverified_configuration
-      end
+    configuration = attempt.configuration_snapshot
+    if configuration.fetch("livemode") &&
+        !(configuration["verified"] == true && configuration["account_id"].to_s.match?(/\Aacct_[A-Za-z0-9]+\z/))
+      raise Invalid, :unverified_configuration
+    end
+    if (configuration.fetch("livemode") || configuration.key?("payment_method_types")) &&
+        payload["payment_method_types"] != configuration.fetch("payment_method_types")
+      raise Invalid, :unverified_configuration
     end
     validate_total!(payload, attempt.total_cents)
     true

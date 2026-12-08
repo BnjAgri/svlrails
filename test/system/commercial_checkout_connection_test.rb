@@ -51,15 +51,18 @@ class CommercialCheckoutConnectionSystemTest < ApplicationSystemTestCase
       else
         choose "guest_mode_home"
         find("button[data-guest-checkout-target=search]").send_keys(:enter)
+        assert_current_path search_commercial_checkout_path
       end
       total = javascript ? "63,89 €" : "68,89 €"
       assert_selector "#checkout-summary-heading:focus"
       fill_in "Code promotionnel", with: @promotion.code
       find("button", text: "Appliquer", exact_text: true).send_keys(:enter)
+      assert_current_path quote_commercial_checkout_path unless javascript
       assert_selector "#checkout-promotion-result:focus"
       assert_selector "#checkout-total", text: total
       check "terms_accepted"
       find("button", text: /Commander et payer/).send_keys(:enter)
+      assert_current_path status_commercial_checkout_path, ignore_query: true
       assert_selector "h1", text: "Suivi de votre commande"
       assert_selector "#commercial-order-status:focus", text: "Commande enregistrée"
       assert_selector "#checkout-total", text: total

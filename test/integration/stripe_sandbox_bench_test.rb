@@ -111,6 +111,7 @@ class StripeSandboxBenchTest < ActionDispatch::IntegrationTest
       assert_equal "false", params["adaptive_pricing[enabled]"]
       assert_equal "false", params["automatic_tax[enabled]"]
       assert_equal "false", params["allow_promotion_codes"]
+      assert_equal "card", params["payment_method_types[0]"]
       assert_equal "Nous avons bien reçu votre commande n°#{attempt.order_id}. Votre paiement reste à effectuer.", params["custom_text[submit][message]"]
       assert_equal attempt.order_id.to_s, params["metadata[order_id]"]
       assert_equal "1", params["metadata[payment_generation]"]

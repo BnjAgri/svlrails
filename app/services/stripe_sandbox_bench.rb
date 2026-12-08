@@ -93,7 +93,8 @@ class StripeSandboxBench
   def settings
     StripeCheckoutRequest::Settings.new(success_url: "https://example.invalid/#{run.reference}/success?session_id={CHECKOUT_SESSION_ID}",
       cancel_url: "https://example.invalid/#{run.reference}/cancel", minimum_cents: 50,
-      api_version: StripeSandboxAccess::API_VERSION, livemode: false, verified: true, reference: run.reference)
+      api_version: StripeSandboxAccess::API_VERSION, livemode: false, verified: true, reference: run.reference,
+      payment_method_types: [ "card" ])
   end
 
   def stripe_service(client: nil)

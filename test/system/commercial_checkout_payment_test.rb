@@ -41,6 +41,7 @@ class CommercialCheckoutPaymentSystemTest < ApplicationSystemTestCase
           if (arguments[0] === null) field.remove(); else field.value = arguments[0];
         JS
         click_button "Continuer vers le paiement de test"
+        assert_current_path payment_commercial_checkout_path
         assert_text "ActionController::InvalidAuthenticityToken"
         assert_empty @sessions.creates
         visit status_url

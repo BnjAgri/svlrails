@@ -6,7 +6,17 @@ Le 8 décembre, la recette de `8a1104c` sur la base `svlrails_checkout_preview` 
 
 ## Prochaine action
 
-**Finaliser les CGV et vérifier la rétractation**, en conservant la clause de non-retrait validée. Avant l’ouverture, recetter le paiement hébergé par Stripe en mode test. Vérifier ensuite que le point choisi est effectivement repris dans Sendcloud après la transmission d’une commande payée. Dernier état Heroku confirmé dans ce dépôt, release `v54` et checkout commercial fermé. [Feuille de route](ROADMAP.md#2-régler-les-points-douverture-confirmés)
+La prochaine recette porte sur **Sendcloud Orders API v3**. Préparer avec le propriétaire la transmission d’une commande payée et comparer l’identifiant du Point Relais ou Locker dans Rails et dans Sendcloud. Finaliser aussi les CGV et vérifier la rétractation avant l’ouverture, en conservant la clause de non-retrait validée. [Feuille de route](ROADMAP.md#3-recetter-la-commande-de-bout-en-bout)
+
+## Recette Stripe Checkout en mode test
+
+Le 8 décembre, le banc a utilisé la base locale `svlrails_stripe_sandbox` sur socket Unix et le compte Stripe test déjà attesté. Les neuf migrations en attente de cette base ont été appliquées. Une interface locale temporaire a repris le panier, les formulaires et le suivi Rails avec un retour HTTPS sur localhost. La livraison était fictive. Le banc a utilisé son panier synthétique à 37,90 € TTC, soit 35,00 € de produits, 1,00 € de remise et 3,90 € de port. Les vérifications de prix ont rapproché le devis Rails, l’écran hébergé et `amount_total=3790`, `currency=eur`, `livemode=false` dans Stripe. Les nouveaux devis du banc fixent la carte comme moyen de paiement. [Banc sandbox](../app/services/stripe_sandbox_bench.rb) · [Procédure Stripe](https://docs.stripe.com/checkout/fulfillment?ui=full-page)
+
+- **Paiement direct, commande locale n° 8.** La carte de test a abouti sur Checkout. Rails a affiché « Paiement confirmé » au retour. Stripe CLI a transféré l’événement signé et le webhook local a répondu HTTP 200. La session, le paiement et le montant concordent avec la commande payée dans Rails. La génération est unique et les deux notifications simulées ont été enregistrées une fois chacune.
+- **Abandon et reprise, commande locale n° 9.** Le lien de retour de Stripe a affiché « Paiement interrompu ». La session Stripe était ouverte et impayée, la commande Rails restait impayée et le registre local ne contenait aucune notification de confirmation. « Reprendre le paiement » a rouvert la même session à 37,90 € TTC. Le paiement test a abouti, le webhook transféré par Stripe CLI a reçu HTTP 200 et le suivi a affiché « Paiement confirmé ». La session et le paiement correspondent à une seule commande payée, avec une seule génération et deux notifications simulées uniques.
+- **Rejeu et régressions.** Le rejeu d’un événement signé déjà traité et d’un second événement portant le même paiement est couvert par le test du banc. Rails répond HTTP 200 et ne duplique ni les notifications ni l’utilisation de la promotion. La suite ciblée a réussi avec 62 tests et 1 073 assertions sur PostgreSQL local. Deux tests navigateur attendent désormais le changement de page après un POST natif avant de vérifier son contenu. Les sessions Stripe d’essais préliminaires sont restées impayées. [Test du banc](../test/integration/stripe_sandbox_bench_test.rb)
+
+Le contrôle public de `/commande` sur Heroku a renvoyé HTTP 403 pendant la recette. La recette Stripe s’est arrêtée au paiement confirmé et au registre local des notifications simulées. La transmission de la commande et la reprise effective de l’identifiant du point dans Sendcloud restent à vérifier.
 
 ## Checkout sur une page
 
