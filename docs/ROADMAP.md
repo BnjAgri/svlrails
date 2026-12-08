@@ -10,7 +10,7 @@ Prochain ticket après le bouclage du blog. Examiner l’achat invité, l’iden
 
 ### Blog historique — terminé en local
 
-Trail et Cyclisme ont été publiés à leur date historique après validation de Benjamin. Protéines reste en brouillon sur décision éditoriale. Les anciennes URL de Trail et Cyclisme aboutissent en 301 à leurs fiches et les deux anciennes entrées des revendeurs aboutissent à `/points-de-vente/`. « Dans les médias... » reste accessible sur son URL historique. [Verdicts et relevé HTTP](HANDOVER.md#bouclage-du-blog-historique) · [Inventaire initial](HANDOVER.md#inventaire-du-blog-wordpress-et-des-url-historiques)
+Trail et Cyclisme ont été publiés à leur date historique après validation de Benjamin. Protéines est publié en local au 21/01/2022 à la demande de Benjamin. Les anciennes URL de Trail, Cyclisme et Protéines aboutissent en 301 à leurs fiches et les deux anciennes entrées des revendeurs aboutissent à `/points-de-vente/`. « Dans les médias... » reste accessible sur son URL historique. [Verdicts et relevé HTTP](HANDOVER.md#bouclage-du-blog-historique) · [Inventaire initial](HANDOVER.md#inventaire-du-blog-wordpress-et-des-url-historiques)
 
 ### Valider les points de vente et la carte Mapbox
 

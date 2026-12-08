@@ -102,7 +102,7 @@ class BlogTest < ActionDispatch::IntegrationTest
     importer = WordpressBlogImport.new
     admin = users(:admin)
     assert_difference "Article.count", 5 do
-      assert_difference "Article.published.count", 3 do
+      assert_difference "Article.published.count", 4 do
         importer.import!(admin:)
       end
     end
@@ -110,7 +110,7 @@ class BlogTest < ActionDispatch::IntegrationTest
     media = Article.find_by!(legacy_path: Article::MEDIA_PATH)
     get blog_path
     assert_select "article:first-of-type h2 a[href=?]", Article::MEDIA_PATH, text: media.title
-    assert_select "article", count: 4
+    assert_select "article", count: 5
     {
       "/spiruline-et-trail/" => "/?p=2026",
       "/spiruline-et-cyclisme/" => "/?p=2037"
@@ -151,12 +151,28 @@ class BlogTest < ActionDispatch::IntegrationTest
     assert_response :moved_permanently
 
     review = Article.find_by!(legacy_path: "/proteines-que-vous-apporte-vraiment-la-spiruline/")
+    destination = blog_article_path(slug: review.slug)
+    assert_equal Time.utc(2022, 1, 21, 15, 50, 40), review.published_at
+    get blog_path
+    assert_select "article h2 a[href=?]", destination, text: review.title
+    [ review.legacy_path, "/?p=2107", "/category/alimentation/" ].each do |path|
+      get path
+      assert_response :moved_permanently
+      assert_redirected_to destination
+      follow_redirect!
+      assert_response :ok
+      assert_select "article h1", text: review.title
+      assert_select "article img[src=?]", review.image_url
+      assert_select "article > p time", text: "21/01/2022"
+    end
+
+    sign_in admin
+    patch unpublish_admin_article_path(review)
     [ review.legacy_path, blog_article_path(slug: review.slug), "/?p=2107", "/category/alimentation/" ].each do |path|
       get path
       assert_response :not_found
     end
 
-    sign_in admin
     patch admin_article_path(media), params: { article: {
       slug: "reportages-sur-la-ferme", content: '<p><a href="javascript:alert(1)" onclick="alert(2)">Archive</a></p>'
     } }
