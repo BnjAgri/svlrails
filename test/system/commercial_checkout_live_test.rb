@@ -1,7 +1,9 @@
 require "application_system_test_case"
+require_relative "../support/sendcloud_picker_browser"
 require_relative "../support/commercial_checkout_live"
 
 class CommercialCheckoutLiveSystemTest < ApplicationSystemTestCase
+  include SendcloudPickerBrowser
   include CommercialCheckoutLive
   self.use_transactional_tests = false
 
@@ -52,12 +54,11 @@ class CommercialCheckoutLiveSystemTest < ApplicationSystemTestCase
       assert_field "guest_street", with: @guest[:street]
       assert_field "guest_postcode", with: @guest[:postcode]
       assert_field "guest_city", with: @guest[:city]
-      choose "guest_mode_home" if home
-      click_button "Choisir mon Point Relais ou Locker" unless home
       fill_in "guest_phone", with: @guest[:phone]
-      unless home
-        click_button "Choisir mon Point Relais ou Locker"
-        click_button "Choisir Relais fictif HTTP"
+      if home
+        choose "guest_mode_home"
+      else
+        choose_pickup_point
       end
       assert_selector "#checkout-total", text: home ? "87,90 €" : "79,00 €"
       assert_selector "#checkout-summary", text: /2 × .*79,00 €/

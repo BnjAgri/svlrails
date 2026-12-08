@@ -27,15 +27,15 @@ class CommercialCheckoutsController < ApplicationController
     @selection_token = nil
     return render_invalid_form unless @form.valid?
 
-    @listing = delivery_preparation.search(@form.delivery_request, owner: CheckoutAttempt.session_digest(session))
-    if @form.mode == "home"
-      @selection_token = @listing.fetch("choices").sole.fetch("selection_token")
-      @listing = nil
-      calculate_quote
-      @focus_target = "checkout-summary-heading"
-    else
-      @focus_target = "checkout-results-heading"
+    if @form.mode == "relay"
+      @error = "Activez JavaScript pour ouvrir le sélecteur de points de retrait."
+      return render_invalid_form
     end
+
+    listing = delivery_preparation.search(@form.delivery_request, owner: CheckoutAttempt.session_digest(session))
+    @selection_token = listing.fetch("choices").sole.fetch("selection_token")
+    calculate_quote
+    @focus_target = "checkout-summary-heading"
     render :show
   end
 
@@ -43,7 +43,13 @@ class CommercialCheckoutsController < ApplicationController
     prepare_submission
     return render_invalid_form unless @form.valid?
 
-    calculate_quote
+    if params.key?(:pickup_reference)
+      @selection_token = nil
+      @quote, @selection_token = checkout_service.quote_for_pickup!(request: @form.delivery_request,
+        reference: params[:pickup_reference], promotion_code: @form.promotion_code)
+    else
+      calculate_quote
+    end
     @focus_target = params[:quote_action] == "apply" ? "checkout-promotion-result" : "checkout-summary-heading"
     render :show
   end
@@ -243,9 +249,6 @@ class CommercialCheckoutsController < ApplicationController
         @retry_home = true
         @error = "La vérification de la livraison à domicile a échoué. Réessayez."
       end
-    elsif action_name == "search" && error.is_a?(Delivery::Preparation::Error) &&
-        !%i[invalid_address invalid_recipient destination_not_allowed service_unavailable].include?(error.code)
-      @error = "La recherche des points de retrait a échoué. Réessayez."
     end
     @focus_target = "checkout-errors"
     @phone_required = error.is_a?(Delivery::Preparation::Error) && error.code == :invalid_recipient

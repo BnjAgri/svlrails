@@ -1,8 +1,29 @@
 import { Controller } from "@hotwired/stimulus"
 
+const pickerScriptUrl = "https://embed.sendcloud.sc/spp/1.0.0/api.min.js"
+let pickerScript
+
+function loadPickupPicker() {
+  if (window.sendcloud?.servicePoints) return Promise.resolve(window.sendcloud.servicePoints)
+
+  pickerScript ||= new Promise((resolve, reject) => {
+    const script = document.createElement("script")
+    script.src = pickerScriptUrl
+    script.onload = () => resolve(window.sendcloud?.servicePoints)
+    script.onerror = () => {
+      script.remove()
+      pickerScript = undefined
+      reject(new Error("Le sélecteur Sendcloud ne répond pas."))
+    }
+    document.head.append(script)
+  })
+  return pickerScript
+}
+
 // The server supplies the amounts and the payment submission stays a native POST.
 export default class extends Controller {
-  static targets = ["search", "progress", "listing", "summary", "notice", "choose", "apply", "refresh", "payment", "token", "promotion"]
+  static targets = ["search", "progress", "summary", "notice", "changePickup", "apply", "refresh", "payment", "token", "promotion"]
+  static values = { pickupKey: String, quoteUrl: String }
 
   revision = 0
 
@@ -19,6 +40,12 @@ export default class extends Controller {
   disconnect() {
     clearTimeout(this.searchTimer)
     this.revision++
+    this.closePickup()
+  }
+
+  closePickup() {
+    this.openPicker?.close()
+    this.openPicker = undefined
   }
 
   invalidate(event) {
@@ -34,8 +61,6 @@ export default class extends Controller {
     this.paymentTargets.forEach(button => { button.disabled = true })
 
     if (!["guest[email]", "guest[promotion_code]"].includes(field)) {
-      this.listingTarget.hidden = true
-      this.chooseTargets.forEach(button => { button.disabled = true })
       this.tokenTargets.forEach(input => { input.value = "" })
       this.applyTargets.concat(this.refreshTargets).forEach(button => { button.disabled = true })
     }
@@ -57,14 +82,68 @@ export default class extends Controller {
 
     event.preventDefault()
     clearTimeout(this.searchTimer)
+    const relay = event.target.elements["guest[mode]"].value === "relay"
+    if (relay && (button === this.searchTarget || this.changePickupTargets.includes(button))) {
+      this.choosePickup(event.target, button)
+      return
+    }
     this.refresh(event.target, button, { automatic: false })
   }
 
-  refresh(form, button, { automatic }) {
+  async choosePickup(form, button) {
+    if (this.openingPicker || this.openPicker) return
+    if (!this.pickupKeyValue) {
+      this.progressTarget.textContent = "Le sélecteur de points de retrait est indisponible. Réessayez plus tard."
+      return
+    }
+
     const revision = ++this.revision
-    const pickupSelected = this.chooseTargets.includes(button)
-    const action = button.hasAttribute("formaction") ? button.formAction : form.action
+    this.openingPicker = true
+    this.progressTarget.textContent = "Ouverture du sélecteur de points de retrait…"
+    const restoreFocus = (message = "") => {
+      this.openPicker = undefined
+      if (revision !== this.revision) return
+      this.progressTarget.textContent = message
+      button.focus()
+    }
+
+    try {
+      const picker = await loadPickupPicker()
+      if (revision !== this.revision) return
+      this.openPicker = picker
+      picker.open({
+        apiKey: this.pickupKeyValue,
+        country: form.elements["guest[country_code]"].value.toLowerCase(),
+        language: "fr-fr",
+        postalCode: form.elements["guest[postcode]"].value.trim(),
+        city: form.elements["guest[city]"].value.trim(),
+        carriers: "mondial_relay"
+      }, point => {
+        this.openPicker = undefined
+        if (revision !== this.revision) return
+        const reference = String(point?.id ?? "")
+        if (!/^[0-9]{1,20}$/.test(reference)) {
+          restoreFocus("Le point de retrait est introuvable. Choisissez-en un autre.")
+          return
+        }
+        this.refresh(form, button, { automatic: false, pickupReference: reference })
+      }, errors => {
+        restoreFocus(errors?.includes("Closed") ? "" : "Le sélecteur de points de retrait ne répond pas. Réessayez.")
+      })
+      if (this.openPicker) this.progressTarget.textContent = ""
+    } catch {
+      restoreFocus("Le sélecteur de points de retrait ne répond pas. Réessayez.")
+    } finally {
+      this.openingPicker = false
+    }
+  }
+
+  refresh(form, button, { automatic, pickupReference }) {
+    const revision = ++this.revision
+    const formAction = button.hasAttribute("formaction") ? button.formAction : form.action
+    const action = pickupReference ? this.quoteUrlValue : formAction
     const data = new FormData(form, button)
+    if (pickupReference) data.set("pickup_reference", pickupReference)
     this.paymentTargets.forEach(payment => { payment.disabled = true })
     this.progressTarget.textContent = "Vérification en cours…"
 
@@ -98,7 +177,7 @@ export default class extends Controller {
         checkout.querySelector('[data-guest-checkout-target="progress"]').textContent = "Livraison et total actualisés."
       } else {
         this.element.replaceWith(checkout)
-        if (pickupSelected && destination?.id === "checkout-summary-heading") {
+        if (pickupReference && destination?.id === "checkout-summary-heading") {
           destination.focus({ preventScroll: true })
           destination.scrollIntoView({ block: "start", behavior: "instant" })
         } else {

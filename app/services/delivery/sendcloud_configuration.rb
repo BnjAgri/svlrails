@@ -9,6 +9,11 @@ module Delivery
     attr_reader(*PARCEL_FIELDS)
     attr_reader :home_shipping_option_code, :locker_shipping_option_code
 
+    def self.picker_public_key
+      key = ENV["SENDCLOUD_PUBLIC_KEY"].presence || Rails.application.credentials.dig(:sendcloud, :public_key)
+      key if key.is_a?(String) && key.match?(/\A[A-Za-z0-9_-]+\z/)
+    end
+
     def self.load
       credentials = Rails.application.credentials
       read = ->(key) { ENV["SENDCLOUD_#{key.upcase}"].presence || credentials.dig(:sendcloud, key.to_sym) }

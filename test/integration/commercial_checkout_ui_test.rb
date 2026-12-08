@@ -54,7 +54,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
         assert_select "h1", "Votre commande"
         assert_select "input#guest_mode_home:not([disabled])"
         assert_select "select#guest_country_code option", count: 1
-        search_relay
+        select_relay
         assert_select "#checkout-total", "60,00 €"
         assert_select ".svl-checkout-totals", text: /Offerte/
         @guest[:promotion_code] = promotion.code
@@ -103,7 +103,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
 
   test "invalid or expired code requires correction and never leaves a usable summary" do
     CommercialCheckoutUi.render_with(@fixture) do
-      search_relay
+      select_relay
       [ "INCONNU", "EXPIREUI" ].each do |code|
         PromotionCode.create!(code: code, fixed_amount_cents: 10, active: true, ends_at: 1.hour.ago) if code == "EXPIREUI"
         @guest[:promotion_code] = code
@@ -129,13 +129,21 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
 
   test "relay ids forged tokens changed address another browser and expired selections are refused" do
     CommercialCheckoutUi.render_with(@fixture) do
-      search_relay
+      [ "../points/42", "42", { id: "000042" } ].each do |reference|
+        post quote_commercial_checkout_path, params: { guest: @guest, pickup_reference: reference }
+        assert_response :unprocessable_content
+        assert_select "#checkout-total", count: 0
+      end
+      post quote_commercial_checkout_path, params: { guest: @guest.merge(mode: "home"), pickup_reference: "000042" }
+      assert_response :unprocessable_content
+      assert_empty @fixture.home.verifications
+      select_relay
       [ "000042", "forged" ].each do |forged|
         @token = forged
         quote_relay(expected: :unprocessable_content)
         assert_select ".alert-danger", text: /choix a expiré/
       end
-      search_relay
+      select_relay
       valid = @token
       @guest[:street] = "3 rue Fictive"
       quote_relay(expected: :unprocessable_content)
@@ -152,27 +160,24 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "closed relay unavailable provider phone requirement empty list and Corsica are explicit" do
+  test "the picked relay is verified for availability telephone and Corsica" do
     CommercialCheckoutUi.render_with(@fixture) do
-      @fixture.relay.empty = true
-      post search_commercial_checkout_path, params: { guest: @guest }
-      assert_select "[role=status]", text: /Aucun Point Relais ou Locker disponible/
-      @fixture.relay.empty = false
-      search_relay
+      select_relay
       @fixture.relay.overrides["available"] = false
       quote_relay(expected: :unprocessable_content)
       assert_select ".alert-danger", text: /pas disponible/
-      @fixture.relay.overrides.clear
+      @fixture.relay.overrides.delete("available")
       @fixture.relay.overrides["phone_required"] = true
-      post search_commercial_checkout_path, params: { guest: @guest.merge(phone: "") }
+      post quote_commercial_checkout_path, params: { guest: @guest.merge(phone: ""), pickup_reference: "000042" }
       assert_select ".alert-danger", text: /numéro de téléphone/
       @fixture.resolver.overrides["department_code"] = "2A"
-      post search_commercial_checkout_path, params: { guest: @guest }
-      assert_select "button[name=selection_token]", count: 1
+      select_relay
+      assert_select "input[name=selection_token]", count: 1
       @fixture.resolver.overrides.clear
       @fixture.relay.failure = Delivery::Preparation::Error.new("Service indisponible, réessayez plus tard.")
-      post search_commercial_checkout_path, params: { guest: @guest }
-      assert_select ".alert-danger", text: /La recherche des points de retrait a échoué/
+      post quote_commercial_checkout_path, params: { guest: @guest, pickup_reference: "000042" }
+      assert_select ".alert-danger", text: /La livraison ne peut pas être confirmée/
+      assert_select "#checkout-total", count: 0
     end
   end
 
@@ -180,7 +185,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     CommercialCheckoutUi.render_with(@fixture) do
       original = ActionController::Base.allow_forgery_protection
       ActionController::Base.allow_forgery_protection = true
-      post search_commercial_checkout_path, params: { guest: @guest }
+      post quote_commercial_checkout_path, params: { guest: @guest, pickup_reference: "000042" }
       assert_response :unprocessable_content
       assert_empty @fixture.resolver.calls
     ensure
@@ -192,7 +197,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     output = StringIO.new
     previous_logger = ActiveRecord::Base.logger
     ActiveRecord::Base.logger = ActiveSupport::Logger.new(output)
-    CommercialCheckoutUi.render_with(@fixture) { search_relay }
+    CommercialCheckoutUi.render_with(@fixture) { select_relay }
     assert_includes output.string, "commercial_quote_snapshot"
     assert_includes output.string, "[FILTERED]"
     assert_not_includes output.string, "Invite@example.test"
@@ -207,12 +212,9 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     CommercialCheckoutUi.render_with(@fixture) do
       get commercial_checkout_path
       assert_select "[autofocus]", count: 0
-      post search_commercial_checkout_path, params: { guest: @guest }
-      assert_select "h3#checkout-results-heading[autofocus][tabindex='-1']"
-      assert_select "[autofocus]", count: 1
-      @token = css_select("button[name=selection_token]").sole["value"]
-      quote_relay
+      select_relay
       assert_select "#checkout-summary-heading[autofocus]"
+      assert_select "[autofocus]", count: 1
       post quote_commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_action: "apply" }
       assert_select "#checkout-promotion-result[autofocus]", text: /Aucun code appliqué/
       assert_select "[autofocus]", count: 1
@@ -226,7 +228,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     CommercialCheckoutUi.render_with(@fixture) do
       error = Delivery::Preparation::Error.new("Relais non vérifié : contrat technique", code: :service_unavailable)
       @fixture.relay.failure = error
-      post search_commercial_checkout_path, params: { guest: @guest }
+      post quote_commercial_checkout_path, params: { guest: @guest, pickup_reference: "000042" }
       assert_response :unprocessable_content
       assert_select "#checkout-errors", text: /choisissez une autre livraison/
       assert_not_includes response.body, "contrat technique"
@@ -234,7 +236,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
       assert_equal "Relais non vérifié : contrat technique", error.message
       assert_select "[autofocus]", count: 1
       @fixture.relay.failure = nil
-      search_relay
+      select_relay
       error = CalculateCommercialCheckout::Invalid.new(:quota_reached, "Quota et compteur techniques")
       failing_checkout = Object.new
       failing_checkout.define_singleton_method(:quote!) { |**| raise error }
@@ -257,11 +259,11 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     assert_select "form", count: 0
   end
 
-  def search_relay
-    post search_commercial_checkout_path, params: { guest: @guest }
+  def select_relay
+    post quote_commercial_checkout_path, params: { guest: @guest, pickup_reference: "000042",
+      name: "Nom envoyé par le navigateur", total_cents: 1, department_code: "84" }
     assert_response :success
-    @token = css_select("button[name=selection_token]").sole["value"]
-    quote_relay
+    @token = css_select("input[name=selection_token]").sole["value"]
   end
 
   def quote_relay(expected: :success)

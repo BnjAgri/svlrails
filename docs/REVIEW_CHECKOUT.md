@@ -46,7 +46,7 @@ Avec JavaScript actif, le trajet nominal charge trois pages avant le retour, le 
 | Point Relais ou Locker | 6 écrans · 6 actions | 5 états · 5 actions |
 | Domicile | 6 écrans · 7 actions | 4 états · 4 actions |
 
-En Point Relais ou Locker, cliquer sur « Choisir mon Point Relais ou Locker » puis sur le lieu, sur la carte ou dans la liste. La carte de proximité sans fond de rues situe les lieux autour de l’adresse et donne des distances à vol d’oiseau. La liste reste disponible si des positions manquent. Un clic affiche le récapitulatif, avec une action pour changer le point. En cas de recherche vide, le client peut changer d’adresse ou de mode. Un échec technique invite à réessayer.
+En Point Relais ou Locker, « Choisir mon Point Relais ou Locker » ouvre le widget Sendcloud filtré sur Mondial Relay. Le widget affiche le secteur du code postal et de la commune, et laisse consulter les points sur un fond de rues ou dans sa liste. À 400 px, le chevron à droite de la recherche replie la liste pour dégager la carte. Après confirmation d’un point, le récapitulatif présente son nom, son adresse, le port et le total TTC. « Changer le point de retrait » rouvre le widget avec les coordonnées déjà saisies. [Paramètres du widget](https://sendcloud-public.gitlab.io/spp-integration-example/)
 
 Au domicile, cocher « À domicile ». Dès que les champs nécessaires sont valides, le récapitulatif affiche l’adresse vérifiée et le total sur place. Un refus de livraison invite à choisir l’autre mode. Un échec technique permet de réessayer. Sans JavaScript, le bouton de vérification à domicile reste disponible.
 
@@ -54,16 +54,14 @@ Le clic sur « Commander et payer » enregistre une commande invitée avant la r
 
 ### Ouvrir la recette dans un navigateur
 
-Depuis le dépôt, avec PostgreSQL local démarré, les gems installées et un rôle autorisé à créer une base locale, lancer la commande suivante. Le dossier du socket PostgreSQL est `/var/run/postgresql` par défaut. Pour une instance dédiée, fournir `PGHOST` avec le dossier du socket et `PGPORT` avec son port.
+Depuis le dépôt, avec PostgreSQL local démarré, les gems installées et un rôle autorisé à créer une base locale, lancer la commande suivante. Le dossier du socket PostgreSQL est `/var/run/postgresql` par défaut. Pour une instance dédiée, fournir `PGHOST` avec le dossier du socket et `PGPORT` avec son port. Activer « Service Points » et Mondial Relay dans l’intégration API Sendcloud. Dans la configuration locale protégée, renseigner `SENDCLOUD_PUBLIC_KEY`, `SENDCLOUD_SECRET_KEY`, `SENDCLOUD_SENDER_STREET`, `SENDCLOUD_SENDER_POSTCODE` et `SENDCLOUD_SENDER_CITY` ou leurs équivalents dans les credentials Rails. Le lanceur utilise les dimensions mesurées du colis de deux pots. [Configuration officielle](https://support.sendcloud.com/hc/en-us/articles/44403180314641-Service-points-for-API-Integrations)
 
 ```sh
-bundle exec ruby script/checkout_preview.rb
+CHECKOUT_PREVIEW_SENDCLOUD=1 bundle exec ruby script/checkout_preview.rb
 ```
 
 1. Ouvrir [la recette locale](http://127.0.0.1:3100/recette-checkout), cliquer sur « Préparer le panier de recette », puis « Commander ». Le panier contient deux pots fictifs à 60,00 €.
-2. Saisir `invite@example.test`, Alice, Exemple, `1 rue Fictive`, `84000`, `Ville de test`. La France est préremplie. À domicile, le total attendu est **68,90 €**. Au Point Relais ou Locker, il est de **60,00 €**. Pour vérifier le seuil de port, appliquer le code `RECETTE` au retrait. La remise de 0,01 € donne un port de 3,90 € et un total de **63,89 €**.
+2. Saisir `invite@example.test`, Alice, Exemple, `1 rue de la République`, `84000`, `Avignon` et `0600000000`. La France est préremplie. Sélectionner un Point Relais ou Locker disponible pour obtenir un total de **60,00 €**. Pour vérifier le seuil de port, appliquer le code `RECETTE` au retrait. La remise de 0,01 € donne un port de 3,90 € et un total de **63,89 €**.
 3. Accepter les CGV et cliquer sur « Commander et payer ». Dans « Paiement simulé », choisir le retour confirmé, en attente ou interrompu. Pour essayer l’annulation définitive, interrompre le paiement puis cliquer sur « Vérifier et annuler la commande ». Repartir du lien de recette pour lancer un nouveau parcours.
 
-Le serveur écoute sur `127.0.0.1` et crée ou met à jour la base dédiée `svlrails_checkout_preview`. Il utilise les doubles de recette de Rails et les données de livraison fictives. Les jobs restent en mémoire, sans envoi d’e-mail. Arrêter le serveur avec Ctrl+C. [Lanceur](../script/checkout_preview.rb)
-
-Pour vérifier les variantes du sélecteur, choisir le repère du Locker, rouvrir les résultats avec « Changer le point de retrait » et sélectionner le Point Relais dans la liste. Avec `90 rue Fictive`, la recherche ne retourne aucun point. Avec `99 rue Fictive`, elle simule un échec technique. Revenir à `1 rue Fictive` pour retrouver les deux lieux.
+Le serveur écoute sur `127.0.0.1` et crée ou met à jour la base dédiée `svlrails_checkout_preview`. En mode Sendcloud, les appels de livraison consultent les points, leur disponibilité et les options de livraison. Stripe reste simulé et les jobs restent en mémoire, sans envoi d’e-mail. Pour essayer le domicile en simulation hors ligne, omettre `CHECKOUT_PREVIEW_SENDCLOUD` et saisir `1 rue Fictive`, `84000`, `Ville de test` avec les mêmes coordonnées de contact. Arrêter le serveur avec Ctrl+C. [Lanceur](../script/checkout_preview.rb)

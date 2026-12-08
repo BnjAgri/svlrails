@@ -518,11 +518,9 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
 
   def accept_quote(promotion: false)
     @guest[:promotion_code] = promotion ? @promotion.code : ""
-    post search_commercial_checkout_path, params: { guest: @guest }
+    post quote_commercial_checkout_path, params: { guest: @guest, pickup_reference: "000042" }
     assert_response :success
-    @token = css_select("button[name=selection_token]").sole["value"]
-    post quote_commercial_checkout_path, params: { guest: @guest, selection_token: @token }
-    assert_response :success
+    @token = css_select("input[name=selection_token]").sole["value"]
     @digest = css_select("input[name=quote_digest]").sole["value"]
     @attempt_token = css_select("input[name=attempt_token]").sole["value"]
     assert_select "button", text: /Commander et payer/

@@ -1,7 +1,9 @@
 require "application_system_test_case"
+require_relative "../support/sendcloud_picker_browser"
 require_relative "../support/commercial_checkout_flow"
 
 class CommercialCheckoutPaymentSystemTest < ApplicationSystemTestCase
+  include SendcloudPickerBrowser
   include CommercialCheckoutFlow
   self.use_transactional_tests = false
 
@@ -107,8 +109,7 @@ class CommercialCheckoutPaymentSystemTest < ApplicationSystemTestCase
     end
     choose "guest_mode_home" if home
     unless home
-      click_button "Choisir mon Point Relais ou Locker"
-      click_button "Choisir Relais fictif de test"
+      choose_pickup_point
     end
     assert_selector "#checkout-total"
     check "terms_accepted"

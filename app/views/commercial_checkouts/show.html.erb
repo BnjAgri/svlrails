@@ -1,6 +1,8 @@
 <% content_for :title, "Votre commande | Spiruline Ventoux Luberon" %>
 <% content_for :head do %><meta name="robots" content="noindex, nofollow"><% end %>
-<div class="svl-checkout mx-auto" data-controller="guest-checkout">
+<% picker_key = checkout_pickup_key %>
+<%= tag.div class: "svl-checkout mx-auto", data: { controller: "guest-checkout", action: "turbo:before-cache@document->guest-checkout#closePickup",
+  guest_checkout_pickup_key_value: picker_key, guest_checkout_quote_url_value: quote_commercial_checkout_path } do %>
   <p class="small text-uppercase fw-bold">Spiruline Ventoux Luberon</p>
   <h1 class="svl-editorial-heading">Votre commande</h1>
   <p>Commandez sans créer de compte.</p>
@@ -35,7 +37,7 @@
           <%= form.label :country_code, "Pays *", class: "form-label" %>
           <%= form.select :country_code, [["France métropolitaine, Corse comprise", "FR"]], { selected: @form.country_code }, class: "form-select" %>
         </div>
-        <% if @phone_required || @form.phone.present? %>
+        <% if picker_key || @phone_required || @form.phone.present? %>
           <div class="col-sm-6">
             <%= form.label :phone, "Téléphone portable demandé par Mondial Relay *", class: "form-label" %>
             <%= form.telephone_field :phone, value: @form.phone, required: true, autocomplete: "tel", maxlength: 30, class: "form-control" %>
@@ -74,12 +76,6 @@
       <% if @quote && @form.mode == "home" %>
         <p><%= link_to "Voir le total à payer", "#checkout-summary-heading", data: { turbo: false } %></p>
       <% end %>
-      <div data-guest-checkout-target="listing" aria-live="polite" class="mt-3">
-        <% if @listing %>
-          <%= tag.h3("Choisissez votre Point Relais ou Locker", class: "h5", id: "checkout-results-heading", tabindex: -1, autofocus: @focus_target == "checkout-results-heading") %>
-          <%= render "pickup_choices", listing: @listing %>
-        <% end %>
-      </div>
     </section>
     <section id="checkout-promotion" class="svl-checkout-section" aria-labelledby="checkout-promotion-heading">
       <h2 id="checkout-promotion-heading" class="h4">Un code promotionnel ?</h2>
@@ -115,7 +111,7 @@
           <p class="svl-checkout-delivery-commitment mt-3" id="checkout-delivery-commitment"><strong><%= SalesTerms::DELIVERY_COMMITMENT %></strong><br><small><%= SalesTerms::DELIVERY_NOTE %></small></p>
           <div class="d-flex flex-wrap column-gap-3 align-items-center mt-2">
             <% if @form.mode == "relay" %>
-              <%= button_tag "Changer le point de retrait", class: "btn btn-link px-0" %>
+              <%= button_tag "Changer le point de retrait", class: "btn btn-link px-0", data: { guest_checkout_target: "changePickup" } %>
             <% end %>
             <%= link_to "Modifier la livraison", "#guest_mode", data: { turbo: false } %>
           </div>
@@ -128,4 +124,4 @@
     </section>
   <% end %>
   <% unless checkout_open? %><p><button type="button" class="btn svl-shop-button" disabled>Paiement Stripe bientôt disponible</button></p><% end %>
-</div>
+<% end %>

@@ -1,33 +1,6 @@
 module CommercialCheckoutsHelper
-  def checkout_pickup_map(listing)
-    origin = listing["map_origin"]
-    return {} unless origin
-
-    longitude_scale = Math.cos(origin.fetch("latitude") * Math::PI / 180)
-    locations = listing.fetch("choices").each_with_index.filter_map do |choice, index|
-      position = choice["position"]
-      next unless position
-
-      east = (position.fetch("longitude") - origin.fetch("longitude")) * longitude_scale
-      north = position.fetch("latitude") - origin.fetch("latitude")
-      [ index, east, north ]
-    end
-    extent = locations.flat_map { |_index, east, north| [ east.abs, north.abs ] }.max || 0
-    extent = [ extent, 0.001 ].max
-
-    locations.to_h do |index, east, north|
-      distance = Math.hypot(east, north) * 111_195
-      [ index, { x: 50 + 17 * (2 * east / extent).round, y: 50 - 17 * (2 * north / extent).round,
-        distance: distance } ]
-    end
-  end
-
-  def checkout_pickup_distance(meters)
-    if meters < 1_000
-      "#{meters.round} m"
-    else
-      "#{number_with_precision(meters / 1_000, precision: 1, strip_insignificant_zeros: true, separator: ",")} km"
-    end
+  def checkout_pickup_key
+    Delivery::SendcloudConfiguration.picker_public_key unless Rails.env.test?
   end
 
   def checkout_payment_label
@@ -40,6 +13,7 @@ module CommercialCheckoutsHelper
   # Presentation only: preserve service exceptions, internal codes and logs.
   DELIVERY_MESSAGES = {
     stale_selection: "Ce choix a expiré ou votre adresse a changé. Vérifiez et confirmez à nouveau votre livraison.",
+    not_found: "Ce point de retrait n’est plus disponible. Choisissez-en un autre.",
     service_unavailable: "Cette livraison n’est pas disponible. Vérifiez l’adresse ou choisissez une autre livraison.",
     invalid_address: "Vérifiez votre adresse : numéro, rue, code postal et commune.",
     invalid_recipient: "Ce service exige un numéro de téléphone. Complétez vos coordonnées.",

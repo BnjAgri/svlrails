@@ -74,10 +74,7 @@ module Delivery
       end
       choices = choices.map do |raw|
         choice = validated_choice(raw, request, address)
-        token = @verifier.generate({ "owner" => owner, "request" => request.fingerprint,
-          "address" => digest(address), "choice" => digest(choice), "reference" => choice.fetch("reference"),
-          "mode" => request.mode, "policy_version" => policy.version }, expires_in: TOKEN_LIFETIME, purpose: PURPOSE)
-        result = choice.merge("selection_token" => token)
+        result = choice.merge("selection_token" => sign_choice(request, address, choice, owner))
         position = MapPosition.read(raw["position"]) if origin
         result["position"] = position if position
         result
@@ -88,6 +85,19 @@ module Delivery
       CommercialQuote.deep_freeze({ "address" => address, "choices" => choices, "map_origin" => origin, "test_data" => @simulation })
     rescue Timeout::Error, IOError, SocketError
       raise Error, "Le service de livraison ne répond pas. Veuillez réessayer sans conserver une ancienne sélection."
+    end
+
+    def select_pickup(request, reference:, owner:)
+      validate_owner!(owner)
+      unless request.mode == "relay" && reference.is_a?(String) && reference.match?(/\A[0-9]{1,20}\z/)
+        raise Error.new("Choisissez un Point Relais ou Locker dans le sélecteur.", code: :service_unavailable)
+      end
+
+      address, = resolved_address(request)
+      choice = verify_choice(request, address, reference)
+      [ selection_snapshot(request, address, choice), sign_choice(request, address, choice, owner) ]
+    rescue Timeout::Error, IOError, SocketError
+      raise Error, "La disponibilité ne peut pas être confirmée. Relancez la recherche avant de choisir votre livraison."
     end
 
     def select(request, token:, owner:)
@@ -101,22 +111,40 @@ module Delivery
       unless payload["address"] == digest(address)
         raise Error.new("L’adresse vérifiée a changé. Relancez la recherche et confirmez le nouveau choix.", code: :stale_selection)
       end
-      provider = request.mode == "relay" ? @relay_provider : @home_provider
-      raw = provider.verify(address: address, country_code: address.fetch("country_code"), reference: payload.fetch("reference"))
-      choice = validated_choice(raw, request, address)
-      unless payload["reference"] == choice.fetch("reference") && payload["choice"] == digest(choice)
+      choice = verify_choice(request, address, payload.fetch("reference"))
+      unless payload["choice"] == digest(choice)
         raise Error.new("Le service ou le point relais a changé. Relancez la recherche.", code: :stale_selection)
       end
-      CommercialQuote.deep_freeze({ "snapshot_version" => "21L-selection-v1", "policy_version" => policy.version,
-        "customer_zone" => "metropolitan_france", "technical_zone" => policy.zone_for(country_code: choice.fetch("country_code"), department_code: choice.fetch("department_code")),
-        "mode" => request.mode, "recipient" => request.attributes.slice("first_name", "last_name", "phone"),
-        "search_address" => address, "service" => choice, "checked_at" => @clock.call.utc.iso8601(6),
-        "test_data" => @simulation, "commercial_checkout_enabled" => false })
+      selection_snapshot(request, address, choice)
     rescue Timeout::Error, IOError, SocketError
       raise Error, "La disponibilité ne peut pas être confirmée. Relancez la recherche avant de choisir votre livraison."
     end
 
     private
+
+    def sign_choice(request, address, choice, owner)
+      @verifier.generate({ "owner" => owner, "request" => request.fingerprint,
+        "address" => digest(address), "choice" => digest(choice), "reference" => choice.fetch("reference"),
+        "mode" => request.mode, "policy_version" => policy.version }, expires_in: TOKEN_LIFETIME, purpose: PURPOSE)
+    end
+
+    def verify_choice(request, address, reference)
+      provider = request.mode == "relay" ? @relay_provider : @home_provider
+      raw = provider.verify(address: address, country_code: address.fetch("country_code"), reference: reference)
+      choice = validated_choice(raw, request, address)
+      unless reference == choice.fetch("reference")
+        raise Error.new("Le point proposé a changé. Choisissez à nouveau votre livraison.", code: :stale_selection)
+      end
+      choice
+    end
+
+    def selection_snapshot(request, address, choice)
+      CommercialQuote.deep_freeze({ "snapshot_version" => "21L-selection-v1", "policy_version" => policy.version,
+        "customer_zone" => "metropolitan_france", "technical_zone" => policy.zone_for(country_code: choice.fetch("country_code"), department_code: choice.fetch("department_code")),
+        "mode" => request.mode, "recipient" => request.attributes.slice("first_name", "last_name", "phone"),
+        "search_address" => address, "service" => choice, "checked_at" => @clock.call.utc.iso8601(6),
+        "test_data" => @simulation, "commercial_checkout_enabled" => false })
+    end
 
     def validate_owner!(owner)
       unless owner.is_a?(String) && owner.match?(/\A[a-f0-9]{64}\z/)

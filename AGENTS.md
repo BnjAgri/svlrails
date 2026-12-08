@@ -8,6 +8,7 @@ Pour les projets Silicon Vallis, la stack inspirée du Wagon et utilisée ici re
 
 ## Développer et vérifier
 
+- Vérifier d’abord si une API, une gem maintenue ou un widget officiel couvre le besoin. L’utiliser si c’est le cas. Faire constater toute limite en recette et obtenir l’accord du propriétaire avant de développer une alternative.
 - Choisir la solution Rails la plus simple qu’un développeur junior puisse relire et expliquer. Reprendre les modèles, services, vues ERB, composants Bootstrap et tests existants. Si une nouvelle architecture paraît indispensable, expliquer la limite de la solution directe et demander l’arbitrage du propriétaire.
 - Limiter le changement au ticket. Une migration éditoriale nécessaire cible les seuls champs et SKU concernés. Vérifier le parcours modifié et ses régressions directes, puis élargir les tests selon l’enjeu. Pour un défaut visuel, contrôler le serveur et les assets Propshaft réellement servis avant de modifier les styles.
 - Préserver les protections des données personnelles, des montants, des commandes et des webhooks. Garder les montants en centimes entiers, calculés côté serveur. Préserver l’achat invité et l’historique des commandes.

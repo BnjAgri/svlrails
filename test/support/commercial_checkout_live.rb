@@ -123,7 +123,9 @@ module CommercialCheckoutLive
       Net::HTTP.stub(:new, local_connections) do
         Stripe::StripeClient.stub(:new, stripe_factory) do
           Delivery::SendcloudConfiguration.stub(:load, -> { @configuration }) do
-            Delivery::HttpJson.stub(:new, http_factory) { yield }
+            Delivery::SendcloudConfiguration.stub(:picker_public_key, "test-public-key") do
+              Delivery::HttpJson.stub(:new, http_factory) { yield }
+            end
           end
         end
       end
@@ -137,15 +139,13 @@ module CommercialCheckoutLive
     @guest[:promotion_code] = promotion ? @promotion.code : ""
     @point["general_shop_type"] = locker ? "locker" : "servicepoint"
     post cart_items_path, params: { product_id: @product.id, quantity: quantity }
-    post search_commercial_checkout_path, params: { guest: @guest }
-    assert_response :success
     if mode == "relay"
-      @token = css_select("button[name=selection_token]").sole["value"]
-      post quote_commercial_checkout_path, params: { guest: @guest, selection_token: @token }
-      assert_response :success
+      post quote_commercial_checkout_path, params: { guest: @guest, pickup_reference: "000042" }
     else
-      @token = css_select("input[name=selection_token]").sole["value"]
+      post search_commercial_checkout_path, params: { guest: @guest }
     end
+    assert_response :success
+    @token = css_select("input[name=selection_token]").sole["value"]
     @digest = css_select("input[name=quote_digest]").sole["value"]
     @attempt_token = css_select("input[name=attempt_token]").sole["value"]
   end

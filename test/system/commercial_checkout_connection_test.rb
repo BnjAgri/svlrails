@@ -1,8 +1,10 @@
 require "application_system_test_case"
+require_relative "../support/sendcloud_picker_browser"
 require "minitest/mock"
 require_relative "../support/commercial_checkout_flow"
 
 class CommercialCheckoutConnectionSystemTest < ApplicationSystemTestCase
+  include SendcloudPickerBrowser
   include CommercialCheckoutFlow
   self.use_transactional_tests = false
 
@@ -44,19 +46,23 @@ class CommercialCheckoutConnectionSystemTest < ApplicationSystemTestCase
       fill_in "Adresse de livraison ou de recherche des relais", with: "1 rue Fictive"
       fill_in "Code postal", with: "84000"
       fill_in "Commune", with: "Ville de test"
-      find("button", text: "Choisir mon Point Relais ou Locker").send_keys(:enter)
-      assert_selector "#checkout-results-heading:focus"
-      find("button", text: "Choisir Relais fictif de test").send_keys(:enter)
+      if javascript
+        choose_pickup_point(keyboard: true)
+      else
+        choose "guest_mode_home"
+        find("button[data-guest-checkout-target=search]").send_keys(:enter)
+      end
+      total = javascript ? "63,89 €" : "68,89 €"
       assert_selector "#checkout-summary-heading:focus"
       fill_in "Code promotionnel", with: @promotion.code
       find("button", text: "Appliquer", exact_text: true).send_keys(:enter)
       assert_selector "#checkout-promotion-result:focus"
-      assert_selector "#checkout-total", text: "63,89 €"
+      assert_selector "#checkout-total", text: total
       check "terms_accepted"
       find("button", text: /Commander et payer/).send_keys(:enter)
       assert_selector "h1", text: "Suivi de votre commande"
       assert_selector "#commercial-order-status:focus", text: "Commande enregistrée"
-      assert_selector "#checkout-total", text: "63,89 €"
+      assert_selector "#checkout-total", text: total
       assert_button "Paiement Stripe bientôt disponible", disabled: true
       assert_text "paiement reste à confirmer"
       order = CheckoutAttempt.where.not(id: @initial_attempts).sole.order

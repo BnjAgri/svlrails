@@ -21,6 +21,28 @@ unless Order.connection.select_value("SELECT current_database()") == "svlrails_c
 end
 
 module CheckoutPreview
+  SENDCLOUD_PICKER = ENV["CHECKOUT_PREVIEW_SENDCLOUD"] == "1"
+
+  module PickerHelper
+    def checkout_pickup_key
+      Delivery::SendcloudConfiguration.picker_public_key
+    end
+  end
+
+  def self.sendcloud_configuration
+    return unless SENDCLOUD_PICKER
+
+    # Use the measured two-pot parcel with the fictitious basket in this preview.
+    configuration = Delivery::SendcloudConfiguration.load.with_parcel(parcel: {
+      "weight" => { "value" => "620", "unit" => "g" },
+      "dimensions" => { "length" => "24", "width" => "28", "height" => "5", "unit" => "cm" }
+    }, reference: "RECETTE-DUO-OWNER-21PB-E5")
+    unless Delivery::SendcloudConfiguration.picker_public_key && configuration.configured? && configuration.parcel_configured?
+      abort "La recette Sendcloud exige les clés de l’intégration et une configuration colis avec rue, code postal et commune expéditeur."
+    end
+    configuration
+  end
+
   class PaymentSessions
     include StripeCheckoutPreparationHelpers
 
@@ -64,7 +86,12 @@ class CheckoutPreviewController < CommercialCheckoutsController
     render inline: <<~ERB, layout: "public"
       <main class="container py-4">
         <h1>Recette locale du checkout</h1>
-        <p>Le panier et les coordonnées sont fictifs. Stripe et Mondial Relay sont simulés.</p>
+        <p>Le panier et le paiement Stripe sont simulés.</p>
+        <% if CheckoutPreview::SENDCLOUD_PICKER %>
+          <p>Le sélecteur consulte les points Mondial Relay dans Sendcloud. Utilisez des coordonnées de test.</p>
+        <% else %>
+          <p>La livraison à domicile est simulée. La sélection des points de retrait nécessite le mode Sendcloud.</p>
+        <% end %>
         <%= button_to "Préparer le panier de recette", checkout_preview_fill_path, class: "btn svl-shop-button" %>
       </main>
     ERB
@@ -109,15 +136,26 @@ class CheckoutPreviewController < CommercialCheckoutsController
   end
 end
 
+configuration = CheckoutPreview.sendcloud_configuration
+http_json = Delivery::HttpJson.method(:new)
+Delivery::HttpJson.define_singleton_method(:new) do |service:, **options|
+  unless configuration && %i[points shipping addresses].include?(service)
+    raise "Cette connexion fournisseur est désactivée pendant la recette."
+  end
+  http_json.call(service: service, **options)
+end
+Stripe::StripeClient.define_singleton_method(:new) { |*| raise "Stripe est simulé pendant la recette." }
+
 product = Product.find_or_initialize_by(sku: "RECETTE-CHECKOUT")
 product.update!(name: "Pot fictif de recette", slug: "pot-recette-checkout", price_cents: 3000, active: true)
 PromotionCode.find_or_initialize_by(code: "RECETTE").update!(fixed_amount_cents: 1, active: true)
-fixture = CommercialCheckoutUi::Fixture.new(product, relay: DeliveryFakes::NearbyPoints.new, resolver: DeliveryFakes.map_resolver)
+fixture = CommercialCheckoutUi::Fixture.new(product, configuration: configuration)
 fixture.client = fixture.fake_client(CheckoutPreview::PaymentSessions.new)
 fixture.redirect_authorized = true
 
 ActionController::Base.allow_forgery_protection = true
 CommercialCheckoutsController.prepend(CheckoutPreview::LocalRedirect)
+CommercialCheckoutsController.helper(CheckoutPreview::PickerHelper) if configuration
 Rails.application.routes.prepend do
   get "/recette-checkout", to: "checkout_preview#start", as: :checkout_preview
   post "/recette-checkout/panier", to: "checkout_preview#fill", as: :checkout_preview_fill
@@ -125,14 +163,12 @@ Rails.application.routes.prepend do
 end
 Rails.application.reload_routes!
 
-blocked = ->(*) { raise "Toute connexion à un fournisseur est désactivée pendant la recette." }
-Delivery::HttpJson.define_singleton_method(:new, &blocked)
-Stripe::StripeClient.define_singleton_method(:new, &blocked)
 CommercialCheckoutAccess.define_singleton_method(:open?) { true }
 
 app = lambda do |env|
   status, headers, body = Rails.application.call(env)
-  headers["content-security-policy"] = "connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:"
+  frames = configuration ? "https://servicepoints.sendcloud.sc" : "'none'"
+  headers["content-security-policy"] = "connect-src 'self'; frame-src #{frames}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:"
   [ status, headers, body ]
 end
 CommercialCheckoutUi.render_with(fixture) do

@@ -1,10 +1,12 @@
-# Passation de SVL Rails — 4 décembre 2026
+# Passation de SVL Rails — 8 décembre 2026
 
 La branche de travail de SVL Rails est `preproduction`. Pour reprendre le projet, lire les [consignes](../AGENTS.md), puis l’action ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
 
+Le 8 décembre, la recette de `8a1104c` sur la base `svlrails_checkout_preview` avait confirmé les ressources servies, puis vérifié dans Chrome 143 à 390 × 844 et 1440 × 1000 px le panier, « Commander », la sélection du Locker sur la carte de proximité et celle du Point Relais dans la liste. Stripe et Sendcloud étaient simulés, avec un total de 60,00 € pour chaque point et de 63,89 € avec le code `RECETTE`. Le widget officiel Sendcloud remplace cette carte dans la version de travail sur `preproduction`.
+
 ## Prochaine action
 
-Valider visuellement le sélecteur Point Relais / Locker dans la [recette locale du checkout](REVIEW_CHECKOUT.md#ouvrir-la-recette-dans-un-navigateur), puis **finaliser les CGV et vérifier la rétractation**, en conservant la clause de non-retrait validée. Avant l’ouverture, recetter le paiement hébergé par Stripe en mode test et vérifier les positions, la disponibilité et la reprise du point choisi avec Sendcloud réel. Le parcours local remanié reste à déployer après validation. Dernier état Heroku confirmé dans ce dépôt, release `v54` et checkout commercial fermé. [Feuille de route](ROADMAP.md#2-régler-les-points-douverture-confirmés)
+**Finaliser les CGV et vérifier la rétractation**, en conservant la clause de non-retrait validée. Avant l’ouverture, recetter le paiement hébergé par Stripe en mode test. Vérifier ensuite que le point choisi est effectivement repris dans Sendcloud après la transmission d’une commande payée. Dernier état Heroku confirmé dans ce dépôt, release `v54` et checkout commercial fermé. [Feuille de route](ROADMAP.md#2-régler-les-points-douverture-confirmés)
 
 ## Checkout sur une page
 
@@ -12,9 +14,11 @@ Le panier mène à `/commande`. La livraison, les totaux, les CGV et « Commande
 
 La [revue du 4 décembre](REVIEW_CHECKOUT.md) conserve les mesures et captures de `20ff23e`. Le parcours sur une page livré par `cfc11a1` avait passé six trajets sous Chrome 143 et 136 tests ciblés avec 2 092 assertions.
 
-Le sélecteur ajoute sur `/commande` une carte de proximité sans fond de rues. L’adresse de départ et les lieux se repèrent sur la carte, et les distances à vol d’oiseau figurent dans la liste. Carte et liste partagent le même choix signé et revérifié côté serveur. Le récapitulatif reprend aussitôt le nom, l’adresse, le port, le total TTC et l’action de paiement. La recette simulée utilise un Point Relais et un Locker fictifs, avec des adresses de test pour reproduire une recherche vide et un échec technique. [Mode d’emploi](REVIEW_CHECKOUT.md#ouvrir-la-recette-dans-un-navigateur)
+Benjamin a validé le rendu du widget Sendcloud. Le widget centre sa recherche sur la commune et le code postal, affiche la carte routière et filtre les points sur Mondial Relay. Rails reçoit l’identifiant sélectionné, vérifie le point et son service, signe le choix puis affiche le nom, l’adresse, le port et le total TTC. À 400 × 824 px, le chevron du widget dégage le fond de rues. [Mode d’emploi](REVIEW_CHECKOUT.md#ouvrir-la-recette-dans-un-navigateur)
 
-Le choix sur la carte, le choix dans la liste et les retours du paiement simulé ont été vérifiés à 390 × 844 et 1440 × 1000 px. La suite ciblée a réussi avec 148 tests et 2 401 assertions.
+Lors de la première recette, une adresse expéditeur de test à Cavaillon avait permis de vérifier le retrait à 400 × 824 et 1440 × 1000 px, puis le total de 63,89 € avec le code `RECETTE` avant l’arrivée sur la page de paiement simulé. Le widget affiche les repères des points de retrait autour du secteur recherché.
+
+La recette avec l’expéditeur SVL confirmé par Benjamin a réussi sous Chrome 143 à 400 × 824 px, du panier au récapitulatif. Sendcloud a confirmé l’éligibilité du Locker Laverie Factory et du Point Relais Superette de la Campane à Avignon, chacun à 60,00 € TTC avec port offert. Mondial Relay à domicile est également éligible pour l’adresse de test à Avignon, avec 8,90 € de port et 68,90 € TTC. Rails a repris les lieux et l’adresse attendus. La [recette locale](http://127.0.0.1:3100/recette-checkout) reste ouverte avec le colis de deux pots, la configuration expéditeur fournie au processus et Stripe simulé. La vérification s’est arrêtée au devis. Les suites simulées avaient réussi sur PostgreSQL local dédié avec 120 tests Rails et 1 747 assertions, puis 20 tests navigateur et 511 assertions. `zeitwerk:check` avait également réussi.
 
 ## Panier
 

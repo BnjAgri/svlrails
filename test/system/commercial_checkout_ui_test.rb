@@ -1,7 +1,9 @@
 require "application_system_test_case"
+require_relative "../support/sendcloud_picker_browser"
 require_relative "../support/commercial_checkout_ui"
 
 class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
+  include SendcloudPickerBrowser
   self.use_transactional_tests = false
 
   setup do
@@ -73,43 +75,30 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
     end
   end
 
-  test "pickup map and list share the selection at mobile and desktop widths" do
-    @fixture = CommercialCheckoutUi::Fixture.new(@product, relay: DeliveryFakes::NearbyPoints.new, resolver: DeliveryFakes.map_resolver)
+  test "picker options and pickup quotes work at mobile and desktop widths" do
+    @fixture = CommercialCheckoutUi::Fixture.new(@product, relay: DeliveryFakes::NearbyPoints.new)
     PromotionCode.create!(code: "SYSTEMUI", fixed_amount_cents: 1, active: true)
     add_cart
 
     CommercialCheckoutUi.render_with(@fixture) do
-      [ [ 390, 844 ], [ 1440, 1000 ] ].each do |width, height|
+      [ [ 400, 824 ], [ 1440, 1000 ] ].each do |width, height|
         page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
           width: width, height: height, deviceScaleFactor: 1, mobile: false)
         visit commercial_checkout_url
         fill_guest
         fill_in "Code promotionnel", with: "SYSTEMUI"
-        click_button "Choisir mon Point Relais ou Locker"
-        assert_selector ".svl-pickup-map", text: "Votre adresse"
-        assert_selector "button[data-pickup-map-choice]", count: 2
-        assert_selector "#checkout-pickup-1", text: /Point Relais.*\d+ m/m
-        assert_selector "#checkout-pickup-2", text: /Locker.*\d+ m/m
-        assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
-        marker = find(".svl-pickup-pin.svl-pickup-locker")
-        assert_operator marker.native.rect.width, :>=, 44
-        assert_equal find("#checkout-pickup-2 button").value, marker.value
-        marker.click
-
+        choose_pickup_point(reference: "000043")
+        assert_equal({ "apiKey" => "test-public-key", "country" => "fr", "language" => "fr-fr", "postalCode" => "84000",
+          "city" => "Ville de test", "carriers" => "mondial_relay" }, page.evaluate_script("window.testPicker.options"))
         assert_current_path commercial_checkout_path
         assert_selector "#checkout-summary-heading:focus"
         assert_selector "#checkout-summary", text: /Locker fictif de test.*20 avenue Fictive/m
         assert_selector ".svl-checkout-shipping", text: "3,90 €"
         assert_button "Commander et payer 63,89 €"
-        assert page.evaluate_script(<<~JS), "Pickup, total and payment should fit the viewport at #{width}px"
-          ['#checkout-relay-heading', '#checkout-total', '#checkout-pay'].every(selector => {
-            const rect = document.querySelector(selector).getBoundingClientRect()
-            return rect.top >= 0 && rect.bottom <= innerHeight
-          })
-        JS
-        click_button "Changer le point de retrait"
+        assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
+
+        choose_pickup_point(button: "Changer le point de retrait")
         assert_field "guest_email", with: "invite@example.test"
-        click_button "Choisir Relais fictif de test", exact: true
         assert_selector "#checkout-summary", text: /Relais fictif de test.*2 place Fictive/m
         assert_selector "#checkout-total", text: "63,89 €"
       end
@@ -118,25 +107,19 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
-  test "empty and failed pickup searches preserve the address and allow another mode" do
-    @fixture = CommercialCheckoutUi::Fixture.new(@product, relay: DeliveryFakes::NearbyPoints.new, resolver: DeliveryFakes.map_resolver)
+  test "closing or failing the picker preserves the form and allows another mode" do
     add_cart
-
     CommercialCheckoutUi.render_with(@fixture) do
       visit commercial_checkout_url
       fill_guest
-      fill_in "guest_street", with: "90 rue Fictive"
-      click_button "Choisir mon Point Relais ou Locker"
-      assert_text "Aucun Point Relais ou Locker disponible près de cette adresse."
-      assert_no_selector "#checkout-errors"
-      assert_no_selector ".svl-pickup-map"
-      assert_field "guest_street", with: "90 rue Fictive"
-
-      fill_in "guest_street", with: "99 rue Fictive"
-      click_button "Choisir mon Point Relais ou Locker"
-      assert_selector "#checkout-errors", text: "La recherche des points de retrait a échoué. Réessayez."
-      assert_no_text "Aucun Point Relais ou Locker disponible près de cette adresse."
-      assert_field "guest_street", with: "99 rue Fictive"
+      open_pickup_picker
+      page.execute_script("window.testPicker.failure(['Closed'])")
+      assert_selector 'button[data-guest-checkout-target="search"]:focus'
+      assert_field "guest_street", with: "1 rue Fictive"
+      open_pickup_picker
+      page.execute_script("window.testPicker.failure(['Indisponible'])")
+      assert_text "Le sélecteur de points de retrait ne répond pas. Réessayez."
+      assert_no_selector "#checkout-total"
       choose "guest_mode_home"
       assert_selector "#checkout-total", text: "68,90 €"
       assert_field "guest_email", with: "invite@example.test"
@@ -160,8 +143,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
         page.save_screenshot("/tmp/svl21ob3-checkout-#{width}.png") if [ 390, 1440 ].include?(width)
       end
       fill_guest
-      click_button "Choisir mon Point Relais ou Locker"
-      find("button", text: "Choisir Relais fictif de test").send_keys(:enter)
+      choose_pickup_point(keyboard: true)
       assert_selector "#checkout-total", text: "60,00 €"
       fill_in "Code promotionnel", with: "SYSTEMUI"
       assert_text "Vos informations ont changé"
@@ -178,8 +160,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
       assert_no_selector "#checkout-total"
       assert_button "Actualiser le récapitulatif", disabled: true
       assert_no_button "checkout-pay"
-      click_button "Choisir mon Point Relais ou Locker"
-      click_button "Choisir Relais fictif de test"
+      choose_pickup_point
       assert_selector "#checkout-total", text: "63,89 €"
     end
     assert_equal initial_orders, Order.count
@@ -221,8 +202,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
     CommercialCheckoutUi.render_with(@fixture) do
       visit commercial_checkout_url
       fill_guest
-      click_button "Choisir mon Point Relais ou Locker"
-      click_button "Choisir Relais fictif de test"
+      choose_pickup_point
       assert_selector "#checkout-total", text: "150,00 €"
       assert_selector "#checkout-summary", text: "Remise par lot"
       fill_in "Code promotionnel", with: "SYSTEMUI"
@@ -239,11 +219,8 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
     initial_orders = Order.count
     CommercialCheckoutUi.render_with(@fixture) do
       visit commercial_checkout_url
-      # Disconnect only the enhancement: forms keep their normal HTTP behavior.
-      page.execute_script("const el = document.querySelector('[data-controller=guest-checkout]'); el.removeAttribute('data-controller')")
       fill_guest
-      click_button "Choisir mon Point Relais ou Locker"
-      click_button "Choisir Relais fictif de test"
+      choose_pickup_point
       assert_selector "#checkout-total"
       page.execute_script("document.querySelector('[data-controller=guest-checkout]').removeAttribute('data-controller')")
       fill_in "Adresse de livraison ou de recherche des relais", with: "3 rue Fictive"
@@ -289,29 +266,35 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
           visit commercial_checkout_url
           assert_no_selector "[autofocus]"
           fill_guest
-          find("button", text: "Choisir mon Point Relais ou Locker").send_keys(:enter)
-          assert_checkout_focus("checkout-results-heading")
-          find("#checkout-results-heading").send_keys(:tab)
-          assert_selector "button[name=selection_token]:focus"
-          page.driver.browser.switch_to.active_element.send_keys(:enter)
+          if stimulus
+            choose_pickup_point(keyboard: true)
+          else
+            find(:button, "Choisir mon Point Relais ou Locker").send_keys(:enter)
+            assert_checkout_focus("checkout-errors")
+            assert_text "Activez JavaScript pour ouvrir le sélecteur de points de retrait."
+            assert_field "guest_street", with: "1 rue Fictive"
+            choose "guest_mode_home"
+            find("button[data-guest-checkout-target=search]").send_keys(:enter)
+          end
           assert_checkout_focus("checkout-summary-heading")
-          assert_selector "#checkout-total", text: "60,00 €"
+          assert_selector "#checkout-total", text: stimulus ? "60,00 €" : "68,90 €"
           fill_in "Code promotionnel", with: "SYSTEMUI"
           find("button", text: "Appliquer", exact_text: true).send_keys(:enter)
           assert_checkout_focus("checkout-promotion-result")
           assert_text "SYSTEMUI appliqué"
-          assert_selector "#checkout-total", text: "63,89 €"
+          total = stimulus ? "63,89 €" : "68,89 €"
+          assert_selector "#checkout-total", text: total
           assert_equal find("#guest_promotion_code").native.rect.height, find("button[value=apply]").native.rect.height
           assert_operator find("button[value=apply]").native.rect.height, :>=, 44
           find("button", text: "Actualiser le récapitulatif").send_keys(:enter)
           assert_checkout_focus("checkout-summary-heading")
-          assert_button "Commander et payer 63,89 €"
+          assert_button "Commander et payer #{total}"
           fill_in "Adresse de livraison ou de recherche des relais", with: "3 rue Fictive"
           # A submission without Stimulus must still reject the old selection.
           if stimulus
             assert_button "Actualiser le récapitulatif", disabled: true
-            find("button", text: "Choisir mon Point Relais ou Locker").send_keys(:enter)
-            assert_checkout_focus("checkout-results-heading")
+            choose_pickup_point(keyboard: true)
+            assert_checkout_focus("checkout-summary-heading")
           else
             find("button", text: "Actualiser le récapitulatif").send_keys(:enter)
             assert_checkout_focus("checkout-errors")
@@ -319,7 +302,11 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
             assert_no_selector "#checkout-total"
           end
           fill_in "Prénom", with: " "
-          find("button", text: "Choisir mon Point Relais ou Locker").send_keys(:enter)
+          if stimulus
+            choose_pickup_point(keyboard: true)
+          else
+            find("button[data-guest-checkout-target=search]").send_keys(:enter)
+          end
           assert_checkout_focus("checkout-errors")
           find("#checkout-errors").send_keys(:tab)
           assert_selector "#checkout-errors a:focus"

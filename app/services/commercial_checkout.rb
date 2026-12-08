@@ -47,18 +47,17 @@ class CommercialCheckout
   end
 
   def quote!(request:, token:, promotion_code: nil)
-    CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox)
-    attempt = owned_attempt
-    raise Invalid, "Cette tentative possède déjà une commande." if attempt.order_id
-    evidence = delivery_evidence(request, token)
-    attempt.with_lock do
-      attempt.verify_session!(@owner)
-      raise Invalid, "Cette tentative possède déjà une commande." if attempt.order_id
-      promotion = find_promotion(promotion_code, lock: true)
-      quote = calculate(locked_lines, promotion, evidence)
-      attempt.update!(commercial_quote_snapshot: quote.data, commercial_quoted_at: Time.current)
-      quote
+    quote_with_delivery(promotion_code) { delivery_evidence(request, token) }
+  end
+
+  def quote_for_pickup!(request:, reference:, promotion_code: nil)
+    token = nil
+    quote = quote_with_delivery(promotion_code) do
+      context = delivery_context
+      selection, token = context.fetch(:preparation).select_pickup(request, reference: reference, owner: @owner)
+      checked_evidence(context, selection)
     end
+    [ quote, token ]
   end
 
   def create!(quote_digest:, request:, token:, promotion_code: nil, terms_version: nil)
@@ -117,6 +116,21 @@ class CommercialCheckout
 
   private
 
+  def quote_with_delivery(promotion_code)
+    CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox)
+    attempt = owned_attempt
+    raise Invalid, "Cette tentative possède déjà une commande." if attempt.order_id
+    evidence = yield
+    attempt.with_lock do
+      attempt.verify_session!(@owner)
+      raise Invalid, "Cette tentative possède déjà une commande." if attempt.order_id
+      promotion = find_promotion(promotion_code, lock: true)
+      quote = calculate(locked_lines, promotion, evidence)
+      attempt.update!(commercial_quote_snapshot: quote.data, commercial_quoted_at: Time.current)
+      quote
+    end
+  end
+
   def owned_attempt
     CheckoutAttempt.for_session(@session, submitted_token: @attempt_token).tap { |attempt| attempt.verify_session!(@owner) }
   end
@@ -167,13 +181,16 @@ class CommercialCheckout
 
   def delivery_evidence(request, token)
     context = delivery_context
-    preparation = context.fetch(:preparation)
+    selection = context.fetch(:preparation).select(request, token: token, owner: @owner)
+    checked_evidence(context, selection)
+  end
+
+  def checked_evidence(context, selection)
     profile = context.fetch(:profile)
-    selection = preparation.select(request, token: token, owner: @owner)
     unless selection.dig("service", "contract_reference") == profile.configuration.profile_reference
       raise Invalid, "Le service ne correspond pas au profil colis validé."
     end
-    { selection: selection, profile: profile, policy: preparation.policy }
+    { selection: selection, profile: profile, policy: context.fetch(:preparation).policy }
   end
 
   def delivery_context
