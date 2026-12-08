@@ -4,11 +4,17 @@ L’objectif immédiat est l’ouverture de la boutique après vérification de 
 
 ## Chantiers de contenu
 
-### Implémenter « Mes commandes » et la reprise du checkout
+### « Mes commandes » et reprise du checkout — terminé en local
 
-L’audit local est terminé. Réutiliser Devise avec vérification de l’adresse avant rattachement des commandes invitées. Afficher « Mes commandes » dans le pied de page et proposer la connexion facultative en haut du checkout avec reprise du panier et de la saisie. Préremplir le profil, permettre une adresse ponctuelle et proposer la dernière livraison, avec une nouvelle validation Sendcloud pour le Point Relais ou Locker. [Audit et ticket d’implémentation](TICKET_MES_COMMANDES.md)
+L’accès est visible dans la navbar sur ordinateur et dans le menu compact fermé. Devise fournit la connexion, la création du compte, la confirmation et la récupération du mot de passe. Le rattachement se fait depuis le reçu, une commande à la fois, après vérification de l’adresse. Rails conserve le panier, les coordonnées en cours et la livraison choisie. Le profil complète les champs vides et son adresse se met à jour sur accord explicite. La dernière livraison peut être proposée après nouvelle vérification du point de retrait. Sur la cible de préouverture, vérifier la migration, la remise des messages Devise et l’hôte de leurs liens. [Résultats et captures](HANDOVER.md#recette--mes-commandes--et-reprise-du-checkout)
 
-Préparer ensuite le renouvellement des commandes et l’opt-in newsletter après paiement. Le premier doit reprendre les quantités historiques et tenir compte des prix et disponibilités courants. Le second reste facultatif et indépendant du reçu et de l’historique. [Critères des suites](TICKET_MES_COMMANDES.md#suites-distinctes-à-préparer)
+### Renouveler une commande depuis l’historique
+
+Préparer un aperçu avec les références et quantités historiques, aux prix du catalogue courant. Signaler les articles supprimés ou indisponibles et les changements de prix. Faire arbitrer la fusion avec le panier en cours ou son remplacement. Le client confirme le panier obtenu, la livraison et le paiement. [Critères](TICKET_MES_COMMANDES.md#suites-distinctes-à-préparer)
+
+### Proposer le consentement newsletter après paiement
+
+Traiter ce sujet dans un ticket séparé. Le consentement reste facultatif, accessible en invité et indépendant du reçu et de l’historique. Faire valider le libellé et le moyen de retrait. [Critères](TICKET_MES_COMMANDES.md#suites-distinctes-à-préparer)
 
 ### Blog historique — terminé en local
 
@@ -22,10 +28,10 @@ Faire confirmer avec le propriétaire les points toujours actifs, les adresses e
 
 ## 1. Revue de préouverture Heroku en lecture seule
 
-Ouvrir cette revue en parallèle de l’inventaire du blog et de la validation des points de vente. Le dernier déploiement documenté sur `svl-rails` est la release `v54` du 4 décembre, slug `6bf7f817e2659091c06e03df6c70097fc4093f2e`. `a7b4e94` est le dernier jalon local vérifié au départ de cette mise à jour. Il sert de base à la revue. Fixer le SHA exact du candidat après les corrections et la validation. Le dernier contrôle public rapporté, le 8 décembre, donnait HTTP 403 pour `/commande`. Relever la release et le slug effectivement actifs avant toute intervention. [Déploiement v54](HANDOVER.md#déploiement-heroku-et-recette-de-la-vitrine-du-4-décembre) · [Dernier contrôle public](HANDOVER.md#traduction-du-sélecteur-point-relais-et-locker)
+Ouvrir cette revue en parallèle des suites de « Mes commandes » et de la validation des points de vente. Le dernier déploiement documenté sur `svl-rails` est la release `v54` du 4 décembre, slug `6bf7f817e2659091c06e03df6c70097fc4093f2e`. Prendre la branche locale `preproduction`, qui inclut la refonte de « Mes commandes », comme base de comparaison. Fixer le SHA exact du candidat après les corrections et la validation. Le dernier contrôle public rapporté, le 8 décembre, donnait HTTP 403 pour `/commande`. Relever la release et le slug effectivement actifs avant toute intervention. [Déploiement v54](HANDOVER.md#déploiement-heroku-et-recette-de-la-vitrine-du-4-décembre) · [Dernier contrôle public](HANDOVER.md#traduction-du-sélecteur-point-relais-et-locker)
 
 - Comparer le candidat au SHA déployé et relever les écarts de code, de données et de configuration. Vérifier l’état public de la vitrine et la fermeture du checkout, l’accès admin, la protection éventuelle, les quatre SKU, le schéma et les migrations, ainsi que la dernière sauvegarde réussie et le moyen de retour arrière.
-- Revoir Stripe live, ses URL de retour, la destination et la signature du webhook. Vérifier les services et l’intégration Sendcloud sur la cible, l’expéditeur et le colis de référence. Contrôler Gmail, les destinataires, l’hôte des liens et le worker. Relire les CGV servies et la version jointe au mail, sans déclencher d’envoi. Vérifier le DNS, le certificat, les hôtes Rails, les URL canoniques, le sitemap et le `noindex` de la recette. Relever uniquement les métadonnées nécessaires et respecter le périmètre d’autorisation de chaque fournisseur.
+- Revoir Stripe live, ses URL de retour, la destination et la signature du webhook. Vérifier les services et l’intégration Sendcloud sur la cible, l’expéditeur et le colis de référence. Contrôler Gmail, les destinataires, l’hôte des liens des reçus et des messages Devise, et le worker. Relire les CGV servies et la version jointe au mail, sans déclencher d’envoi. Vérifier le DNS, le certificat, les hôtes Rails, les URL canoniques, le sitemap et le `noindex` de la recette. Relever uniquement les métadonnées nécessaires et respecter le périmètre d’autorisation de chaque fournisseur.
 - Rejouer les écarts navigateur Consommation, FAQ et CGV. Comparer le rendu et les liens aux contenus validés. Corriger les régressions confirmées et actualiser les attentes de test qui portent sur d’anciens textes. Consigner ce qui doit être réglé avant l’ouverture. [Vérifications navigateur](HANDOVER.md#vérifications-de-cette-session-et-sources-à-compléter)
 
 Le relevé historique des cinq commits Heroku et la préparation B10 servent de base à la comparaison. Le push et le déploiement du candidat requièrent des autorisations distinctes de la revue. [Revue des cinq commits](HANDOVER.md#publication-github-et-revue-des-cinq-commits-heroku) · [Préparation B10](TICKET_22E2_B10_PREPARATION_OUVERTURE.md) · [Règles de travail](../AGENTS.md)

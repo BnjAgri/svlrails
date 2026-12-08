@@ -1,0 +1,29 @@
+<h1 class="svl-editorial-heading">Mes commandes</h1>
+<div class="svl-account-links mb-4">
+  <%= link_to "Mes coordonnées", edit_user_registration_path %>
+  <%= button_to "Se déconnecter", destroy_user_session_path, method: :delete, class: "btn btn-outline-secondary" %>
+</div>
+<% if @orders.nil? %>
+  <p>Confirmez votre adresse e-mail pour accéder à votre historique.</p>
+  <%= link_to "Renvoyer le lien de confirmation", new_user_confirmation_path, class: "btn svl-shop-button" %>
+<% elsif @orders.empty? %>
+  <p>Aucune commande dans votre historique pour le moment.</p>
+  <p>Pour ajouter un achat effectué en invité, ouvrez le lien de rattachement dans l’e-mail de confirmation du paiement.</p>
+  <%= link_to "Voir la boutique", shop_path, class: "btn svl-shop-button" %>
+<% else %>
+  <div class="table-responsive">
+    <table class="table">
+      <thead><tr><th scope="col">Commande</th><th scope="col">Date</th><th scope="col">Statut</th><th scope="col">Total TTC</th></tr></thead>
+      <tbody>
+        <% @orders.each do |order| %>
+          <tr>
+            <th scope="row"><%= link_to "N°#{order.id}", order_path(order), aria: { label: "Commande n°#{order.id}" } %></th>
+            <td><%= l(order.created_at.to_date, format: :long) %></td>
+            <td><%= order_status_label(order.status) %></td>
+            <td><%= shop_price(order.total_cents) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

@@ -22,7 +22,7 @@ function loadPickupPicker() {
 
 // The server supplies the amounts and the payment submission stays a native POST.
 export default class extends Controller {
-  static targets = ["search", "progress", "summary", "notice", "changePickup", "apply", "refresh", "payment", "token", "promotion"]
+  static targets = ["search", "progress", "summary", "notice", "changePickup", "apply", "refresh", "payment", "token", "promotion", "suggestion"]
   static values = { pickupKey: String, quoteUrl: String }
 
   revision = 0
@@ -48,6 +48,24 @@ export default class extends Controller {
     this.openPicker = undefined
   }
 
+  async saveDraft(form, trigger) {
+    clearTimeout(this.searchTimer)
+    this.revision++
+    const data = new FormData(form, trigger)
+    await this.pending
+    const response = await fetch(trigger.formAction, {
+      method: "POST",
+      headers: { "X-SVL-Account-Modal": "1" },
+      body: data
+    })
+    if (response.status !== 204) throw new Error()
+  }
+
+  recordDeliveryChoice() {
+    const chosen = this.searchTarget.form.elements["delivery_chosen"]
+    if (chosen) chosen.value = "1"
+  }
+
   invalidate(event) {
     const field = event.target.name
     if (!field?.startsWith("guest[")) return
@@ -69,6 +87,12 @@ export default class extends Controller {
     this.updateSearchButton()
 
     const form = event.target.form
+    if (field === "guest[mode]") {
+      this.recordDeliveryChoice()
+      this.suggestionTargets.forEach(item => { item.hidden = true })
+    } else if (this.hasSuggestionTarget && this.suggestionTarget.querySelector("#pickup_candidate_token")) {
+      this.suggestionTarget.hidden = true
+    }
     if (form.elements["guest[mode]"].value === "home" && field !== "guest[promotion_code]") {
       this.searchTimer = setTimeout(() => {
         if (form.checkValidity()) this.refresh(form, this.searchTarget, { automatic: true })
@@ -78,7 +102,7 @@ export default class extends Controller {
 
   update(event) {
     const button = event.submitter || this.searchTarget
-    if (this.paymentTargets.includes(button)) return
+    if (this.paymentTargets.includes(button) || button.dataset.accountOpen === "checkout") return
 
     event.preventDefault()
     clearTimeout(this.searchTimer)

@@ -18,6 +18,9 @@ class OrderMailer < ApplicationMailer
     @payment_confirmation = true
     host = default_url_options[:host].presence || ApplicationController.helpers.canonical_site_url("")
     @withdrawal_url = withdrawal_url(host: host)
+    if order.user_id.nil?
+      @claim_order_url = claim_order_url(host: host, claim_token: order.signed_id(purpose: :guest_order_claim, expires_in: 90.days))
+    end
     customer_message(order, "Commande payée", "Votre paiement a été confirmé. Merci pour votre commande !", html: true)
   end
 

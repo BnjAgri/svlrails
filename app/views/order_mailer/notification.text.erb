@@ -62,3 +62,8 @@ Pour exercer votre droit de rétractation : <%= @withdrawal_url %>
 
 Spiruline Ventoux Luberon
 Pour toute question, répondez à ce message ou écrivez à <%= Rails.application.config.x.order_email.from %> en indiquant votre référence de commande.
+
+<% if @claim_order_url %>
+Ajouter cette commande à votre historique : <%= @claim_order_url %>
+Utilisez un compte dont l’adresse e-mail vérifiée correspond à celle de cet achat.
+<% end %>

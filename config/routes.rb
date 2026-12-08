@@ -1,5 +1,7 @@
 Rails.application.routes.draw do
-  devise_for :users
+  devise_for :users, controllers: {
+    sessions: "customers/sessions", registrations: "customers/registrations", confirmations: "customers/confirmations"
+  }
 
   {
     "/produit/spiruline-pure/" => "/boutique/spiruline-paillettes-sachet-100g/",
@@ -58,6 +60,7 @@ Rails.application.routes.draw do
   post "webhooks/stripe", to: "stripe_webhooks#create", as: :stripe_webhook
 
   resource :commercial_checkout, path: "commande", only: [ :show, :create ], controller: "commercial_checkouts" do
+    post :draft, path: "brouillon"
     post :search
     post :quote
     get :status
@@ -66,6 +69,9 @@ Rails.application.routes.draw do
     post :cancel
   end
 
+  get "mes-commandes/rattacher", to: "orders#claim", as: :claim_order
+  post "mes-commandes/rattacher", to: "orders#attach"
+  get "mes-commandes", to: "orders#index", as: :order_history
   resources :orders, only: :show do
     get :cancel_payment, on: :member
   end

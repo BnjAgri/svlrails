@@ -20,6 +20,18 @@ class CommercialCheckoutForm
     self.email = email.downcase
   end
 
+  def draft_fields
+    limits = { "email" => 254, "street" => 200, "phone" => 30, "promotion_code" => 64 }
+    FIELDS.to_h { |field| [ field, public_send(field).first(limits.fetch(field, 100)) ] }
+  end
+
+  def complete_from_profile(user)
+    { email: user.email, first_name: user.first_name, last_name: user.last_name,
+      street: user.address, postcode: user.postcode, city: user.city }.each do |field, value|
+      public_send("#{field}=", value) if public_send(field).blank? && value.present?
+    end
+  end
+
   def delivery_request
     Delivery::Request.new(FIELDS.intersection(Delivery::Request::FIELDS).index_with { |field| public_send(field) })
   end

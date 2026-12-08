@@ -5,7 +5,7 @@
   guest_checkout_pickup_key_value: picker_key, guest_checkout_quote_url_value: quote_commercial_checkout_path } do %>
   <p class="small text-uppercase fw-bold">Spiruline Ventoux Luberon</p>
   <h1 class="svl-editorial-heading">Votre commande</h1>
-  <p>Commandez sans créer de compte.</p>
+  <% unless user_signed_in? %><p>Commandez sans créer de compte.</p><% end %>
   <p><%= checkout_payment_label %></p>
   <% unless checkout_open? %>
     <p class="alert alert-warning">Aperçu de test : livraisons fictives, commande en ligne fermée et paiement indisponible.</p>
@@ -22,6 +22,12 @@
   <%= form_with url: search_commercial_checkout_path, scope: :guest, authenticity_token: form_authenticity_token, data: { turbo: false, action: "input->guest-checkout#invalidate change->guest-checkout#invalidate submit->guest-checkout#update" } do |form| %>
     <section id="checkout-details" class="svl-checkout-section" aria-labelledby="checkout-details-heading">
       <h2 id="checkout-details-heading" class="h4">Vos coordonnées et votre livraison</h2>
+      <% unless user_signed_in? %>
+        <%= button_tag "Déjà client ? Retrouver mes coordonnées", formaction: draft_commercial_checkout_path, formnovalidate: true,
+          class: "btn btn-link px-0 mb-2", data: { account_open: "checkout" }, aria: { haspopup: "dialog" } %>
+        <p data-account-draft-status role="status" tabindex="-1" class="small mb-0"></p>
+        <%= hidden_field_tag :delivery_chosen, @delivery_chosen ? "1" : "0", id: nil %>
+      <% end %>
       <p class="small">* Champs obligatoires pour le suivi et la livraison de votre commande.</p>
       <div class="row g-3">
         <% { email: ["E-mail", "email"], first_name: ["Prénom", "given-name"], last_name: ["Nom", "family-name"], street: ["Adresse de livraison ou de recherche des relais", "street-address"], postcode: ["Code postal", "postal-code"], city: ["Commune", "address-level2"] }.each do |field, (label, autocomplete)| %>
@@ -45,13 +51,21 @@
         <% end %>
       </div>
       <p class="small mt-3">Cette adresse est utilisée pour le domicile ou la recherche de relais. Le point choisi figurera dans le récapitulatif. France métropolitaine, Corse comprise ; outre-mer et étranger non desservis.</p>
+      <% if verified_customer %>
+        <div class="form-check">
+          <%= check_box_tag :save_profile_address, "1", @save_address == true, class: "form-check-input" %>
+          <%= label_tag :save_profile_address, "Enregistrer cette adresse pour mes prochaines commandes", class: "form-check-label" %>
+          <p class="form-text">Pour enregistrer cette adresse, commandez avec l’adresse e-mail vérifiée de votre compte.</p>
+        </div>
+      <% end %>
       <fieldset id="guest_mode" tabindex="-1" class="mt-4">
         <legend class="h5">Mode de livraison</legend>
         <% rules = @delivery_policy.configuration.fetch("delivery"); loyalty_order = @cart.paillettes_loyalty_order? %>
         <div class="row g-3">
           <div class="col-md-6">
             <label class="card h-100 p-3 svl-delivery-option" for="guest_mode_relay">
-              <span><%= form.radio_button :mode, "relay", checked: @form.mode == "relay" %> <strong>En Point Relais ou Locker</strong></span>
+              <span><%= form.radio_button :mode, "relay", checked: @form.mode == "relay",
+                data: { action: "click->guest-checkout#recordDeliveryChoice" } %> <strong>En Point Relais ou Locker</strong></span>
               <% if loyalty_order %>
                 <span class="small mt-2">Offerte avec votre lot de quatre sachets.</span>
               <% else %>
@@ -61,7 +75,8 @@
           </div>
           <div class="col-md-6">
             <label class="card h-100 p-3 svl-delivery-option" for="guest_mode_home">
-              <span><%= form.radio_button :mode, "home", checked: @form.mode == "home" %> <strong>À domicile</strong></span>
+              <span><%= form.radio_button :mode, "home", checked: @form.mode == "home",
+                data: { action: "click->guest-checkout#recordDeliveryChoice" } %> <strong>À domicile</strong></span>
               <% if loyalty_order %>
                 <span class="small mt-2">Offerte avec votre lot de quatre sachets.</span>
               <% else %>
@@ -71,6 +86,23 @@
           </div>
         </div>
       </fieldset>
+      <% if @previous_home %>
+        <p class="small mt-3 mb-0" data-guest-checkout-target="suggestion">Vous avez choisi la livraison à domicile lors de votre dernière commande.</p>
+      <% elsif @previous_pickup || @pickup_candidate %>
+        <div id="checkout-previous-pickup" class="mt-3" tabindex="-1" <%= "autofocus" if @focus_target == "checkout-previous-pickup" %> data-guest-checkout-target="suggestion">
+          <% if @pickup_candidate %>
+            <p class="mb-1">Votre dernier <%= @pickup_candidate["kind"] == "locker" ? "Locker" : "Point Relais" %> est disponible.</p>
+            <p class="mb-2"><strong><%= @pickup_candidate["name"] %></strong><br>
+              <%= @pickup_candidate["street"] %>, <%= @pickup_candidate["postcode"] %> <%= @pickup_candidate["city"] %></p>
+            <%= hidden_field_tag :pickup_candidate_token, @pickup_candidate_token %>
+            <%= button_tag "Confirmer ce point de retrait", name: "quote_action", value: "confirm_previous_pickup",
+              formaction: quote_commercial_checkout_path, class: "btn svl-shop-button" %>
+          <% else %>
+            <%= button_tag "Vérifier mon dernier point de retrait", name: "quote_action", value: "check_previous_pickup",
+              formaction: quote_commercial_checkout_path, class: "btn btn-outline-primary" %>
+          <% end %>
+        </div>
+      <% end %>
       <%= button_tag(@form.mode == "home" ? (@retry_home ? "Réessayer la vérification" : "Vérifier la livraison à domicile") : "Choisir mon Point Relais ou Locker", class: "btn svl-shop-button mt-3", data: { guest_checkout_target: "search", retry_home: @retry_home }) %>
       <p class="mt-2" role="status" data-guest-checkout-target="progress"></p>
       <% if @quote && @form.mode == "home" %>

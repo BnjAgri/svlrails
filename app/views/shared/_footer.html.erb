@@ -25,7 +25,6 @@
     <div class="svl-footer-bottom">
       <div class="svl-footer-links">
         <%= link_to "Boutique", shop_path %>
-        <%= link_to "Compte client", user_signed_in? ? edit_user_registration_path : new_user_session_path %>
         <%= link_to "Conditions générales de vente", terms_path, target: "_blank", rel: "noopener", aria: { label: "Conditions générales de vente (nouvel onglet)" } %>
         <%= link_to "Renoncer au contrat ici", withdrawal_path %>
       </div>

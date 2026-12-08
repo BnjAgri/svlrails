@@ -1,0 +1,10 @@
+<section class="svl-account-card mx-auto">
+  <h1 class="svl-editorial-heading h2">Se connecter</h1>
+  <%= render "devise/shared/credentials", record: resource, kind: :login, in_modal: params[:account_modal] == "1",
+    message: (flash[:alert] if params[:account_modal] == "1") %>
+  <div class="svl-account-links mt-3">
+    <%= link_to "Mot de passe oublié ?", new_user_password_path %>
+    <%= link_to "Créer un compte", new_user_registration_path(account_destination: params[:account_destination]) %>
+    <%= link_to "Renvoyer le lien de confirmation", new_user_confirmation_path %>
+  </div>
+</section>

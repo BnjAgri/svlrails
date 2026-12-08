@@ -4,7 +4,7 @@ La branche de travail de SVL Rails est `preproduction`. Pour reprendre le projet
 
 ## État vérifié avant la mise en ligne
 
-`a7b4e94` était le dernier jalon de `preproduction` au début de la mise à jour documentaire. Les jalons Stripe test et Sendcloud ci-dessous ont été vérifiés en local. Le dernier déploiement documenté sur `svl-rails` est `v54` sur `6bf7f817e2659091c06e03df6c70097fc4093f2e`, le 4 décembre. Le dernier contrôle public rapporté, le 8 décembre, a renvoyé **HTTP 403** sur `/commande`. Relever la release et le slug actifs au début de la revue Heroku. [Vitrine déployée](#déploiement-heroku-et-recette-de-la-vitrine-du-4-décembre)
+La refonte de « Mes commandes », réalisée sur `preproduction` à partir de l’audit `6d024f7`, a été vérifiée en recette locale. Les jalons Stripe test et Sendcloud ci-dessous ont aussi été vérifiés en local. Le dernier déploiement documenté sur `svl-rails` est `v54` sur `6bf7f817e2659091c06e03df6c70097fc4093f2e`, le 4 décembre. Le dernier contrôle public rapporté, le 8 décembre, a renvoyé **HTTP 403** sur `/commande`. Relever la release et le slug actifs au début de la revue Heroku. [Vitrine déployée](#déploiement-heroku-et-recette-de-la-vitrine-du-4-décembre)
 
 - **Stripe Checkout test (`c43d6b9`).** 37,90 € TTC concordants dans Rails et Stripe. Paiement direct, retour et reprise après abandon vérifiés. Webhook signé traité, rejeu couvert sans doublon et notifications simulées. [Preuves Stripe](#recette-stripe-checkout-en-mode-test)
 - **Sendcloud Orders API v3 (`d0ea037`).** Point Relais et Locker importés depuis le back-office local. Identifiants relus à l’identique et zéro colis rattaché. La préparation manuelle et le rattachement de l’expédition restent à vérifier dans la recette réelle. [Preuves Sendcloud](#recette-sendcloud-orders-api-v3)
@@ -12,15 +12,33 @@ La branche de travail de SVL Rails est `preproduction`. Pour reprendre le projet
 
 ## Prochaine action
 
-**Implémenter « Mes commandes » et la reprise du checkout.** L’audit recommande de réutiliser Devise, de confirmer l’adresse e-mail avant tout rattachement d’une commande invitée, puis de reprendre le panier et la saisie après connexion. Préremplir les coordonnées habituelles et proposer la dernière livraison après les vérifications utiles. Faire valider le rattachement initial commande par commande et le traitement des anciennes adresses inaccessibles. Le renouvellement et l’opt-in newsletter ont leurs propres critères de recette. [Ticket d’implémentation](TICKET_MES_COMMANDES.md#ticket-suivant--retrouver-ses-commandes-reprendre-ses-coordonnées-et-sa-livraison)
+**Préparer le ticket « Renouveler une commande ».** Partir de la fiche consultable depuis « Mes commandes » et construire un aperçu avec les quantités historiques et le catalogue courant. Faire arbitrer l’ajout au panier existant ou son remplacement. Prévoir ensuite un ticket séparé pour le consentement newsletter après paiement. [Critères des suites](TICKET_MES_COMMANDES.md#suites-distinctes-à-préparer)
 
 **En parallèle, ouvrir la revue de préouverture Heroku en lecture seule** et préparer la validation de la liste des revendeurs et des repères Mapbox sur `/points-de-vente/`. La revue doit identifier le candidat et les écarts sur la cible, reprendre les écarts navigateur Consommation, FAQ et CGV et confirmer les prérequis de la commande réelle. Finaliser les CGV et vérifier la rétractation en conservant la clause de non-retrait validée. La commande réelle, la bascule du domaine et l’ouverture du checkout suivent leurs accords explicites. [Revue Heroku](ROADMAP.md#1-revue-de-préouverture-heroku-en-lecture-seule) · [Points de vente](ROADMAP.md#valider-les-points-de-vente-et-la-carte-mapbox)
+
+## Recette « Mes commandes » et reprise du checkout
+
+Le logo mène à l’accueil. « Mes commandes » figure entre Boutique et Panier sur ordinateur. Le menu compact garde « Compte », « Panier » et son badge visibles. L’accès invité ouvre les deux formulaires Devise dans la même modale Bootstrap. Le compte connecté ouvre directement l’historique. Les pages de récupération, de confirmation et de profil reprennent la charte SVL.
+
+Le reçu d’une commande invitée nouvellement payée contient un lien signé valable 90 jours, limité à cette commande. Confirmer l’e-mail du compte puis valider le rattachement depuis ce lien. La création du compte seule ne rattache aucune commande. Pour un reçu antérieur dépourvu de lien, un lien expiré ou une adresse devenue inaccessible, passer par le service client. Les comptes existants peuvent toujours se connecter. La vérification de leur e-mail donne accès à l’historique et au profil dans le checkout. Une nouvelle commande connectée rejoint l’historique quand l’e-mail de commande correspond à celui du compte vérifié.
+
+Le brouillon est rattaché à la tentative de checkout du navigateur et utilisable pendant 30 minutes. Il est effacé à la reprise ou à la création de la commande. Les sauvegardes suivantes effacent les brouillons expirés. Les champs saisis priment sur les coordonnées du profil. L’adresse de livraison de la commande reste indépendante de l’adresse habituelle, que le client peut enregistrer par la case décochée par défaut. Sans choix en cours, Rails propose le mode de la dernière commande payée associée au compte. Pour un ancien Point Relais ou Locker, Rails vérifie de nouveau le point pour la commande en cours et attend sa confirmation. Un point indisponible renvoie au choix d’un autre point.
+
+La recette directe avec Chrome 143 et 158 a validé la navigation de 320 à 1440 px, la modale avec Tab et Échap, les erreurs en français et la récupération via le courriel local. Le parcours a couvert le paiement simulé d’un Locker en invité, le rattachement depuis une seconde instance du navigateur, la reprise des champs et du panier, le refus d’un ancien Locker indisponible, la confirmation d’un Locker disponible et l’enregistrement de l’adresse uniquement sur accord. Les tests Rails couvrent aussi le refus d’accès depuis un autre compte, les liens expirés et le rejeu du rattachement. La dernière exécution en série a réussi les 715 tests Rails. Une exécution parallèle intermédiaire avait rencontré deux erreurs sur la contrainte d’horodatage des anciennes tentatives Stripe. Les 19 tests système ciblés ont réussi avec Chrome 143. Chrome 158 refuse le paramètre d’origine générique utilisé par Capybara pour réinitialiser une session entre tests.
+
+Avant tout déploiement, prévoir la migration `20261208190000` et vérifier que le worker reçoit les tâches de confirmation et de récupération Devise, que l’expéditeur Gmail est correctement configuré et que les liens utilisent l’hôte final. Les courriels de cette recette ont été capturés localement. Les contrôles de paiement et de livraison de ce ticket utilisent Stripe et Sendcloud simulés.
+
+| Écran | Mobile | Ordinateur |
+| --- | --- | --- |
+| Navigation | [400 px](screenshots/mes-commandes/navbar-400.png) | [1440 px](screenshots/mes-commandes/navbar-1440.png) |
+| Connexion | [400 × 824](screenshots/mes-commandes/connexion-400.png) | [1440 × 1000](screenshots/mes-commandes/connexion-1440.png) |
+| Création du compte | [400 × 824](screenshots/mes-commandes/inscription-400.png) | [1440 × 1000](screenshots/mes-commandes/inscription-1440.png) |
 
 ## Audit « Mes commandes » et réachat
 
 L’audit du 8 décembre a repris `65228a1` sur `preproduction`, après `f7fab77`. Deux commandes fictives ont été payées avec le banc sur mobile et ordinateur, respectivement à domicile et en Locker simulé. Le suivi s’ouvre dans le navigateur d’achat. L’URL du suivi renvoie 404 dans une session neuve, même après inscription avec le même e-mail. Les courriels capturés contiennent le reçu, les CGV et un lien de rétractation, sans lien d’historique ni de suivi. La connexion depuis « Compte client » conserve le panier et renvoie à l’accueil. Les coordonnées saisies au checkout sont perdues et le profil comme la dernière livraison ne sont pas repris.
 
-L’audit a aussi vérifié le prix courant et le refus d’une référence indisponible lors d’un ajout manuel. Le bouton de renouvellement, le lien d’identification en haut de commande, l’historique client et le consentement newsletter sont absents. Les 61 tests ciblés existants ont réussi. Le checkout Heroku a répondu **403**. [Parcours, preuves et comparaison des accès](TICKET_MES_COMMANDES.md)
+L’audit a aussi vérifié le prix courant et le refus d’une référence indisponible lors d’un ajout manuel. Le réachat dédié et le consentement newsletter étaient absents et restent à traiter. Le lien d’identification au checkout et l’historique ont été ajoutés dans le ticket suivant l’audit. Les 61 tests ciblés existants ont réussi. Le checkout Heroku a répondu **403**. [Parcours, preuves et comparaison des accès](TICKET_MES_COMMANDES.md)
 
 ## Bouclage du blog historique
 

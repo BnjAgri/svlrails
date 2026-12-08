@@ -49,11 +49,14 @@ class PublicLayoutTest < ActionDispatch::IntegrationTest
       assert_select "body.svl-public"
       assert_select "main#main-content:not(.container)"
       assert_select "nav[aria-label='Navigation principale'] a[href=?]", cart_path
+      assert_select "nav a[aria-label*='Accueil'][href=?]", root_path
+      assert_select "nav a[data-account-open=orders]", "Mes commandes"
+      assert_select "nav a[data-account-open=orders]", "Compte"
       assert_select "footer.svl-footer" do
         assert_select "img", count: 0
         assert_select "address", text: /287 quai de Verdun, 84210 Pernes-les-Fontaines/
         assert_select "a[href=?]", stockists_path, text: "Points de vente"
-        assert_select "a[href=?]", new_user_session_path, text: "Compte client"
+        assert_select "a[href^='/users']", count: 0
         assert_select "a[href=?]", terms_path, text: "Conditions générales de vente"
         assert_select "a[href=?]", withdrawal_path, text: "Renoncer au contrat ici"
         assert_select "a[href=?]", "mailto:spirulineventoux@gmail.com"
@@ -73,9 +76,9 @@ class PublicLayoutTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "admin and authentication keep the original layout" do
+  test "admin keeps the original layout and authentication uses the storefront" do
     sign_in users(:admin)
-    [ admin_root_path, admin_orders_path, admin_articles_path, edit_user_registration_path ].each do |path|
+    [ admin_root_path, admin_orders_path, admin_articles_path ].each do |path|
       get path
       assert_response :success
       assert_select "main.container.py-5"
@@ -84,10 +87,14 @@ class PublicLayoutTest < ActionDispatch::IntegrationTest
       assert_select "link[href*='fonts.googleapis.com']", count: 0
       assert_select "header.svl-header, footer.svl-footer", count: 0
     end
-    sign_out users(:admin)
-    get new_user_session_path
+    get edit_user_registration_path
     assert_response :success
-    assert_select "main.container.py-5"
-    assert_select "body.svl-public", count: 0
+    assert_select ".svl-account-card h1", "Mes coordonnées"
+    sign_out users(:admin)
+    [ new_user_session_path, new_user_registration_path, new_user_password_path, new_user_confirmation_path ].each do |path|
+      get path
+      assert_response :success
+      assert_select "body.svl-public main .svl-account-card"
+    end
   end
 end

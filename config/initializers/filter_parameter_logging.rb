@@ -6,7 +6,7 @@
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
   :first_name, :last_name, :address, :postcode, :city, :street, :phone,
-  :commercial_quote_snapshot, :delivery_snapshot, :promotion_snapshot, :request_payload,
+  :customer_draft, :commercial_quote_snapshot, :delivery_snapshot, :promotion_snapshot, :request_payload,
   :authorization, :remote_user, :recipe_access_username,
   :message, :purchase_details, :order_reference, :terms_text, :name,
   :data, :_json # Never log full Stripe event objects, including nested metadata.

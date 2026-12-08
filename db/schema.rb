@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_181000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -36,10 +36,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_181000) do
     t.jsonb "commercial_quote_snapshot"
     t.datetime "commercial_quoted_at"
     t.datetime "created_at", null: false
+    t.jsonb "customer_draft"
+    t.datetime "customer_draft_expires_at"
     t.bigint "order_id"
     t.string "session_digest", null: false
     t.string "token", null: false
     t.datetime "updated_at", null: false
+    t.index ["customer_draft_expires_at"], name: "index_checkout_attempts_on_customer_draft_expires_at", where: "(customer_draft_expires_at IS NOT NULL)"
     t.index ["order_id"], name: "index_checkout_attempts_on_order_id", unique: true
     t.index ["token"], name: "index_checkout_attempts_on_token", unique: true
     t.check_constraint "commercial_quote_snapshot IS NULL AND commercial_quoted_at IS NULL OR commercial_quote_snapshot IS NOT NULL AND commercial_quoted_at IS NOT NULL AND jsonb_typeof(commercial_quote_snapshot) = 'object'::text AND commercial_quote_snapshot <> '{}'::jsonb", name: "checkout_attempts_commercial_quote"
@@ -451,6 +454,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_181000) do
     t.string "address"
     t.boolean "admin", default: false, null: false
     t.string "city"
+    t.datetime "confirmation_sent_at"
+    t.string "confirmation_token"
+    t.datetime "confirmed_at"
     t.datetime "created_at", null: false
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
@@ -458,8 +464,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_181000) do
     t.string "last_name"
     t.string "postcode"
     t.datetime "remember_created_at"
+    t.datetime "reset_password_sent_at"
+    t.string "reset_password_token"
+    t.string "unconfirmed_email"
     t.datetime "updated_at", null: false
     t.index "lower((email)::text)", name: "index_users_on_lower_email", unique: true
+    t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
+    t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
   end
 
   create_table "withdrawal_requests", force: :cascade do |t|

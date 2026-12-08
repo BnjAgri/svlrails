@@ -48,7 +48,7 @@ class LegalAndRequestsTest < ActionDispatch::IntegrationTest
 
   test "contact has only the four requested fields and sends one owner email without an order change" do
     get contact_path
-    assert_select "form input:not([type=hidden]), form textarea" do |fields|
+    assert_select "main form input:not([type=hidden]), main form textarea" do |fields|
       assert_equal %w[contact_request[name] contact_request[email] contact_request[order_reference] contact_request[message]], fields.map { |field| field["name"] }
     end
     assert_no_difference [ "Order.count", "WithdrawalRequest.count" ] do

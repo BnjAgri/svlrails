@@ -1,0 +1,23 @@
+<section class="svl-account-card mx-auto">
+  <h1 class="svl-editorial-heading h2">Ajouter une commande à mon historique</h1>
+  <% if @claim_order && !user_signed_in? %>
+    <p>Connectez-vous ou créez un compte avec l’adresse e-mail utilisée pour cette commande.</p>
+    <%= link_to "Accéder à mon compte", new_user_session_path, class: "btn svl-shop-button",
+      data: { account_open: "claim", turbo: false }, aria: { haspopup: "dialog" } %>
+  <% elsif @claim_order && !current_user.confirmed? %>
+    <p>Confirmez l’adresse e-mail de votre compte puis rouvrez le lien reçu avec votre commande.</p>
+    <%= link_to "Renvoyer le lien de confirmation", new_user_confirmation_path, class: "btn svl-shop-button" %>
+  <% elsif @claim_order && current_user.verified_checkout_email?(@claim_order.customer_email) %>
+    <% if @claim_order.user_id == current_user.id %>
+      <p>Cette commande figure déjà dans votre historique.</p>
+      <%= link_to "Voir la commande", order_path(@claim_order), class: "btn svl-shop-button" %>
+    <% else %>
+      <p>Ajoutez cet achat effectué en invité à l’historique de votre compte.</p>
+      <%= button_to "Ajouter cette commande", claim_order_path, params: { claim_token: @claim_token },
+        form: { data: { turbo: false } }, class: "btn svl-shop-button" %>
+    <% end %>
+  <% else %>
+    <p>Ce lien ne permet pas de rattacher une commande à votre compte. Vérifiez le lien et l’adresse du compte utilisé.</p>
+  <% end %>
+  <p class="mt-3 mb-0">Si vous avez perdu l’accès à l’adresse d’origine, <%= link_to "contactez-nous", contact_path %> avec votre référence de commande.</p>
+</section>

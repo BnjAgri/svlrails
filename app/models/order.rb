@@ -15,6 +15,10 @@ class Order < ApplicationRecord
 
   validates :terms_accepted_at, :terms_text, :delivery_commitment, presence: true, if: -> { terms_version.present? }
 
+  def claimable_payment?
+    paid_at.present? && (paid? || sent? || done?) && !stripe_sandbox_run && !payment_review_required?
+  end
+
   def payment_review_required?
     stripe_payment_incidents.unresolved.exists?
   end

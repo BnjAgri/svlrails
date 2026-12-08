@@ -27,7 +27,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
       assert_no_difference [ "Order.count", "CheckoutAttempt.count", "PromotionReservation.count", "StripeCheckoutAttempt.count" ] do
         get commercial_checkout_path, params: { preview: true, enabled: true }
         assert_closed
-        [ search_commercial_checkout_path, quote_commercial_checkout_path, commercial_checkout_path ].each do |path|
+        [ search_commercial_checkout_path, quote_commercial_checkout_path, draft_commercial_checkout_path, commercial_checkout_path ].each do |path|
           post path, params: { guest: @guest, test: true, sandbox: true, commercial_checkout_enabled: true }
           assert_closed
         end
@@ -250,13 +250,54 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "checkout login preserves traced delivery and the cart while filling only blank profile fields" do
+    user = users(:customer)
+    user.update!(first_name: "Prénom profil", last_name: "Nom profil", address: "9 rue du Profil", postcode: "84000", city: "Ville du Profil")
+    CommercialCheckoutUi.render_with(@fixture) do
+      post draft_commercial_checkout_path, params: { guest: @guest.merge(email: "", first_name: "", street: "", mode: "home"),
+        delivery_chosen: "1" }, headers: { "HTTP_X_SVL_ACCOUNT_MODAL" => "1" }
+      assert_response :no_content
+      post user_session_path, params: { user: { email: user.email, password: "password123" } },
+        headers: { "HTTP_X_SVL_ACCOUNT_MODAL" => "1" }
+      assert_equal commercial_checkout_path, response.parsed_body.fetch("location")
+      get commercial_checkout_path
+      assert_select "input#guest_first_name[value=?]", "Prénom profil"
+      assert_select "input#guest_last_name[value=?]", @guest.fetch(:last_name)
+      assert_select "input#guest_street[value=?]", "9 rue du Profil"
+      assert_select "#guest_mode_home[checked]"
+      assert_select "input#save_profile_address:not([checked])"
+      assert_select ".svl-cart-badge", "2"
+      assert_nil CheckoutAttempt.find_by!(token: session[:checkout_cart_token]).customer_draft
+    end
+  ensure
+    user&.update!(first_name: "Customer", last_name: nil, address: nil, postcode: nil, city: nil)
+  end
+
+  test "browser-bound relay choice is verified again during checkout login" do
+    CommercialCheckoutUi.render_with(@fixture) do
+      select_relay
+      digest = css_select("input[name=quote_digest]").sole["value"]
+      @token = css_select("input[name=selection_token]").sole["value"]
+      post draft_commercial_checkout_path, params: { guest: @guest,
+        selection_token: @token, quote_digest: digest }, headers: { "HTTP_X_SVL_ACCOUNT_MODAL" => "1" }
+      assert_response :no_content
+      post user_session_path, params: { user: { email: users(:customer).email, password: "password123" } }
+      assert_redirected_to commercial_checkout_path
+      follow_redirect!
+      assert_select "#checkout-summary", text: /Relais fictif de test/
+      assert_select "input#guest_email[value=?]", @guest.fetch(:email).downcase
+      assert_select "#terms_accepted:not([checked])"
+      assert_equal "000042", @fixture.relay.verifications.last[:reference]
+    end
+  end
+
   private
 
   def assert_closed
     assert_response :forbidden
     assert_equal "private, no-store", response.headers["Cache-Control"]
     assert_equal "noindex, nofollow", response.headers["X-Robots-Tag"]
-    assert_select "form", count: 0
+    assert_select "main form", count: 0
   end
 
   def select_relay

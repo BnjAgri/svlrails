@@ -60,7 +60,7 @@ class CommercialCheckout
     [ quote, token ]
   end
 
-  def create!(quote_digest:, request:, token:, promotion_code: nil, terms_version: nil)
+  def create!(quote_digest:, request:, token:, promotion_code: nil, terms_version: nil, customer: nil, save_address: false)
     CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox)
     attempt = owned_attempt
     # An existing result is returned before delivery, catalogue or promotion reads.
@@ -85,7 +85,10 @@ class CommercialCheckout
       address = selection.fetch("search_address")
       recipient = selection.fetch("recipient")
       contractual_attributes = terms_version ? SalesTerms.order_attributes(terms_version) : {}
+      customer&.lock!
+      owner = customer if !@sandbox && customer&.verified_checkout_email?(@email)
       order = Order.create!(quote.order_attributes.merge(contractual_attributes).merge(
+        "user" => owner,
         "customer_email" => @email, "shipping_first_name" => recipient.fetch("first_name"),
         "shipping_last_name" => recipient.fetch("last_name"), "shipping_address" => address.fetch("street"),
         "shipping_postcode" => address.fetch("postcode"), "shipping_city" => address.fetch("city"),
@@ -96,7 +99,8 @@ class CommercialCheckout
       # or taking an advisory lock inside this transaction.
       StripeCheckoutRequest.build(order: order, generation: 1, settings: @settings)
       PromotionReservations.new.reserve!(order_id: order.id, promotion_code_id: promotion.id) if promotion
-      attempt.update!(order: order)
+      owner.update!(address: order.shipping_address, postcode: order.shipping_postcode, city: order.shipping_city) if owner && save_address
+      attempt.update!(order: order, customer_draft: nil, customer_draft_expires_at: nil)
       @sandbox&.attach!(order)
       order
     end
@@ -138,7 +142,7 @@ class CommercialCheckout
   def owned_result(attempt)
     attempt.verify_session!(@owner)
     order = attempt.order
-    if order && (order.user_id.present? || order.commercial_version.blank? || order.stripe_sandbox_run && !@sandbox)
+    if order && (order.commercial_version.blank? || order.stripe_sandbox_run && !@sandbox)
       raise CheckoutAttempt::Invalid, "Invalid checkout attempt."
     end
     CommercialCheckoutAccess.live_order!(order) if order && !@sandbox && !Rails.env.test?

@@ -1,11 +1,11 @@
 class CommercialCheckoutsController < ApplicationController
   layout "public"
   helper ProductsHelper
-  helper_method :stripe_redirect_enabled?, :checkout_open?
+  helper_method :stripe_redirect_enabled?, :checkout_open?, :verified_customer
 
-  before_action :private_response
+  before_action :private_customer_response
   before_action :authorize_commercial_checkout!, except: :status
-  before_action :load_cart, only: [ :show, :search, :quote ]
+  before_action :load_cart, only: [ :show, :search, :quote, :draft ]
   before_action :load_owned_order, only: [ :status, :prepare_payment, :payment, :cancel ]
 
   rescue_from CommercialCheckoutAccess::Closed, with: :checkout_closed
@@ -18,8 +18,32 @@ class CommercialCheckoutsController < ApplicationController
   rescue_from "ActiveJob::EnqueueError", "SolidQueue::Job::EnqueueError", ActiveRecord::RecordInvalid, with: :temporary_failure
 
   def show
-    @form = CommercialCheckoutForm.new
+    draft = user_signed_in? ? CheckoutAttempt.for_session(session).take_customer_draft : {}
+    @form = CommercialCheckoutForm.new(draft.fetch("fields", {}))
+    @form.complete_from_profile(verified_customer) if verified_customer
+    @delivery_chosen = draft["delivery_chosen"]
+    if @delivery_chosen
+      @retry_home = @form.mode == "home"
+      restore_delivery(draft)
+    elsif verified_customer
+      propose_last_delivery
+    end
     render :show
+  end
+
+  def draft
+    @form = CommercialCheckoutForm.new(params.require(:guest).permit(*CommercialCheckoutForm::FIELDS))
+    @attempt = CheckoutAttempt.for_session(session)
+    token = params[:selection_token].presence if params[:selection_token].is_a?(String) && params[:selection_token].bytesize <= 8192
+    chosen = params[:delivery_chosen] == "1" || token.present? || @form.mode == "home"
+    @attempt.save_customer_draft!(fields: @form.draft_fields, delivery_chosen: chosen,
+      selection_token: token, quote_digest: params[:quote_digest])
+    store_location_for(:user, commercial_checkout_path)
+    if request.headers["X-SVL-Account-Modal"] == "1"
+      head :no_content
+    else
+      redirect_to new_user_session_path, status: :see_other
+    end
   end
 
   def search
@@ -43,12 +67,16 @@ class CommercialCheckoutsController < ApplicationController
     prepare_submission
     return render_invalid_form unless @form.valid?
 
-    if params.key?(:pickup_reference)
-      @selection_token = nil
-      @quote, @selection_token = checkout_service.quote_for_pickup!(request: @form.delivery_request,
-        reference: params[:pickup_reference], promotion_code: @form.promotion_code)
-    else
+    case params[:quote_action]
+    when "check_previous_pickup"
+      return check_previous_pickup
+    when "confirm_previous_pickup"
+      raise CheckoutAttempt::Invalid unless verified_customer
+
+      @selection_token = params[:pickup_candidate_token]
       calculate_quote
+    else
+      quote_delivery
     end
     @focus_target = params[:quote_action] == "apply" ? "checkout-promotion-result" : "checkout-summary-heading"
     render :show
@@ -66,6 +94,8 @@ class CommercialCheckoutsController < ApplicationController
       return redirect_to_order("Votre commande est déjà enregistrée. Retrouvez son suivi ci-dessous.")
     end
     @cart = SessionCart.new(session)
+    @delivery_chosen = true
+    @save_address = params[:save_profile_address] == "1"
     @delivery_policy = delivery_preparation.policy
     return render_invalid_form unless @form.valid?
 
@@ -76,7 +106,7 @@ class CommercialCheckoutsController < ApplicationController
     end
     @order = checkout_service.create!(quote_digest: params[:quote_digest],
       request: @form.delivery_request, token: @selection_token, promotion_code: @form.promotion_code,
-      terms_version: params[:terms_version])
+      terms_version: params[:terms_version], customer: verified_customer, save_address: @save_address)
     # Separate transaction, after the order and any reservation have committed.
     # prepare! persists a generation; it never calls Stripe.
     checkout_service.prepare!
@@ -125,12 +155,57 @@ class CommercialCheckoutsController < ApplicationController
     payment_unavailable
   end
 
-  def private_response
-    response.headers["Cache-Control"] = "private, no-store"
-    response.headers["X-Robots-Tag"] = "noindex, nofollow"
-    # Native POST forms need their same-origin Origin for Rails CSRF validation.
-    # Cross-origin navigations still receive no Referer, including the order URL.
-    response.headers["Referrer-Policy"] = "same-origin"
+  def verified_customer
+    current_user if current_user&.confirmed?
+  end
+
+  def propose_last_delivery
+    delivery = verified_customer.last_paid_delivery
+    case delivery&.fetch("mode", nil)
+    when "home"
+      @form.mode = "home"
+      @retry_home = true
+      @previous_home = true
+    when "relay"
+      @previous_pickup = delivery["relay_reference"].present?
+    end
+  end
+
+  def check_previous_pickup
+    reference = verified_customer&.last_paid_delivery&.fetch("relay_reference", nil)
+    raise CheckoutAttempt::Invalid unless reference && @form.mode == "relay"
+
+    selection, token = delivery_preparation.select_pickup(@form.delivery_request,
+      reference: reference, owner: CheckoutAttempt.session_digest(session))
+    @pickup_candidate = selection.fetch("service")
+    @pickup_candidate_token = token
+    @focus_target = "checkout-previous-pickup"
+    render :show
+  rescue Delivery::Preparation::Error => error
+    if %i[service_unavailable not_found destination_not_allowed stale_selection].include?(error.code)
+      @previous_pickup = false
+      @error = "Votre ancien point de retrait n’est plus disponible pour cette commande. Choisissez un autre Point Relais ou Locker."
+      render_invalid_form
+    else
+      invalid_quote(error)
+    end
+  end
+
+  def restore_delivery(draft)
+    @selection_token = draft["selection_token"]
+    return unless @form.valid? && @selection_token
+
+    @attempt = CheckoutAttempt.for_session(session)
+    if @form.mode == "relay" && draft["relay_reference"]
+      @quote, @selection_token = checkout_service.quote_for_pickup!(request: @form.delivery_request,
+        reference: draft["relay_reference"], promotion_code: @form.promotion_code)
+    else
+      calculate_quote
+    end
+    @retry_home = false
+  rescue Delivery::Preparation::Error, CommercialCheckout::Invalid, CalculateCommercialCheckout::Invalid => error
+    @selection_token = nil
+    @error = helpers.checkout_error_message(error)
   end
 
   def authorize_commercial_checkout!
@@ -174,7 +249,7 @@ class CommercialCheckoutsController < ApplicationController
 
   def verify_commercial_order!
     @order = @attempt.order
-    unless @order && @order.user_id.nil? && @order.commercial_version.present? && !@order.stripe_sandbox_run
+    unless @order && (@order.user_id.nil? || @order.user_id == current_user&.id) && @order.commercial_version.present? && !@order.stripe_sandbox_run
       raise CheckoutAttempt::Invalid
     end
   end
@@ -209,13 +284,26 @@ class CommercialCheckoutsController < ApplicationController
   end
 
   def prepare_submission
+    @delivery_chosen = true
+    @save_address = params[:save_profile_address] == "1"
     @form = CommercialCheckoutForm.new(params.require(:guest).permit(*CommercialCheckoutForm::FIELDS))
     @selection_token = params[:selection_token].is_a?(String) ? params[:selection_token].presence : nil
+    @previous_pickup = true if params[:quote_action] == "check_previous_pickup" && verified_customer
     @attempt = CheckoutAttempt.for_session(session)
     @attempt.with_lock do
       @attempt.verify_session!(CheckoutAttempt.session_digest(session))
       raise CommercialCheckout::Invalid, "Cette tentative possède déjà une commande." if @attempt.order_id
       @attempt.update!(commercial_quote_snapshot: nil, commercial_quoted_at: nil)
+    end
+  end
+
+  def quote_delivery
+    if params.key?(:pickup_reference)
+      @selection_token = nil
+      @quote, @selection_token = checkout_service.quote_for_pickup!(request: @form.delivery_request,
+        reference: params[:pickup_reference], promotion_code: @form.promotion_code)
+    else
+      calculate_quote
     end
   end
 

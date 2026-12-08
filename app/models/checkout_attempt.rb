@@ -40,6 +40,32 @@ class CheckoutAttempt < ApplicationRecord
     Digest::SHA256.hexdigest(owner)
   end
 
+  def save_customer_draft!(fields:, delivery_chosen:, selection_token:, quote_digest:)
+    # Expired snapshots aren't used even if a browser never comes back.
+    self.class.where(customer_draft_expires_at: ...Time.current)
+      .update_all(customer_draft: nil, customer_draft_expires_at: nil)
+    with_lock do
+      raise Invalid if order_id.present?
+
+      snapshot = CommercialQuote.new(commercial_quote_snapshot) if commercial_quote_snapshot.present?
+      relay_reference = snapshot.data.dig("delivery", "relay_reference") if snapshot && snapshot.quote_digest == quote_digest
+      update!(customer_draft: {
+        "fields" => fields, "delivery_chosen" => delivery_chosen,
+        "selection_token" => selection_token, "relay_reference" => relay_reference
+      }, customer_draft_expires_at: 30.minutes.from_now)
+    end
+  end
+
+  def take_customer_draft
+    with_lock do
+      return {} unless customer_draft
+
+      draft = customer_draft if customer_draft_expires_at&.future? && order_id.nil?
+      update!(customer_draft: nil, customer_draft_expires_at: nil)
+      draft || {}
+    end
+  end
+
   def verify_session!(digest)
     unless digest.is_a?(String) && ActiveSupport::SecurityUtils.secure_compare(session_digest, digest)
       raise Invalid, "Invalid checkout attempt."

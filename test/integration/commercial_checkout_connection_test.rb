@@ -514,6 +514,49 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "signed-in purchase keeps the profile by default and proposes a checked prior relay" do
+    user = users(:customer)
+    user.update!(address: "9 rue du Profil", postcode: "84100", city: "Ville du Profil")
+    @guest[:email] = user.email
+    sign_in user
+    connected_checkout do
+      accept_quote
+      submit_order
+      order = current_order
+      assert_equal user, order.user
+      assert_equal @guest.fetch(:street), order.shipping_address
+      assert_equal "9 rue du Profil", user.reload.address
+      order.update!(status: :paid, paid_at: Time.current)
+      post cart_items_path, params: { product_id: @product.id, quantity: 2 }
+
+      get commercial_checkout_path
+      assert_select "button[value=check_previous_pickup]", "Vérifier mon dernier point de retrait"
+      post quote_commercial_checkout_path, params: { guest: @guest, quote_action: "check_previous_pickup" }
+      assert_select "#checkout-previous-pickup", text: /Relais fictif de test/
+      assert_select "#checkout-pay", count: 0
+      token = css_select("#pickup_candidate_token").sole["value"]
+      post quote_commercial_checkout_path, params: { guest: @guest, quote_action: "confirm_previous_pickup", pickup_candidate_token: token }
+      assert_select "#checkout-summary", text: /Relais fictif de test/
+      assert_select "#checkout-pay"
+
+      @fixture.relay.overrides["available"] = false
+      post quote_commercial_checkout_path, params: { guest: @guest, quote_action: "check_previous_pickup" }
+      assert_response :unprocessable_content
+      assert_select "#checkout-errors", text: /n’est plus disponible/
+      assert_select "button", "Choisir mon Point Relais ou Locker"
+      assert_select "#checkout-pay", count: 0
+
+      @fixture.relay.overrides.delete("available")
+      accept_quote
+      post commercial_checkout_path, params: { guest: @guest, selection_token: @token, quote_digest: @digest,
+        attempt_token: @attempt_token, terms_accepted: "1", terms_version: SalesTerms::VERSION, save_profile_address: "1" }
+      assert_response :see_other
+      assert_equal @guest.fetch(:street), user.reload.address
+    end
+  ensure
+    user&.update!(address: nil, postcode: nil, city: nil)
+  end
+
   private
 
   def accept_quote(promotion: false)

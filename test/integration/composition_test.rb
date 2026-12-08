@@ -8,7 +8,7 @@ class CompositionTest < ActionDispatch::IntegrationTest
     assert_select "body.svl-public"
     assert_select "header.svl-header"
     assert_select "footer.svl-footer a[href=?]", shop_path
-    assert_select "nav a[href=?][aria-current=page]", composition_path, text: "C'est quoi ?"
+    assert_select "nav a[href=?][aria-current=page]", composition_path, text: "C’est quoi ?"
     assert_select "h1", count: 1, text: "La spiruline, c'est quoi ?"
     assert_select ".svl-composition h2", count: 4
     assert_select "#cible-vitamines", count: 1

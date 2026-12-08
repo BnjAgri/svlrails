@@ -528,3 +528,41 @@ html:has(.svl-checkout[data-controller="guest-checkout"]) { scroll-behavior: aut
 }
 
 .svl-public #checkout-summary-heading { scroll-margin-top: .75rem; }
+
+.svl-public .svl-header .navbar-toggler { min-height: 44px; }
+.svl-public .svl-header .navbar-brand:focus-visible { outline: 2px solid var(--svl-accent); outline-offset: 3px; }
+
+@media (max-width: 359.98px) {
+  .svl-public .svl-header .navbar > .container { width: calc(100% - 24px); }
+  .svl-public .svl-header .navbar-brand { margin-right: 8px; }
+  .svl-public .svl-header .svl-navbar-logo { width: 64px; }
+  .svl-public .svl-header .nav-link { font-size: 0.875rem; }
+}
+
+.svl-public .svl-account-card,
+.svl-public .svl-account-modal .modal-content {
+  border: 1px solid #dce2d4;
+  border-top: 5px solid var(--svl-secondary);
+  border-radius: 0.9rem;
+  background: #fff;
+  color: var(--svl-text);
+}
+
+.svl-public .svl-account-card { max-width: 32rem; padding: clamp(1.25rem, 4vw, 2rem); }
+.svl-public .svl-account-card h1,
+.svl-public .svl-account-modal h2 { color: var(--svl-header); }
+.svl-public .svl-account-modal .modal-header { padding: 1.25rem; }
+.svl-public .svl-account-modal .modal-body { padding: 1.25rem; }
+.svl-public .svl-account-modal .modal-content { box-shadow: 0 1rem 2.5rem #002d2a35; }
+.svl-public .svl-account-choice { min-height: 44px; border-color: var(--svl-header); color: var(--svl-header); }
+.svl-public .svl-account-choice:hover { background: #f4f8e8; border-color: var(--svl-header); color: var(--svl-header); }
+.svl-public .svl-account-choice[aria-pressed="true"] { background: var(--svl-accent); border-color: var(--svl-header); color: var(--svl-header); }
+.svl-public :is(.svl-account-card, .svl-account-modal) .svl-shop-button {
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-color: #fff;
+}
+.svl-public .svl-account-links { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
+.svl-public .svl-account-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.svl-public :is(.svl-account-card, .svl-account-modal, .svl-account-links) a:not(.svl-shop-button) { color: var(--svl-header); }
+.svl-public :is(.svl-account-card, .svl-account-modal) :focus-visible { outline: 2px solid var(--svl-header); outline-offset: 2px; }

@@ -1,0 +1,17 @@
+<section class="svl-account-card mx-auto">
+  <h1 class="svl-editorial-heading h2">Choisir un nouveau mot de passe</h1>
+  <%= form_with model: resource, scope: :user, url: user_password_path, method: :put, data: { turbo: false } do |form| %>
+    <%= render "devise/shared/errors", record: resource, message: nil %>
+    <%= form.hidden_field :reset_password_token %>
+    <div class="mb-3">
+      <%= form.label :password, "Nouveau mot de passe", class: "form-label" %>
+      <%= form.password_field :password, required: true, autocomplete: "new-password", aria: { describedby: "password-help" }, class: "form-control" %>
+      <p class="form-text" id="password-help"><%= User.password_length.min %> caractères minimum.</p>
+    </div>
+    <div class="mb-3">
+      <%= form.label :password_confirmation, "Confirmer le mot de passe", class: "form-label" %>
+      <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", class: "form-control" %>
+    </div>
+    <%= form.submit "Enregistrer le mot de passe", class: "btn svl-shop-button" %>
+  <% end %>
+</section>
