@@ -21,7 +21,12 @@ module Delivery
     end
 
     def self.importable?(order)
-      %w[paid sent done].include?(order.status) && order.paid_at.present? && !order.payment_review_required? &&
+      import_block_reason(order).nil?
+    end
+
+    def self.import_block_reason(order)
+      return :shipping_blocked if order.shipping_blocked?
+      :unpaid_order unless order.payment_recorded? && !order.payment_review_required? &&
         !order.stripe_checkout_attempts.where(status: :review).exists?
     end
 
@@ -117,7 +122,12 @@ module Delivery
     end
 
     def payable!(order)
-      fail!(:unpaid_order, "La commande doit être payée, non annulée et sans incident financier bloquant.") unless self.class.importable?(order)
+      case self.class.import_block_reason(order)
+      when :shipping_blocked
+        fail!(:shipping_blocked, "L’expédition est bloquée. La transmission à Sendcloud est suspendue.")
+      when :unpaid_order
+        fail!(:unpaid_order, "La commande doit être payée, non annulée et sans incident financier bloquant.")
+      end
     end
 
     def integration!

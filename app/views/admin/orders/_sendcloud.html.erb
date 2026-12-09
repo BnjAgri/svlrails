@@ -14,7 +14,11 @@
     <% end %>
     <%= button_to "Actualiser le suivi", refresh_sendcloud_status_admin_order_path(order), class: "btn btn-outline-primary mb-3", form: { data: { turbo: false } } %>
   <% elsif order.sendcloud_integration_id %>
-    <p>Transmission à confirmer. Reprenez « Transmettre à Sendcloud » : la même référence sera recherchée avant tout nouvel import.</p>
+    <% if order.shipping_blocked? %>
+      <p>Transmission à confirmer dans Sendcloud. Le blocage suspend les relances depuis Rails.</p>
+    <% else %>
+      <p>Transmission à confirmer. Reprenez « Transmettre à Sendcloud » : la même référence sera recherchée avant tout nouvel import.</p>
+    <% end %>
   <% else %>
     <p>Commande non transmise à Sendcloud.</p>
   <% end %>

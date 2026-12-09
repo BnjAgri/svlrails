@@ -29,6 +29,30 @@ class OrderWorkflow
     transition!(:done, from: %w[sent], timestamp: :completed_at)
   end
 
+  def block_shipping!(administrator:)
+    with_shipping_hold_lock do
+      raise InvalidTransition, "Seule une commande payée peut être bloquée pour l’expédition." unless @order.payment_recorded?
+      next false if @order.shipping_blocked?
+
+      @order.shipping_holds.create!(blocked_by: administrator)
+      true
+    end
+  end
+
+  def release_shipping_hold!(administrator:, hold_id:)
+    with_shipping_hold_lock do
+      hold = @order.shipping_holds.active.first
+      next false unless hold
+
+      unless hold.id.to_s == hold_id
+        raise InvalidTransition, "Le blocage a changé. Vérifiez le blocage affiché avant de le lever."
+      end
+
+      hold.update!(released_at: Time.current, released_by: administrator)
+      true
+    end
+  end
+
   def cancel!
     StripeOrderLock.synchronize(@order) do
       @order.reload
@@ -58,6 +82,11 @@ class OrderWorkflow
   end
 
   private
+
+  # The import holds the same lock through the Sendcloud response and local save.
+  def with_shipping_hold_lock(&change)
+    StripeOrderLock.synchronize(@order) { @order.with_lock(&change) }
+  end
 
   def transition_error(target)
     I18n.t("orders.invalid_transition",

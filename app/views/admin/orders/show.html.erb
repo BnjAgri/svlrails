@@ -14,6 +14,8 @@
   <%= button_to "Marquer comme terminée", mark_done_admin_order_path(@order), method: :patch, class: "btn btn-primary" %>
 <% end %>
 
+<%= render "shipping_hold", order: @order %>
+
 <h2>Coordonnées du client</h2>
 <p><%= @order.shipping_first_name %> <%= @order.shipping_last_name %></p>
 <p><%= @order.customer_email %></p>

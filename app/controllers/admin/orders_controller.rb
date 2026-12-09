@@ -57,12 +57,29 @@ module Admin
       transition_order(:cancel!, "Commande annulée.")
     end
 
+    def block_shipping
+      change_shipping_hold do |workflow|
+        workflow.block_shipping!(administrator: current_user)
+        "Expédition bloquée."
+      end
+    end
+
+    def release_shipping_hold
+      change_shipping_hold do |workflow|
+        if workflow.release_shipping_hold!(administrator: current_user, hold_id: params[:shipping_hold_id])
+          "Blocage d’expédition levé. La transmission reste une action séparée."
+        else
+          "Le blocage d’expédition est déjà levé."
+        end
+      end
+    end
+
     private
 
     def private_sendcloud_response
       response.headers["Cache-Control"] = "no-store"
       response.headers["X-Robots-Tag"] = "noindex, nofollow"
-      response.headers["Referrer-Policy"] = "no-referrer"
+      response.headers["Referrer-Policy"] = "strict-origin"
     end
 
     def sendcloud_service
@@ -72,6 +89,19 @@ module Admin
     def load_order
       @order = Order.find(params[:id])
       @items = @order.order_items.includes(:product).order(:id)
+    end
+
+    def change_shipping_hold
+      private_sendcloud_response
+      load_order
+      notice = yield OrderWorkflow.new(@order)
+      redirect_to admin_order_path(@order, anchor: "shipping-hold"), notice: notice, status: :see_other
+    rescue StripeOrderLock::Busy
+      @shipping_hold_error = "Une transmission ou une opération de paiement est en cours. Attendez sa fin, puis réessayez. Vérifiez que le blocage est affiché avant de rembourser."
+      render :show, status: :conflict
+    rescue OrderWorkflow::InvalidTransition => error
+      @shipping_hold_error = error.message
+      render :show, status: :unprocessable_entity
     end
 
     def transition_order(action, notice)

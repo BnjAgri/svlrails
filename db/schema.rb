@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_193000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -78,6 +78,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_193000) do
     t.index ["order_id"], name: "index_order_items_on_order_id"
     t.index ["product_id"], name: "index_order_items_on_product_id"
     t.check_constraint "product_sku IS NULL AND discount_cents IS NULL AND tax_rate_bps IS NULL AND total_excl_tax_cents IS NULL AND tax_cents IS NULL OR product_sku IS NOT NULL AND btrim(product_sku::text) <> ''::text AND discount_cents IS NOT NULL AND tax_rate_bps IS NOT NULL AND total_excl_tax_cents IS NOT NULL AND tax_cents IS NOT NULL AND quantity > 0 AND unit_price_cents >= 0 AND (unit_price_cents::bigint * quantity) <= 2147483647 AND discount_cents >= 0 AND discount_cents <= (unit_price_cents::bigint * quantity) AND tax_rate_bps >= 0 AND tax_rate_bps <= 10000 AND total_excl_tax_cents >= 0 AND tax_cents >= 0 AND (total_excl_tax_cents::bigint + tax_cents) = (unit_price_cents::bigint * quantity - discount_cents)", name: "order_items_commercial_snapshot"
+  end
+
+  create_table "order_shipping_holds", force: :cascade do |t|
+    t.bigint "blocked_by_id", null: false
+    t.datetime "created_at", null: false
+    t.bigint "order_id", null: false
+    t.datetime "released_at"
+    t.bigint "released_by_id"
+    t.datetime "updated_at", null: false
+    t.index ["blocked_by_id"], name: "index_order_shipping_holds_on_blocked_by_id"
+    t.index ["order_id"], name: "index_order_shipping_holds_on_active_order", unique: true, where: "(released_at IS NULL)"
+    t.index ["order_id"], name: "index_order_shipping_holds_on_order_id"
+    t.index ["released_by_id"], name: "index_order_shipping_holds_on_released_by_id"
+    t.check_constraint "released_at IS NULL AND released_by_id IS NULL OR released_at IS NOT NULL AND released_by_id IS NOT NULL AND released_at >= created_at", name: "order_shipping_holds_release_trace"
   end
 
   create_table "orders", force: :cascade do |t|
@@ -212,9 +226,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_193000) do
     t.datetime "reviewed_at"
     t.string "status", default: "held", null: false
     t.datetime "updated_at", null: false
-    t.index ["check_after"], name: "index_promotion_reservations_due_for_check", where: "((status)::text = ANY (ARRAY[('held'::character varying)::text, ('review'::character varying)::text]))"
+    t.index ["check_after"], name: "index_promotion_reservations_due_for_check", where: "((status)::text = ANY ((ARRAY['held'::character varying, 'review'::character varying])::text[]))"
     t.index ["order_id"], name: "index_promotion_reservations_on_order_id", unique: true
-    t.index ["promotion_code_id", "customer_email"], name: "index_promotion_reservations_on_blocking_email", where: "((status)::text = ANY (ARRAY[('held'::character varying)::text, ('review'::character varying)::text]))"
+    t.index ["promotion_code_id", "customer_email"], name: "index_promotion_reservations_on_blocking_email", where: "((status)::text = ANY ((ARRAY['held'::character varying, 'review'::character varying])::text[]))"
     t.index ["promotion_code_id"], name: "index_promotion_reservations_on_promotion_code_id"
     t.index ["promotion_code_redemption_id"], name: "index_promotion_reservations_on_promotion_code_redemption_id", unique: true
     t.check_constraint "(confirmed_at IS NULL OR confirmed_at >= held_at) AND (released_at IS NULL OR released_at >= held_at) AND (reviewed_at IS NULL OR reviewed_at >= held_at)", name: "promotion_reservations_transition_dates"
@@ -424,7 +438,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_193000) do
     t.check_constraint "generation = 1 AND previous_attempt_id IS NULL OR generation > 1 AND previous_attempt_id IS NOT NULL AND previous_attempt_id <> id", name: "stripe_checkout_attempts_generation"
     t.check_constraint "jsonb_typeof(request_payload) = 'object'::text AND request_payload <> '{}'::jsonb AND jsonb_typeof(configuration_snapshot) = 'object'::text AND configuration_snapshot <> '{}'::jsonb", name: "stripe_checkout_attempts_objects"
     t.check_constraint "request_digest::text ~ '^[a-f0-9]{64}$'::text AND quote_digest::text ~ '^[a-f0-9]{64}$'::text", name: "stripe_checkout_attempts_digests"
-    t.check_constraint "status::text = 'prepared'::text AND first_sent_at IS NULL AND stripe_session_id IS NULL OR status::text = 'creating'::text AND first_sent_at IS NOT NULL AND stripe_session_id IS NULL OR (status::text = ANY (ARRAY['open'::character varying::text, 'completed'::character varying::text])) AND first_sent_at IS NOT NULL AND stripe_session_id IS NOT NULL AND session_recorded_at IS NOT NULL OR status::text = 'nonpayable'::text AND first_sent_at IS NOT NULL AND stripe_session_id IS NOT NULL AND nonpayable_at IS NOT NULL AND nonpayment_proof IS NOT NULL AND jsonb_typeof(nonpayment_proof) = 'object'::text AND nonpayment_proof <> '{}'::jsonb OR status::text = 'review'::text AND reviewed_at IS NOT NULL AND last_error_code IS NOT NULL", name: "stripe_checkout_attempts_state"
+    t.check_constraint "status::text = 'prepared'::text AND first_sent_at IS NULL AND stripe_session_id IS NULL OR status::text = 'creating'::text AND first_sent_at IS NOT NULL AND stripe_session_id IS NULL OR (status::text = ANY (ARRAY['open'::character varying, 'completed'::character varying]::text[])) AND first_sent_at IS NOT NULL AND stripe_session_id IS NOT NULL AND session_recorded_at IS NOT NULL OR status::text = 'nonpayable'::text AND first_sent_at IS NOT NULL AND stripe_session_id IS NOT NULL AND nonpayable_at IS NOT NULL AND nonpayment_proof IS NOT NULL AND jsonb_typeof(nonpayment_proof) = 'object'::text AND nonpayment_proof <> '{}'::jsonb OR status::text = 'review'::text AND reviewed_at IS NOT NULL AND last_error_code IS NOT NULL", name: "stripe_checkout_attempts_state"
     t.check_constraint "total_cents > 0 AND currency::text = 'EUR'::text", name: "stripe_checkout_attempts_money"
   end
 
@@ -513,6 +527,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_193000) do
   add_foreign_key "checkout_attempts", "orders"
   add_foreign_key "order_items", "orders"
   add_foreign_key "order_items", "products"
+  add_foreign_key "order_shipping_holds", "orders"
+  add_foreign_key "order_shipping_holds", "users", column: "blocked_by_id"
+  add_foreign_key "order_shipping_holds", "users", column: "released_by_id"
   add_foreign_key "orders", "users"
   add_foreign_key "pricing_rules", "products"
   add_foreign_key "promotion_code_redemptions", "orders"

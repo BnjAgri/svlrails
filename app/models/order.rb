@@ -5,6 +5,7 @@ class Order < ApplicationRecord
   has_many :order_items, dependent: :destroy
   has_many :products, through: :order_items
   has_many :stripe_payment_incidents, dependent: :restrict_with_exception
+  has_many :shipping_holds, class_name: "OrderShippingHold", dependent: :restrict_with_exception
   has_one :checkout_attempt, dependent: :restrict_with_exception
   has_one :promotion_reservation, dependent: :restrict_with_exception
   has_many :stripe_checkout_attempts, dependent: :restrict_with_exception
@@ -15,8 +16,16 @@ class Order < ApplicationRecord
 
   validates :terms_accepted_at, :terms_text, :delivery_commitment, presence: true, if: -> { terms_version.present? }
 
+  def payment_recorded?
+    paid_at.present? && (paid? || sent? || done?)
+  end
+
   def claimable_payment?
-    paid_at.present? && (paid? || sent? || done?) && !stripe_sandbox_run && !payment_review_required?
+    payment_recorded? && !stripe_sandbox_run && !payment_review_required?
+  end
+
+  def shipping_blocked?
+    shipping_holds.active.exists?
   end
 
   def payment_review_required?

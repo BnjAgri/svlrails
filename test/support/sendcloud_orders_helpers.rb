@@ -50,6 +50,7 @@ module SendcloudOrdersHelpers
   def cleanup_sendcloud_orders
     if @order&.persisted?
       StripePaymentIncident.where(order_id: @order.id).delete_all
+      OrderShippingHold.where(order_id: @order.id).delete_all
       OrderItem.where(order_id: @order.id).delete_all
       @order.reload.destroy!
     end

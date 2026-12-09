@@ -36,4 +36,38 @@ class AdminSendcloudOrdersSystemTest < ApplicationSystemTestCase
       end
     end
   end
+
+  test "the mobile admin can block from an uncertain Sendcloud response and lift the hold without transmitting" do
+    previous_csrf = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    sign_in users(:admin)
+    with_orders_ui do
+      no_orders_network do
+        page.current_window.resize_to(390, 844)
+        visit admin_order_url(@order)
+        @import_error = Net::ReadTimeout.new
+        click_button "Transmettre à Sendcloud"
+        assert_current_path transmit_to_sendcloud_admin_order_path(@order)
+        assert_selector "#sendcloud-title ~ p", text: /Transmission à confirmer/
+        @orders_requests.clear
+
+        click_button "Bloquer l’expédition"
+        assert_selector "#shipping-hold .alert-warning", text: "Expédition bloquée"
+        assert_selector "#shipping-hold", text: "Une transmission a pu atteindre Sendcloud"
+        assert_button "Transmettre à Sendcloud", disabled: true
+        assert_empty @orders_requests
+        assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
+
+        click_button "Lever le blocage"
+        assert_selector "#shipping-hold", text: "Blocages levés"
+        assert_button "Transmettre à Sendcloud", disabled: false
+        assert_empty @orders_requests
+        assert @order.reload.paid?
+        assert_nil @order.sent_at
+      end
+    end
+  ensure
+    ActionController::Base.allow_forgery_protection = previous_csrf
+    page.current_window.resize_to(1400, 1000)
+  end
 end

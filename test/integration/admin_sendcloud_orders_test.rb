@@ -34,7 +34,7 @@ class AdminSendcloudOrdersTest < ActionDispatch::IntegrationTest
         post refresh_sendcloud_status_admin_order_path(@order), params: { sendcloud_order_id: 999, status: "sent" }
         assert_response :success
         assert_equal "no-store", response.headers["Cache-Control"]
-        assert_equal "no-referrer", response.headers["Referrer-Policy"]
+        assert_equal "strict-origin", response.headers["Referrer-Policy"]
         assert_select "[role=status]", text: "Étiquette créée"
         assert_select "p", text: /ni le dépôt du colis ni sa livraison/
         assert @orders_requests.all? { |request| request.method == "GET" }
