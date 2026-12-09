@@ -24,70 +24,95 @@
 
   <div class="svl-composition-content">
     <div class="svl-home-width">
-      <div class="row svl-composition-row svl-composition-introduction">
-        <section class="col-lg-6" aria-labelledby="microalgae-heading">
-          <div class="svl-composition-illustration">
-            <%= image_tag "legacy/compo.png", alt: "Composition de la spiruline : 65 % de protéines, 16 % de glucides, 9 % de minéraux et 6 % de lipides", width: 190, height: 160 %>
-          </div>
+      <section class="row svl-composition-row svl-composition-introduction g-3 align-items-center" aria-labelledby="microalgae-heading">
+        <div class="col-lg-8">
           <div class="svl-composition-card">
             <h2 id="microalgae-heading">Une microalgue et un super-aliment</h2>
             <div class="svl-composition-card__body">
               <p>Algue bleu-vert apparue il y 3 milliards d’années, la spiruline est un organisme microscopique qui doit son nom à sa forme, en spirales. De nos jours, une poignée de lacs situés dans les régions tropicales réunissent les conditions très particulières dont elle a besoin pour se développer. Consommée de manière ancestrale aux abords du lac Tchad en Afrique, du lac Lonar en Inde, du lac Paracas en Amérique du Sud, la spiruline et sa culture en bassins se développe en France depuis le début des années 2000.<br /></p>
               <p>À la ferme, la spiruline est récoltée puis séchée. Sa composition comprend notamment des protéines, des minéraux et des pigments, dont la phycocyanine.</p>
+              <%= link_to "Composition de la spiruline", "#cible-composition", class: "svl-composition-link", data: { turbo: false } %>
             </div>
           </div>
-          <p class="svl-composition-actions"><%= link_to "COMPOSITION DE LA SPIRULINE", "#cible-composition", class: "svl-composition-link", data: { turbo: false } %></p>
-        </section>
-        <section class="col-lg-6" aria-labelledby="cible-vitamines">
-          <div class="svl-composition-illustration">
-            <%= image_tag "legacy/paillettes.png", alt: "Spiruline séchée sous forme de paillettes", width: 171, height: 171 %>
-          </div>
-          <div class="svl-composition-card">
-            <h2 id="cible-vitamines">Comment je sèche ma spiruline</h2>
-            <div class="svl-composition-card__body">
-              <p>Après la récolte, je sèche ma spiruline à basse température à la ferme. Je la propose en paillettes, en sachet ou en pot, et en comprimés composés uniquement de spiruline.</p>
-            </div>
-          </div>
-          <div class="svl-composition-actions">
-            <p class="mb-2"><%= link_to "COMMENT LA CONSOMMER ?", consumption_path, class: "svl-composition-link" %></p>
-            <%= link_to "Commander", root_path(anchor: "boutique"), class: "svl-home-cta svl-composition-order", data: { turbo: false } %>
-          </div>
-        </section>
-      </div>
-
-      <section class="row svl-composition-row svl-composition-feature" aria-labelledby="ventoux-heading">
-        <div class="col-lg-9">
-          <div class="svl-composition-card">
-            <h2 id="ventoux-heading">Made in Ventoux</h2>
-            <div class="svl-composition-card__body">
-              <p>La Spiruline Ventoux Luberon est exclusivement issue de ma ferme, installée à Pernes les Fontaines dans le Vaucluse. Sous la serre, les bassins. Dans le laboratoire attenant, l’atelier de récolte, la filtration, le pressage, la transformation en spaghettis, le séchage, le broyage, le conditionnement…</p>
-              <p>Un véritable travail de paysan, d’artisan qui se transforme en commerçant le temps de vendre le fruit de son travail. <strong>Tout est réalisé sur place, au pied du Ventoux, sainement, simplement, sans adjuvant ou additif quelconque.</strong> Rien que de l’huile de coude et du jus de cerveau… 100% Made in Ventoux !<br /></p>
-            </div>
-          </div>
-          <p class="svl-composition-actions"><%= link_to "le site de production", farm_path, class: "svl-composition-link text-uppercase" %></p>
         </div>
-        <div class="col-lg-3">
-          <%= image_tag "legacy/label.png", alt: "Illustration du label Made in Ventoux", width: 201, height: 171, class: "svl-composition-feature__image", loading: "lazy" %>
+        <div class="col-lg-4 text-center">
+          <%= image_tag "legacy/paillettes.png", alt: "Spiruline séchée sous forme de paillettes", width: 171, height: 171 %>
         </div>
       </section>
 
-      <div id="cible-composition" class="svl-composition-nutrition" tabindex="-1">
-        <%= image_tag "legacy/compo2.png", alt: "Tableau de composition de la spiruline : vitamines, minéraux et acides aminés essentiels, quantités pour 10 g et pourcentages des apports journaliers", width: 530, height: 220, loading: "lazy" %>
-      </div>
+      <section id="cible-composition" class="svl-composition-card mt-4" aria-labelledby="nutrition-heading" tabindex="-1">
+        <h2 id="nutrition-heading">Que contient la spiruline ?</h2>
+        <div class="svl-composition-card__body">
+          <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 text-center">
+            <div class="col">
+              <h3 class="h6">Composition générale</h3>
+              <%= image_tag "legacy/compo.png", alt: "Composition de la spiruline : 65 % de protéines, 16 % de glucides, 9 % de minéraux et 6 % de lipides", width: 190, height: 160, class: "svl-composition-overview", loading: "lazy" %>
+            </div>
+            <% [
+              ["vitamins", "Vitamines", "Pour 10 g : vitamine K 0,224 mg, B2 0,4 mg, B12 0,032 mg, B1 0,35 mg, C 1 mg et bêta-carotène 14 mg."],
+              ["minerals", "Minéraux", "Pour 10 g : calcium 40 mg, magnésium 40 mg, fer 5,8 mg, phosphore 80 mg et manganèse 5 mg."],
+              ["amino-acids", "Acides aminés essentiels", "Pour 10 g : valine 400 mg, tryptophane 90 mg, thréonine 320 mg, phénylalanine 280 mg, méthionine 140 mg, lysine 290 mg, leucine 540 mg et isoleucine 350 mg."]
+            ].each do |chart, title, description| %>
+              <% graph = capture do %>
+                <div class="svl-composition-chart svl-composition-chart--<%= chart %>">
+                  <%= image_tag "legacy/compo2.png", alt: description, width: 530, height: 220, loading: "lazy" %>
+                </div>
+              <% end %>
+              <div class="col">
+                <div class="d-none d-sm-block">
+                  <h3 class="h6"><%= title %></h3>
+                  <%= graph %>
+                </div>
+                <details class="svl-composition-fold d-sm-none" name="composition-details">
+                  <summary><%= title %></summary>
+                  <%= graph %>
+                </details>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      </section>
 
-      <section class="row svl-composition-row svl-composition-feature" aria-labelledby="cible-spirathlon">
+      <section class="svl-composition-card mt-4" aria-labelledby="production-heading">
+        <div class="svl-composition-card__body pt-3">
+          <div class="svl-composition-production">
+            <div>
+              <h2 id="production-heading">De mes bassins à votre sachet</h2>
+              <h3 class="h5" id="cible-vitamines">Comment je sèche ma spiruline</h3>
+              <p>Après la récolte, je sèche ma spiruline à basse température à la ferme. Une succession d'étapes et une course contre la montre pour une qualité exceptionnelle. En fin de journée, les fins spaghettis de la spiruline du matin sont séchés, immédiatement broyés en paillettes. Ce sont elles que vous retrouvez, telles quelles en sachet ou en pot. J'en transforme une partie en comprimés, une autre en Spirathlon.</p>
+            </div>
+            <div class="svl-composition-production-origin">
+              <h3 class="h5" id="ventoux-heading">Made in Ventoux</h3>
+              <div class="d-flex flex-column flex-md-row align-items-center align-items-md-start gap-3">
+                <div>
+                  <p>La Spiruline Ventoux Luberon est exclusivement issue de ma ferme, installée à Pernes les Fontaines dans le Vaucluse. Sous la serre, les bassins. Dans le laboratoire attenant, l’atelier de récolte, la filtration, le pressage, la transformation en spaghettis, le séchage, le broyage, le conditionnement…</p>
+                  <p>Un véritable travail de paysan, d’artisan qui se transforme en commerçant le temps de vendre le fruit de son travail. <strong>Tout est réalisé sur place, au pied du Ventoux, sainement, simplement, sans adjuvant ou additif quelconque.</strong> Rien que de l’huile de coude et du jus de cerveau… 100% Made in Ventoux !<br /></p>
+                </div>
+                <%= image_tag "legacy/label.png", alt: "Illustration du label Made in Ventoux", width: 201, height: 171, class: "flex-shrink-0", loading: "lazy" %>
+              </div>
+            </div>
+          </div>
+          <div class="svl-composition-actions d-flex flex-wrap align-items-center justify-content-end column-gap-3">
+            <%= link_to "Comment la consommer ?", consumption_path, class: "svl-composition-link" %>
+            <%= link_to "Découvrir la ferme", farm_path, class: "svl-composition-link" %>
+            <%= link_to "Commander", shop_path, class: "btn btn-primary svl-shop-button d-inline-flex align-items-center justify-content-center" %>
+          </div>
+        </div>
+      </section>
+
+      <section class="row svl-composition-row svl-composition-feature mt-4" aria-labelledby="cible-spirathlon">
         <div class="col-lg-3">
           <%= image_tag "legacy/sport.png", alt: "Illustration colorée d’un sportif en pleine course", width: 264, height: 222, class: "svl-composition-feature__image", loading: "lazy" %>
         </div>
         <div class="col-lg-9">
           <div class="svl-composition-card">
-            <h2 id="cible-spirathlon">Spirathlon® — Pourquoi j’ai associé ma spiruline à l’acérola</h2>
+            <h2 id="cible-spirathlon">Spirathlon® — Ma spiruline, enrichie en acérola</h2>
             <div class="svl-composition-card__body">
-              <p>J’ai choisi l’acérola pour sa vitamine C, qui accroît l’absorption de fer. Je l’associe à la spiruline que je cultive à Pernes-les-Fontaines. Le mélange contient <strong>90 % de spiruline et 10 % d’acérola</strong>. Une portion de <strong>5 g apporte 90 mg de vitamine C</strong>.</p>
+              <p>J’ai choisi l’acérola pour sa vitamine C, qui accroît l’absorption de fer. Je l’associe à la spiruline que je cultive à Pernes-les-Fontaines. Le mélange contient <strong>100 g de spiruline et 10 g d’acérola</strong>. Une portion de <strong>5 g apporte 90 mg de vitamine C</strong>.</p>
               <p class="small">Mélangez une portion de 5 g à un jus de fruits, un yaourt ou une compote. Une alimentation variée et équilibrée et un mode de vie sain sont importants.</p>
               <% if @spirathlon %>
                 <p class="fw-semibold"><%= "#{@spirathlon.net_weight_grams} g · " if @spirathlon.net_weight_grams %><%= shop_price(@spirathlon.price_cents, strip_insignificant_zeros: true) %> TTC</p>
-                <%= link_to "Découvrir Spirathlon®", shop_product_path(slug: @spirathlon.slug), class: "btn btn-primary svl-shop-button" %>
+                <%= link_to "Découvrir Spirathlon®", shop_product_path(slug: @spirathlon.slug), class: "btn btn-primary svl-shop-button d-inline-flex align-items-center justify-content-center" %>
               <% end %>
             </div>
           </div>

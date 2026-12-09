@@ -239,12 +239,70 @@
 .svl-public .svl-composition-order:focus-visible { outline-color: var(--svl-header); }
 .svl-public .svl-composition-feature { margin-top: 10px; }
 .svl-public .svl-composition-feature__image { display: block; width: 100%; }
-.svl-public .svl-composition-nutrition { text-align: center; min-height: 229px; margin-top: 20px; }
+/* The three detailed charts share a 530 × 220 source. Each viewport keeps one chart legible. */
+.svl-public .svl-composition-overview { width: 165px; }
+.svl-public .svl-composition-chart {
+  position: relative;
+  width: min(100%, 216px);
+  aspect-ratio: var(--chart-width) / 204;
+  margin-inline: auto;
+  overflow: hidden;
+}
+.svl-public .svl-composition-chart img {
+  position: absolute;
+  width: calc(530 / var(--chart-width) * 100%);
+  max-width: none;
+  top: calc(-16 / 204 * 100%);
+  left: calc(-1 * var(--chart-start) / var(--chart-width) * 100%);
+}
+.svl-public .svl-composition-chart--vitamins { --chart-start: 0; --chart-width: 159; }
+.svl-public .svl-composition-chart--minerals { --chart-start: 198; --chart-width: 147; }
+.svl-public .svl-composition-chart--amino-acids { --chart-start: 391; --chart-width: 139; }
+.svl-public .svl-composition-fold { border: 1px solid #dce2d4; border-radius: 6px; }
+.svl-public .svl-composition-fold summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .5rem .75rem;
+  color: var(--svl-header);
+  font-weight: 600;
+  text-align: left;
+  list-style: none;
+  cursor: pointer;
+}
+.svl-public .svl-composition-fold summary::-webkit-details-marker { display: none; }
+.svl-public .svl-composition-fold summary::after {
+  content: "";
+  width: .5rem;
+  height: .5rem;
+  flex-shrink: 0;
+  margin-right: .25rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.svl-public .svl-composition-fold[open] summary::after { transform: rotate(225deg); }
+.svl-public .svl-composition-fold[open] .svl-composition-chart { margin-block: .5rem; }
+.svl-public .svl-composition-production { display: grid; align-items: start; gap: 1rem; }
+.svl-public .svl-composition-production h2 { margin: 0 0 .5rem; padding: 0; }
+.svl-public .svl-composition-production h3 { margin: 0 0 .75rem; }
+.svl-public .svl-composition-production-origin { border-block-start: 1px solid #dce2d4; padding-block-start: 1rem; }
 .svl-public .svl-composition [id] { scroll-margin-top: 24px; }
 
 @media (min-width: 992px) {
   .svl-public .svl-composition-banner__title { width: 40%; }
   .svl-public .svl-composition-banner__subtitle { width: 60%; }
+  .svl-public .svl-composition-chart { width: min(100%, 200px); }
+  .svl-public .svl-composition-production { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .svl-public .svl-composition-production > :first-child { margin-block-start: -2px; }
+  .svl-public .svl-composition-production-origin {
+    border-block-start: 0;
+    border-inline-start: 1px solid #dce2d4;
+    padding-block-start: 0;
+    padding-inline-start: 1rem;
+  }
 }
 
 @media (max-width: 991.98px) {
@@ -262,7 +320,6 @@
   .svl-public .svl-composition-subtitle { font-size: 36px; }
   .svl-public .svl-composition-divider { height: 64px; }
   .svl-public .svl-composition-content { padding-bottom: 40px; }
-  .svl-public .svl-composition-nutrition { min-height: 0; }
   .svl-public .svl-composition-order { width: auto; }
 }
 

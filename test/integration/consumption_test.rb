@@ -39,7 +39,7 @@ class ConsumptionTest < ActionDispatch::IntegrationTest
   test "composition links to consumption and keeps its own canonical" do
     get composition_path
     assert_response :success
-    assert_select ".svl-composition-actions a[href=?]", consumption_path, text: "COMMENT LA CONSOMMER ?"
+    assert_select ".svl-composition-actions a[href=?]", consumption_path, text: "Comment la consommer ?"
     assert_select "link[rel=canonical]", count: 1
     assert_select "link[rel=canonical][href='https://www.spiruline-ventoux-luberon.fr/composition/']"
     get "/comment-la-consommer"

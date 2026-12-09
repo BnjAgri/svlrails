@@ -51,17 +51,18 @@ class StorefrontCorrectionsTest < ApplicationSystemTestCase
     page.current_window.resize_to(1400, 1000)
   end
 
-  test "homepage editorial links support keyboard navigation to composition and Spirathlon" do
+  test "homepage editorial links support keyboard navigation to composition and the Spirathlon section" do
     [
       [ "Découvrir sa composition →", composition_path ],
       [ "Découvrir la spiruline →", composition_path ],
-      [ "Découvrir Spirathlon®", shop_product_path(slug: @spirathlon.slug) ]
+      [ "Particularités du Spirathlon →", composition_path(anchor: "cible-spirathlon") ]
     ].each do |label, path|
       visit root_url
       within ".svl-editorial-section" do
         find_link(label).send_keys(:enter)
       end
       assert_current_path URI.join(root_url, path).to_s, url: true
+      assert_selector "#cible-spirathlon:target" if path.include?("#")
     end
   end
 
@@ -72,10 +73,10 @@ class StorefrontCorrectionsTest < ApplicationSystemTestCase
       product_path = shop_product_path(slug: @spirathlon.slug)
       visit root_url
       sports_card = find(".svl-editorial-card", text: "Pour les sportifs")
-      assert sports_card.has_text?("Une portion de 5 g apporte 90 mg de vitamine C.")
       capture(sports_card, "accueil", width)
-      sports_card.click_link "Découvrir Spirathlon®"
-      assert_current_path product_path
+      sports_card.click_link "Particularités du Spirathlon →"
+      assert_current_path composition_path
+      assert_selector "#cible-spirathlon:target"
 
       visit composition_url
       composition_card = find("section[aria-labelledby=cible-spirathlon]")

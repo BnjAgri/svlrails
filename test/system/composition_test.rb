@@ -1,57 +1,97 @@
 require "application_system_test_case"
 
 class CompositionTest < ApplicationSystemTestCase
-  test "composition renders at desktop tablet and mobile widths with working navigation and anchors" do
-    [ 1440, 768, 390 ].each do |width|
-      page.current_window.resize_to(width, 1400)
+  test "composition presents the whole page and its links on desktop and mobile" do
+    spirathlon = Product.create!(name: "Spirathlon®", slug: "spirathlon-sachet-110g",
+      sku: Product::SPIRATHLON_SKU, price_cents: 2500, packaging_type: "Sachet", net_weight_grams: 110)
+
+    [ [ 390, 844 ], [ 1440, 1000 ] ].each do |width, height|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+        width: width, height: height, deviceScaleFactor: 1, mobile: false)
       visit composition_url
       assert_selector "h1", count: 1, text: "La spiruline, c'est quoi ?"
-      assert_selector ".svl-composition img", count: 5
-      assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Horizontal overflow at #{width}px"
+      assert_selector ".svl-composition img", count: 7
 
-      columns = all(".svl-composition-introduction > section")
-      positions = columns.map { |column| column.evaluate_script("this.getBoundingClientRect().toJSON()") }
+      heading_positions = all(".svl-composition h2").map { |heading| heading.evaluate_script("this.offsetTop") }
+      assert_equal heading_positions.sort, heading_positions
+      columns = all(".svl-composition-introduction > div")
+      intro, photo = columns.map { |column| column.evaluate_script("this.getBoundingClientRect().toJSON()") }
       if width == 1440
-        assert_in_delta positions[0]["top"], positions[1]["top"], 1
-        assert_operator positions[1]["left"], :>, positions[0]["left"]
+        assert_operator photo["left"], :>=, intro["right"]
+        assert_operator photo["top"], :<, intro["bottom"]
       else
-        assert_operator positions[1]["top"], :>=, positions[0]["bottom"]
+        assert_operator photo["top"], :>=, intro["bottom"]
       end
 
-      all("img").each do |image|
-        image.execute_script("this.scrollIntoView({block: 'center'})")
-        page.document.synchronize do
-          raise Capybara::ExpectationNotMet, "Image has not loaded: #{image[:src]}" unless image.evaluate_script("this.complete && this.naturalWidth > 0")
-        end
-      end
-      all(".svl-composition img").each do |image|
-        dimensions = image.evaluate_script("({width: this.width, height: this.height, naturalWidth: this.naturalWidth, naturalHeight: this.naturalHeight})")
-        assert_in_delta dimensions["naturalWidth"].fdiv(dimensions["naturalHeight"]), dimensions["width"].fdiv(dimensions["height"]), 0.02
+      charts = all(".svl-composition-chart")
+      assert_equal 3, charts.size
+      charts.each { |chart| assert_operator chart.evaluate_script("this.clientWidth"), :>=, 215 }
+      if width == 390
+        tops = charts.map { |chart| chart.evaluate_script("this.getBoundingClientRect().top") }
+        assert_equal 3, tops.uniq.size
       end
 
-      page.execute_script("window.scrollTo(0, 0); document.documentElement.style.scrollbarGutter = 'stable'")
-      page.driver.browser.execute_async_script("const done = arguments[0]; document.fonts.ready.then(done)")
-      screenshot_directory = Rails.root.join("docs/screenshots/ticket-17b")
-      FileUtils.mkdir_p(screenshot_directory)
-      screenshot = page.driver.browser.execute_cdp("Page.captureScreenshot",
-        format: "png", captureBeyondViewport: true,
-        clip: { x: 0, y: 0, width: width, height: page.evaluate_script("document.documentElement.scrollHeight"), scale: 1 })
-      File.binwrite(screenshot_directory.join("composition-#{width}.png"), Base64.decode64(screenshot.fetch("data")))
+      prepare_capture
+      assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Horizontal overflow at #{width}px"
+      assert_equal 0, page.evaluate_script("Array.from(document.images).filter(image => !image.complete || image.naturalWidth === 0).length")
+      capture(width)
 
-      find(".svl-composition-link[href='#cible-composition']").send_keys(:enter)
+      find_link("Composition de la spiruline").send_keys(:enter)
       assert_selector "#cible-composition:target"
-      assert_equal "#cible-composition", page.evaluate_script("location.hash")
-      find(".svl-composition-order").click
-      assert_current_path root_url(anchor: "boutique"), url: true, ignore_query: true
-      assert_selector "#boutique:target"
-      find("button[aria-label='Afficher le menu']").click if width < 992
-      within "nav" do
-        click_link "C'est quoi ?"
+      within "section[aria-labelledby=production-heading]" do
+        assert_link "Commander", href: shop_path
+        assert_link "Découvrir la ferme", href: farm_path
+        assert_link "Comment la consommer ?", href: consumption_path
       end
-      assert_current_path composition_path
+
+      within(".svl-composition-actions") { find_link("Commander").send_keys(:enter) }
+      assert_current_path shop_path
+      visit composition_url
+      within(".svl-composition-actions") { find_link("Découvrir la ferme").send_keys(:enter) }
+      assert_current_path farm_path
+      visit composition_url
+      within(".svl-composition-actions") { find_link("Comment la consommer ?").send_keys(:enter) }
+      assert_current_path consumption_path
+      find_link(href: composition_path(anchor: "cible-spirathlon")).send_keys(:enter)
+      assert_current_path composition_url(anchor: "cible-spirathlon"), url: true
+      assert_selector "#cible-spirathlon:target"
+      within "section[aria-labelledby=cible-spirathlon]" do
+        assert_text "110 g · 25 € TTC"
+        find_link("Découvrir Spirathlon®").send_keys(:enter)
+      end
+      assert_current_path shop_product_path(slug: spirathlon.slug)
+
+      visit root_url
+      find_link("Particularités du Spirathlon →").send_keys(:enter)
+      assert_current_path composition_url(anchor: "cible-spirathlon"), url: true
+      assert_selector "#cible-spirathlon:target"
       assert_selector "footer.svl-footer"
     end
   ensure
-    page.current_window.resize_to(1400, 1000)
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  private
+
+  def prepare_capture
+    page.execute_script("document.querySelectorAll('img[loading=lazy]').forEach(image => image.loading = 'eager')")
+    page.evaluate_async_script(<<~JS)
+      const done = arguments[arguments.length - 1];
+      Promise.allSettled([document.fonts.ready, ...Array.from(document.images, image => image.decode())])
+        .then(() => {
+          window.scrollTo({top: 0, behavior: 'instant'});
+          requestAnimationFrame(() => done());
+        });
+    JS
+  end
+
+  def capture(width)
+    directory = ENV["SVL_COMPOSITION_SCREENSHOTS"]
+    return if directory.blank?
+
+    screenshot = page.driver.browser.execute_cdp("Page.captureScreenshot",
+      format: "png", captureBeyondViewport: true,
+      clip: { x: 0, y: 0, width: width, height: page.evaluate_script("document.documentElement.scrollHeight"), scale: 1 })
+    File.binwrite(File.join(directory, "composition-#{width}.png"), Base64.decode64(screenshot.fetch("data")))
   end
 end

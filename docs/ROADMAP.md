@@ -4,9 +4,13 @@ L’objectif immédiat est l’ouverture de la boutique après vérification de 
 
 ## Chantiers de contenu
 
+### Page Composition — réorganisation validée en local
+
+La page présente l’introduction, la composition nutritionnelle, la production à la ferme puis Spirathlon®. Les actions de production mènent à la boutique, à la page Consommation et à la ferme. L’encart Spirathlon® reçoit les liens de l’accueil et de Consommation et reprend la recette de la fiche. [Recette et captures](HANDOVER.md#réorganisation-de-la-page-composition)
+
 ### Présentation de Spirathlon® — recette locale des trois emplacements
 
-L’accueil et Composition mènent à la fiche produit. Composition explique l’association et affiche le format et le prix du catalogue. La boutique montre le repère de vitamine C et conserve l’ajout au panier. Rapprocher les valeurs de composition et de vitamine C de l’étiquetage avant publication. [Recette et captures](HANDOVER.md#présentation-de-spirathlon)
+L’accueil mène à l’encart Composition, qui explique l’association, affiche le format et le prix du catalogue et mène à la fiche produit. La boutique montre le repère de vitamine C et conserve l’ajout au panier. Rapprocher la teneur de vitamine C de l’étiquetage avant publication. [Recette et captures](HANDOVER.md#présentation-de-spirathlon)
 
 ### « Mes commandes » — recette locale terminée le 9 décembre
 
