@@ -1,0 +1,97 @@
+<% content_for :title, "Spiruline artisanale à Pernes-les-Fontaines | Spiruline Ventoux Luberon" %>
+<% content_for :meta_description, "Spiruline Ventoux Luberon : production artisanale de spiruline à Pernes-les-Fontaines et vente directe au marché." %>
+<% content_for :full_width, "true" %>
+<% content_for :head do %>
+  <%= tag.link rel: "canonical", href: "https://www.spiruline-ventoux-luberon.fr/" %>
+  <%= json_ld organization_structured_data %>
+<% end %>
+
+<section class="svl-home-hero" aria-labelledby="home-heading">
+  <div class="svl-home-width svl-home-hero__content">
+    <div class="svl-home-hero__heading">
+      <h1 id="home-heading">Spiruline artisanale à Pernes-les-Fontaines</h1>
+      <p class="svl-home-hero__tagline">Cultivée à ma ferme. Récoltée par mes soins. Vendue directement chez vous.</p>
+    </div>
+    <%= image_tag "legacy/Home_Benjamin-110.jpg", alt: "Benjamin, artisan spirulinier à Pernes-les-Fontaines", width: 110, height: 110, class: "svl-home-hero__portrait" %>
+    <div class="svl-home-hero__introduction">
+      <p>Bienvenue dans ma ferme, à Pernes-les-Fontaines, au pied du Ventoux.</p>
+      <p>Je suis Benjamin, artisan spirulinier depuis une quinzaine d’années. Ici, je cultive, récolte et sèche moi-même ma spiruline, à petite échelle, en maîtrisant chaque étape de sa production.</p>
+      <p class="svl-home-hero__promise">Une spiruline locale, une origine connue, un producteur que vous pouvez rencontrer. Pas d’intermédiaire : de ma ferme à chez vous.</p>
+      <div class="svl-home-hero__actions">
+        <%= link_to "Voir la boutique", "#boutique", class: "svl-home-cta", data: { turbo: false } %>
+        <%= link_to "Découvrir ma ferme", farm_path, class: "svl-home-hero__farm" %>
+      </div>
+    </div>
+  </div>
+  <svg class="svl-home-divider" width="1280" height="100" viewBox="0 0 1280 140" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <g transform="translate(1280 0) scale(-1 1)"><path d="M0 70.35l320-49.24 640 98.49 320-49.25V140H0V70.35z" /></g>
+  </svg>
+</section>
+
+<section class="svl-editorial-section" aria-label="Les bienfaits de la spiruline">
+  <div class="svl-home-width svl-editorial-grid">
+    <%= render layout: "home/editorial_card", locals: { title: "Pour lutter contre les fatigues et les carences", image: "fatigue.gif", image_alt: "Illustration d’une personne fatiguée à son bureau", cta_label: "Découvrir sa composition →", cta_path: composition_path } do %>
+      <p>Si ma production, comme toute spiruline artisanale qui se respecte, se présente sous forme de paillettes, c’est que seul ce <strong>mode de transformation vous garantit un séchage à froid</strong>, afin d’en préserver toutes les vitamines. La dose conseillée s’élève à 5 grammes de spiruline par jour, soit une <strong>cuillère à café de paillettes à dissoudre</strong>, cela correspond à 10 comprimés ou 15 gélules à gober pour la spiruline industrielle.</p>
+    <% end %>
+    <%= render layout: "home/editorial_card", locals: { title: "Pour les douleurs chroniques", image: "douleur.gif", image_alt: "Illustration d’une consultation pour des douleurs articulaires", cta_label: "Découvrir la spiruline →", cta_path: composition_path } do %>
+      <p><strong>Riche en anti-oxydants et anti-inflammatoires</strong>, la spiruline est particulièrement plébiscitée par les personnes souffrant d’arthrose ou de petites inflammations chroniques.</p>
+      <p>Attention, rien de magique : les effets ne se sentent qu’en une quinzaine de jours mais les retours sont plus que positifs.</p>
+    <% end %>
+    <%= render layout: "home/editorial_card", locals: { title: "Pour les sportifs", image: "sport.gif", image_alt: "Illustration d’un cycliste sur un parcours vallonné", cta_label: "Découvrir Spirathlon®", cta_path: (@spirathlon && shop_product_path(slug: @spirathlon.slug)), cta_after_copy: true } do %>
+      <p><strong>Spirathlon®</strong> associe la spiruline de ma ferme à de l’acérola. Une portion de 5 g apporte 90 mg de vitamine C.</p>
+    <% end %>
+  </div>
+</section>
+
+<section id="boutique" class="svl-product-section" aria-labelledby="shop-heading" tabindex="-1">
+  <div class="svl-home-width">
+    <h2 id="shop-heading" class="svl-editorial-heading svl-product-section__heading">Boutique</h2>
+    <% if @products.empty? %>
+      <p>Retrouvez ma spiruline le samedi matin sur le marché de Pernes-les-Fontaines.</p>
+    <% else %>
+      <% if @duo_product %>
+        <article class="svl-home-duo">
+          <%= image_tag "products/duo-de-la-ferme.jpg", alt: "Les deux pots du Duo de la Ferme", width: 104, height: 104, class: "svl-home-duo__photo", loading: "lazy" %>
+          <div>
+            <p class="svl-home-duo__badge">Le pack malin</p>
+            <h3 class="svl-editorial-heading">Le Duo de la Ferme</h3>
+            <p>2 pots de spiruline en paillettes de 250 g</p>
+            <p><strong class="svl-home-duo__price"><%= shop_price(@duo_product.price_cents * 2) %> TTC</strong></p>
+            <p class="svl-home-duo__delivery">Livraison offerte en Point Relais</p>
+            <%= render "products/availability", product: @duo_product %>
+          </div>
+          <%= link_to "Voir le Duo →", shop_path(anchor: "duo-de-la-ferme"), class: "svl-home-duo__link svl-catalogue-detail-link" %>
+        </article>
+      <% end %>
+      <% product_card_labels = {
+        "SVL-PAIL-P250" => ["Paillettes 250 g", "Pot rigide"],
+        "SVL-PAIL-S100" => ["Paillettes 100 g", "Sachet souple"],
+        "SVL-COMP-100" => ["Comprimés 100 g", "Sachet"],
+        "SVL-SPIRATHLON-110" => ["Spirathlon® 110 g", "Spiruline et acérola"]
+      } %>
+      <div class="svl-product-grid">
+        <% @products.each do |product| %>
+          <% title, format = product_card_labels.fetch(product.sku) do
+            [product.name, [product.packaging_type.presence, ("#{product.net_weight_grams} g" if product.net_weight_grams)].compact.join(" · ")]
+          end %>
+          <article class="svl-product-card">
+            <%= product_photo(product) %>
+            <div class="svl-product-card__info">
+              <h3><%= link_to title, shop_product_path(slug: product.slug) %></h3>
+              <% if format.present? %>
+                <p class="svl-product-card__format"><%= format %></p>
+              <% end %>
+              <%= render "products/availability", product: product %>
+            </div>
+            <p class="svl-product-card__price"><%= shop_price(product.price_cents) %> <small>TTC</small></p>
+            <%= render "products/purchase", product: product %>
+          </article>
+        <% end %>
+      </div>
+    <% end %>
+    <div class="svl-product-section__links">
+      <%= link_to "Toute la boutique →", shop_path, class: "svl-catalogue-detail-link" %>
+      <%= link_to "Voir le panier", cart_path, class: "svl-catalogue-detail-link" %>
+    </div>
+  </div>
+</section>
