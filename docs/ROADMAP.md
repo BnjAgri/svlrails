@@ -60,7 +60,11 @@ Le relevé historique des cinq commits Heroku et la préparation B10 servent de 
 
 ### Audit de sécurité avant ouverture
 
-Sur `preproduction`, inventorier les formulaires et les routes qui traitent leurs soumissions, y compris les actions Turbo et le back-office. Pour chacun, vérifier les droits d’accès côté serveur, la validation des données et la protection CSRF des actions qui modifient l’état. Prioriser la connexion et la récupération du compte, « Mes commandes », le panier et le paiement, la newsletter et son export CSV. Vérifier aussi les contrôles propres aux webhooks Stripe. Effectuer l’audit en local avec des données fictives, consigner les résultats et corriger les écarts bloquants avant la bascule.
+L’audit local du 9 décembre 2026 a couvert les soumissions publiques, Turbo et Stimulus, « Mes commandes », le checkout, le webhook Stripe, la newsletter et le back-office sur `59a1d13f8df22655c8f20c58713d0059ed867eb2`. Le verdict d’ouverture reste **NO-GO** tant que les écarts bloquants et les contrôles de la cible attendent leur validation.
+
+1. **Accès et checkout, écarts A, B et C.** Recette locale réussie et diff à valider avant commit. Confirmation Devise et reprise de livraison par POST explicite, limites de soumission partagées sur PostgreSQL, back-office réservé aux administrateurs confirmés et filtrage des liens Stripe dans les journaux Rails. Avant la bascule, vérifier le compte de Benjamin, la migration du cache, le fonctionnement des compteurs et le masquage des requêtes dans les journaux du routeur Heroku. [Seuils, recette et contrôles sur la cible](HANDOVER.md#sécuriser-les-accès-et-le-checkout)
+2. **Blocage d’expédition avant remboursement, écart D.** Traiter dans le ticket suivant. Vérifier le refus d’import d’une commande bloquée et le traitement d’une commande déjà transmise à Sendcloud.
+3. **Réservations promotionnelles abandonnées, écart E.** Garder les codes à quota ou à usage unique hors de ce lot. Recetter la libération après rapprochement du paiement avant de mettre ces codes en service.
 
 ## 3. Recetter la commande de bout en bout
 

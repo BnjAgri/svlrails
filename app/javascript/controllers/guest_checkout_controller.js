@@ -186,6 +186,10 @@ export default class extends Controller {
         window.location.assign(response.url)
         return
       }
+      if (response.status === 429) {
+        this.progressTarget.textContent = await response.text()
+        return
+      }
       if (!response.ok && response.status !== 422) throw new Error()
 
       const html = new DOMParser().parseFromString(await response.text(), "text/html")

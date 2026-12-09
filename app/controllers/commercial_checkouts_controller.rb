@@ -6,6 +6,7 @@ class CommercialCheckoutsController < ApplicationController
   before_action :private_customer_response
   before_action :authorize_commercial_checkout!, except: [ :status, :subscribe_newsletter ]
   before_action :load_cart, only: [ :show, :search, :quote, :draft ]
+  limit_public_requests to: 45, within: 1.minute, only: [ :search, :quote, :create ]
   before_action :load_owned_order, only: [ :status, :subscribe_newsletter, :prepare_payment, :payment, :cancel ]
 
   rescue_from CommercialCheckoutAccess::Closed, with: :checkout_closed
@@ -18,12 +19,14 @@ class CommercialCheckoutsController < ApplicationController
   rescue_from "ActiveJob::EnqueueError", "SolidQueue::Job::EnqueueError", ActiveRecord::RecordInvalid, with: :temporary_failure
 
   def show
-    draft = user_signed_in? ? CheckoutAttempt.for_session(session).take_customer_draft : {}
+    attempt = CheckoutAttempt.existing_for_session(session) if user_signed_in?
+    draft = attempt&.active_customer_draft || {}
     @form = CommercialCheckoutForm.new(draft.fetch("fields", {}))
     @form.complete_from_profile(verified_customer) if verified_customer
     @delivery_chosen = draft["delivery_chosen"]
     if @delivery_chosen
-      restore_delivery(draft)
+      @resumed_pickup = saved_pickup(draft)
+      @selection_token = draft["selection_token"] if @form.mode == "relay" && !@resumed_pickup
     elsif verified_customer
       propose_last_delivery
     end
@@ -65,6 +68,10 @@ class CommercialCheckoutsController < ApplicationController
 
   def quote
     prepare_submission
+    if params[:quote_action] == "resume_pickup"
+      @resumed_pickup = saved_pickup(@attempt.active_customer_draft) if user_signed_in?
+      raise CheckoutAttempt::Invalid unless @resumed_pickup
+    end
     return render_invalid_form unless @form.valid?
 
     case params[:quote_action]
@@ -75,6 +82,10 @@ class CommercialCheckoutsController < ApplicationController
 
       @selection_token = params[:pickup_candidate_token]
       calculate_quote
+    when "resume_pickup"
+      reference = @resumed_pickup.fetch("relay_reference")
+      @resumed_pickup = nil
+      quote_pickup(reference)
     else
       quote_delivery
     end
@@ -205,21 +216,8 @@ class CommercialCheckoutsController < ApplicationController
     end
   end
 
-  def restore_delivery(draft)
-    @selection_token = draft["selection_token"]
-    return unless @form.valid? && @selection_token
-
-    @attempt = CheckoutAttempt.for_session(session)
-    if @form.mode == "relay" && draft["relay_reference"]
-      @quote, @selection_token = checkout_service.quote_for_pickup!(request: @form.delivery_request,
-        reference: draft["relay_reference"], promotion_code: @form.promotion_code)
-    else
-      calculate_quote
-    end
-  rescue Delivery::Preparation::Error, CommercialCheckout::Invalid, CalculateCommercialCheckout::Invalid => error
-    @selection_token = nil
-    @retry_home = @form.mode == "home"
-    @error = helpers.checkout_error_message(error)
+  def saved_pickup(draft)
+    draft if @form.mode == "relay" && draft["selection_token"].present? && draft["relay_reference"].present?
   end
 
   def authorize_commercial_checkout!
@@ -313,12 +311,16 @@ class CommercialCheckoutsController < ApplicationController
 
   def quote_delivery
     if params.key?(:pickup_reference)
-      @selection_token = nil
-      @quote, @selection_token = checkout_service.quote_for_pickup!(request: @form.delivery_request,
-        reference: params[:pickup_reference], promotion_code: @form.promotion_code)
+      quote_pickup(params[:pickup_reference])
     else
       calculate_quote
     end
+  end
+
+  def quote_pickup(reference)
+    @selection_token = nil
+    @quote, @selection_token = checkout_service.quote_for_pickup!(request: @form.delivery_request,
+      reference: reference, promotion_code: @form.promotion_code)
   end
 
   def calculate_quote

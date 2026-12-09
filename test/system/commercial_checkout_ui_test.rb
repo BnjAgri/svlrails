@@ -40,6 +40,49 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
     end
   end
 
+  test "modal login restores a Locker and draft across reloads before explicit verification" do
+    previous = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    user = users(:customer)
+    @fixture.relay.kind = "locker"
+    @fixture.relay.overrides["name"] = "Locker fictif de reprise"
+    page.current_window.resize_to(390, 844)
+    add_cart
+
+    CommercialCheckoutUi.render_with(@fixture) do
+      visit commercial_checkout_url
+      fill_guest
+      choose_pickup_point
+      assert_selector "#checkout-summary", text: "Locker fictif de reprise"
+      fill_in "guest_email", with: ""
+      click_button "Déjà client ? Retrouver mes coordonnées"
+      within("#customer-account.show form[data-client-auth-form]") do
+        fill_in "Adresse e-mail", with: user.email
+        fill_in "Mot de passe", with: "password123"
+        click_button "Se connecter"
+      end
+
+      assert_selector "#checkout-resumed-pickup", text: "Locker fictif de reprise"
+      assert_field "guest_email", with: user.email
+      assert_field "guest_first_name", with: "Alice"
+      assert_field "guest_street", with: "1 rue Fictive"
+      assert_selector ".svl-cart-badge", text: "2"
+      assert_no_selector "#checkout-total"
+
+      calls = @fixture.relay.verifications.size
+      page.refresh
+      assert_selector "#checkout-resumed-pickup", text: "Locker fictif de reprise"
+      assert_field "guest_first_name", with: "Alice"
+      assert_equal calls, @fixture.relay.verifications.size
+      click_button "Vérifier le point conservé"
+      assert_selector "#checkout-summary", text: "Locker fictif de reprise"
+      assert_selector "#checkout-total", text: "60,00 €"
+      assert_operator @fixture.relay.verifications.size, :>, calls
+    end
+  ensure
+    ActionController::Base.allow_forgery_protection = previous
+  end
+
   test "Home and Corsica use the real multi-action form with CSRF enabled" do
     previous = ActionController::Base.allow_forgery_protection
     ActionController::Base.allow_forgery_protection = true

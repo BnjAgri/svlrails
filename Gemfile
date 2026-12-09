@@ -66,3 +66,6 @@ gem "minitest-mock", "~> 5.27", group: :test
 
 # Durable delivery jobs stored in the application database.
 gem "solid_queue", "~> 1.2"
+
+# Request counters shared by all web instances through PostgreSQL.
+gem "solid_cache", "~> 1.0"

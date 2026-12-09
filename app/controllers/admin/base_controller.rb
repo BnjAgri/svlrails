@@ -6,7 +6,7 @@ module Admin
     private
 
     def require_admin
-      head :forbidden unless current_user.admin?
+      head :forbidden unless current_user.admin? && current_user.confirmed?
     end
   end
 end

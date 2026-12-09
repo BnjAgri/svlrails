@@ -1,7 +1,11 @@
 Rails.application.routes.draw do
   devise_for :users, controllers: {
-    sessions: "customers/sessions", registrations: "customers/registrations", confirmations: "customers/confirmations"
+    sessions: "customers/sessions", registrations: "customers/registrations", confirmations: "customers/confirmations",
+    passwords: "customers/passwords"
   }
+  devise_scope :user do
+    post "/users/confirmation/confirm", to: "customers/confirmations#confirm", as: :confirm_user_confirmation
+  end
 
   {
     "/produit/spiruline-pure/" => "/boutique/spiruline-paillettes-sachet-100g/",

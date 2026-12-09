@@ -63,6 +63,11 @@ class OrderPaymentsTest < ActionDispatch::IntegrationTest
     sign_in users(:customer)
     get order_path(@order)
     assert_response :success
+    assert_nil session[:checkout_order_id]
+    get cancel_payment_order_path(@order)
+    assert_redirected_to cart_path
+    assert_nil session[:checkout_order_id]
+    assert_nil flash[:notice]
     other_customer = open_session
     other_customer.post user_session_path, params: { user: { email: users(:admin).email, password: "password123" } }
     other_customer.assert_response :redirect

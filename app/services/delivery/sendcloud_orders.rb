@@ -110,7 +110,9 @@ module Delivery
     end
 
     def authorize!(administrator)
-      fail!(:forbidden, "Accès administrateur requis.") unless administrator.is_a?(User) && User.where(id: administrator.id, admin: true).exists?
+      unless administrator.is_a?(User) && User.where(id: administrator.id, admin: true).where.not(confirmed_at: nil).exists?
+        fail!(:forbidden, "Accès administrateur requis.")
+      end
       fail!(:sql_transaction, "La transmission Sendcloud doit être effectuée hors transaction SQL.") if Order.connection.transaction_open?
     end
 

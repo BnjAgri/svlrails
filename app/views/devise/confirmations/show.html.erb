@@ -1,0 +1,11 @@
+<section class="svl-account-card mx-auto">
+  <h1 class="svl-editorial-heading h2">Confirmer mon adresse e-mail</h1>
+  <% if @confirmation_token %>
+    <p>Validez votre adresse e-mail pour retrouver vos commandes.</p>
+    <%= button_to "Confirmer mon adresse e-mail", confirm_user_confirmation_path,
+      params: { confirmation_token: @confirmation_token }, class: "btn svl-shop-button", form: { data: { turbo: false } } %>
+  <% else %>
+    <p role="alert"><%= @confirmation_failed ? "Ce lien est invalide, a expiré ou a déjà été utilisé." : "Ouvrez le lien reçu par e-mail pour confirmer votre adresse." %></p>
+    <p><%= link_to "Demander un nouveau lien de confirmation", new_user_confirmation_path %></p>
+  <% end %>
+</section>

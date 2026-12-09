@@ -124,12 +124,16 @@ class CommercialCheckout
     CommercialCheckoutAccess.rehearsal!(sandbox: @sandbox)
     attempt = owned_attempt
     raise Invalid, "Cette tentative possède déjà une commande." if attempt.order_id
+    draft_expires_at = attempt.customer_draft_expires_at
     evidence = yield
     attempt.with_lock do
       attempt.verify_session!(@owner)
       raise Invalid, "Cette tentative possède déjà une commande." if attempt.order_id
       promotion = find_promotion(promotion_code, lock: true)
       quote = calculate(locked_lines, promotion, evidence)
+      if attempt.customer_draft_expires_at == draft_expires_at
+        attempt.assign_attributes(customer_draft: nil, customer_draft_expires_at: nil)
+      end
       attempt.update!(commercial_quote_snapshot: quote.data, commercial_quoted_at: Time.current)
       quote
     end

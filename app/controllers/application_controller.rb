@@ -1,4 +1,6 @@
 class ApplicationController < ActionController::Base
+  include PublicRequestLimits
+
   layout :frontend_layout
 
   before_action :configure_permitted_parameters, :private_customer_response, if: :devise_controller?

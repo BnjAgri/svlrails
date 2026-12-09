@@ -312,6 +312,10 @@ GEM
     simple_form (5.4.1)
       actionpack (>= 7.0)
       activemodel (>= 7.0)
+    solid_cache (1.0.10)
+      activejob (>= 7.2)
+      activerecord (>= 7.2)
+      railties (>= 7.2)
     solid_queue (1.2.4)
       activejob (>= 7.1)
       activerecord (>= 7.1)
@@ -384,6 +388,7 @@ DEPENDENCIES
   rubocop-rails-omakase
   selenium-webdriver
   simple_form (~> 5.4)
+  solid_cache (~> 1.0)
   solid_queue (~> 1.2)
   stimulus-rails
   stripe (~> 19.6)

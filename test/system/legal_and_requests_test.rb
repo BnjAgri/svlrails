@@ -21,7 +21,7 @@ class LegalAndRequestsSystemTest < ApplicationSystemTestCase
       assert_selector "main a[href='#{terms_path}'][target='_blank']", text: "Conditions générales de vente et rétractation"
       visit terms_url
       assert_selector "h1", text: "Conditions générales de vente"
-      assert_text "Livraison sous 7 jours ouvrés"
+      assert_text "sous 7 jours ouvrés à compter de la confirmation du paiement"
       assert_text "Formulaire type de rétractation"
       assert_selector ".svl-legal-guarantees", text: "garantie légale de conformité"
       assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "CGV overflow at #{width}px"
@@ -56,6 +56,7 @@ class LegalAndRequestsSystemTest < ApplicationSystemTestCase
       assert_enqueued_jobs 2 do
         assert_difference "WithdrawalRequest.count", 1 do
           click_button "Confirmer la rétractation"
+          assert_current_path withdrawal_path
           assert_text "Votre déclaration de rétractation est reçue"
         end
       end

@@ -107,7 +107,7 @@ class CheckoutPreviewController < CommercialCheckoutsController
     @generation = @order.stripe_checkout_attempts.order(:generation).last
     return redirect_to_order("Consultez l’état de votre paiement.") unless @order.pending? && @generation&.open?
 
-    if request.get?
+    unless request.post?
       return render inline: <<~ERB, layout: "public"
         <main class="container py-4">
           <h1>Paiement simulé</h1>

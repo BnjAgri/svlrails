@@ -28,6 +28,8 @@ class CustomerOrderHistoryTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     get user_confirmation_path(confirmation_token: user.confirmation_token)
+    assert_not user.reload.confirmed?
+    post confirm_user_confirmation_path, params: { confirmation_token: user.confirmation_token }
     assert user.reload.confirmed?
     get claim_order_path(claim_token: token)
     assert_select "main button", "Ajouter cette commande"

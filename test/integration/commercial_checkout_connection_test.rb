@@ -14,6 +14,35 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
 
   teardown { cleanup_checkout_flow }
 
+  test "Stripe checkout location and return session ID are filtered from application logs" do
+    rails_logger = Rails.logger
+    controller_logger = ActionController::Base.logger
+    connected_checkout do
+      accept_quote
+      submit_order
+      @fixture.redirect_authorized = true
+      output = StringIO.new
+      Rails.logger = ActionController::Base.logger = ActiveSupport::Logger.new(output)
+
+      post payment_commercial_checkout_path, params: { attempt_token: @attempt_token }
+      checkout_location = "https://checkout.stripe.com/c/pay/test"
+      assert_response :see_other
+      assert_redirected_to checkout_location
+      session_id = current_order.stripe_checkout_attempts.sole.stripe_session_id
+      assert session_id.present?
+      browser_return(return: "success", session_id: session_id)
+      assert_response :success
+
+      assert_includes output.string, "Redirected to [FILTERED]"
+      assert_includes output.string, "session_id=[FILTERED]"
+      assert_not_includes output.string, checkout_location
+      assert_not_includes output.string, session_id
+    end
+  ensure
+    Rails.logger = rails_logger
+    ActionController::Base.logger = controller_logger
+  end
+
   test "payment rejects null and foreign origins even with a valid CSRF token" do
     connected_checkout do
       accept_quote

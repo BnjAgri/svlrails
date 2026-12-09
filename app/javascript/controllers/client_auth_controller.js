@@ -80,6 +80,11 @@ export default class extends Controller {
         window.location.assign(location)
         return
       }
+      if (response.status === 429) {
+        this.errorTarget.textContent = await response.text()
+        this.errorTarget.hidden = false
+        return
+      }
       if (response.status !== 422) throw new Error()
 
       const html = new DOMParser().parseFromString(await response.text(), "text/html")

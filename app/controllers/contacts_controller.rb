@@ -1,8 +1,7 @@
 class ContactsController < ApplicationController
   layout "public"
   before_action :private_response
-  rate_limit to: 5, within: 1.minute, only: :create,
-    with: -> { render plain: "Veuillez patienter avant de réessayer.", status: :too_many_requests }
+  limit_public_requests to: 5, within: 1.minute, only: :create
 
   def new
     @contact = ContactRequest.new

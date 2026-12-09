@@ -1,8 +1,7 @@
 class WithdrawalsController < ApplicationController
   layout "public"
   before_action :private_response
-  rate_limit to: 10, within: 1.minute, only: [ :review, :create ],
-    with: -> { render plain: "Veuillez patienter avant de réessayer.", status: :too_many_requests }
+  limit_public_requests to: 10, within: 1.minute, only: [ :review, :create ]
 
   def new
     @withdrawal = WithdrawalRequest.new

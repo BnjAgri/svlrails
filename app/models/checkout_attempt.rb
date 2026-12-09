@@ -40,6 +40,14 @@ class CheckoutAttempt < ApplicationRecord
     Digest::SHA256.hexdigest(owner)
   end
 
+  def self.existing_for_session(session)
+    token = session[:checkout_cart_token]
+    owner = session[:checkout_owner_token]
+    return if token.blank? || owner.blank?
+
+    find_by(token: token, session_digest: Digest::SHA256.hexdigest(owner))
+  end
+
   def save_customer_draft!(fields:, delivery_chosen:, selection_token:, quote_digest:)
     # Expired snapshots aren't used even if a browser never comes back.
     self.class.where(customer_draft_expires_at: ...Time.current)
@@ -48,22 +56,19 @@ class CheckoutAttempt < ApplicationRecord
       raise Invalid if order_id.present?
 
       snapshot = CommercialQuote.new(commercial_quote_snapshot) if commercial_quote_snapshot.present?
-      relay_reference = snapshot.data.dig("delivery", "relay_reference") if snapshot && snapshot.quote_digest == quote_digest
+      pickup = snapshot.data["delivery"] if selection_token && snapshot && snapshot.quote_digest == quote_digest
       update!(customer_draft: {
         "fields" => fields, "delivery_chosen" => delivery_chosen,
-        "selection_token" => selection_token, "relay_reference" => relay_reference
+        "selection_token" => selection_token, "relay_reference" => pickup&.fetch("relay_reference", nil),
+        "relay_name" => pickup&.dig("selection", "service", "name")
       }, customer_draft_expires_at: 30.minutes.from_now)
     end
   end
 
-  def take_customer_draft
-    with_lock do
-      return {} unless customer_draft
+  def active_customer_draft
+    return {} unless customer_draft_expires_at&.future? && order_id.nil?
 
-      draft = customer_draft if customer_draft_expires_at&.future? && order_id.nil?
-      update!(customer_draft: nil, customer_draft_expires_at: nil)
-      draft || {}
-    end
+    customer_draft || {}
   end
 
   def verify_session!(digest)

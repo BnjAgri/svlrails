@@ -268,13 +268,18 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
       assert_select "button[data-verify-home=true]:not([data-retry-home=true])", "Vérifier la livraison à domicile"
       assert_select "input#save_profile_address:not([checked])"
       assert_select ".svl-cart-badge", "2"
-      assert_nil CheckoutAttempt.find_by!(token: session[:checkout_cart_token]).customer_draft
+      attempt = CheckoutAttempt.find_by!(token: session[:checkout_cart_token])
+      original = attempt.attributes
+      get commercial_checkout_path
+      assert_response :success
+      assert_select "input#guest_first_name[value=?]", "Prénom profil"
+      assert_equal original, attempt.reload.attributes
     end
   ensure
     user&.update!(first_name: "Customer", last_name: nil, address: nil, postcode: nil, city: nil)
   end
 
-  test "browser-bound relay choice is verified again during checkout login" do
+  test "checkout reads a retained pickup without quotes or provider calls and verifies it on explicit POST" do
     CommercialCheckoutUi.render_with(@fixture) do
       select_relay
       digest = css_select("input[name=quote_digest]").sole["value"]
@@ -284,11 +289,59 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
       assert_response :no_content
       post user_session_path, params: { user: { email: users(:customer).email, password: "password123" } }
       assert_redirected_to commercial_checkout_path
+      attempt = CheckoutAttempt.find_by!(token: session[:checkout_cart_token])
+      saved = attempt.attributes
+      calls = @fixture.relay.verifications.size
       follow_redirect!
-      assert_select "#checkout-summary", text: /Relais fictif de test/
+      assert_select "#checkout-resumed-pickup", text: /Relais fictif de test/
+      assert_select "#checkout-total", count: 0
+      get commercial_checkout_path
+      assert_select "#checkout-resumed-pickup button", "Vérifier le point conservé"
+      assert_equal saved, attempt.reload.attributes
+      assert_equal calls, @fixture.relay.verifications.size
       assert_select "input#guest_email[value=?]", @guest.fetch(:email).downcase
+
+      travel 11.minutes do
+        post quote_commercial_checkout_path, params: { guest: @guest, quote_action: "resume_pickup" }
+        assert_response :success
+      end
+      assert_select "#checkout-summary", text: /Relais fictif de test/
       assert_select "#terms_accepted:not([checked])"
-      assert_equal "000042", @fixture.relay.verifications.last[:reference]
+      assert_operator @fixture.relay.verifications.size, :>, calls
+      assert_nil attempt.reload.customer_draft
+    end
+  end
+
+  test "opening checkout with a signed-in account does not create an attempt" do
+    post user_session_path, params: { user: { email: users(:customer).email, password: "password123" } }
+    CommercialCheckoutUi.render_with(@fixture) do
+      assert_no_difference "CheckoutAttempt.count" do
+        get commercial_checkout_path
+        assert_response :success
+      end
+    end
+  end
+
+  test "delivery search and quote share a limit before another provider call or checkout write" do
+    Rails.stub(:cache, ActiveSupport::Cache::MemoryStore.new) do
+      CommercialCheckoutUi.render_with(@fixture) do
+        44.times do
+          post search_commercial_checkout_path, params: { guest: @guest.merge(email: "") }
+          assert_response :unprocessable_content
+        end
+        select_relay
+        attempt = CheckoutAttempt.find_by!(token: session[:checkout_cart_token])
+        previous = attempt.attributes
+        calls = @fixture.resolver.calls.size
+
+        [ search_commercial_checkout_path, quote_commercial_checkout_path, commercial_checkout_path ].each do |path|
+          post path, params: { guest: @guest, pickup_reference: "000042" }
+          assert_response :too_many_requests
+          assert_includes response.body, "Veuillez patienter avant de réessayer"
+        end
+        assert_equal calls, @fixture.resolver.calls.size
+        assert_equal previous, attempt.reload.attributes
+      end
     end
   end
 

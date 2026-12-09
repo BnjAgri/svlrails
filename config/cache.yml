@@ -1,0 +1,5 @@
+production:
+  store_options:
+    max_age: <%= 1.day.to_i %>
+    max_size: <%= 32.megabytes %>
+    namespace: svl-production

@@ -29,6 +29,23 @@ class AdminAccessTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Tableau de bord"
   end
 
+  test "unconfirmed administrators cannot access the dashboard, newsletter export or Sendcloud" do
+    admin = users(:admin)
+    admin.update!(confirmed_at: nil)
+    sign_in admin
+
+    [ admin_root_path, admin_newsletter_subscriptions_path, export_admin_newsletter_subscriptions_path ].each do |path|
+      get path
+      assert_response :forbidden
+    end
+    post transmit_to_sendcloud_admin_order_path(orders(:guest))
+    assert_response :forbidden
+
+    admin.update!(confirmed_at: Time.current)
+    get admin_root_path
+    assert_response :success
+  end
+
   test "admin permission is checked on every request" do
     user = users(:admin)
     sign_in user

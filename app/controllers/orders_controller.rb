@@ -71,8 +71,7 @@ class OrdersController < ApplicationController
   end
 
   def cancel_payment
-    session[:checkout_order_id] = @order.id
-    redirect_to cart_path, notice: "Le paiement ou l’annulation reste à confirmer après votre retour de Stripe. Retrouvez votre commande ci-dessous.", status: :see_other
+    redirect_to cart_path, status: :see_other
   end
 
   private

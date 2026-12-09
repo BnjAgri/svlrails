@@ -18,12 +18,13 @@ class AdminSendcloudOrdersSystemTest < ApplicationSystemTestCase
         assert_empty @orders_requests
         fill_in "Poids d’expédition (g)", with: "650"
         click_button "Transmettre à Sendcloud"
-        assert_text "Commande transmise à Sendcloud."
+        assert_selector ".alert-success", text: "Commande transmise à Sendcloud."
         assert_text "Importée. Le suivi logistique n’a pas été actualisé"
         assert_link "Commandes entrantes Sendcloud", href: Delivery::SendcloudOrders::INCOMING_URL
         @shipments = [ labeled_shipment ]
         @orders_requests.clear
         click_button "Actualiser le suivi"
+        assert_current_path refresh_sendcloud_status_admin_order_path(@order)
         within "section[aria-labelledby=sendcloud-title]" do
           assert_text "Étiquette créée"
           assert_text "ne confirme ni le dépôt du colis ni sa livraison"
