@@ -34,10 +34,26 @@
           <div class="svl-composition-card">
             <h2 id="question-1">Pourquoi ne proposez-vous pas de gélules ?</h2>
             <div class="svl-composition-card__body svl-questions-answer">
-              <p>Je propose ma spiruline en paillettes et en comprimés, sans format en gélules. Les comprimés contiennent uniquement de la spiruline. Côté cuisine, les paillettes se mélangent facilement à un yaourt, à une compote ou à un jus de fruits.</p>
+              <p>Que ce soit chez moi ou ailleurs, privilégiez toujours la spiruline française en paillettes. Il faut savoir que plus de 80% de la spiruline vendue en France est importée de pays comme la Chine ou l’Inde, offrant de confortables marges aux pharmacies et magasins Bio. Le problème, outre la provenance de cette spiruline industrielle, c’est le mode de séchage qui est alors automatisé, à plus de 200°C. Evidemment cette température va fortement altérer les vitamines et protéines que vous êtes en droit d’attendre. C’est ce genre de spiruline que vous retrouverez en poudre, en gélules ou comprimés, et cela se vend à tour de bras ! Donc, une fois de plus, pour ne pas vous faire avoir, exigez des paillettes. Une bonne spiruline étant très douce au goût et à l’odeur, vous serez gagnants sur tous les tableaux en consommant local, de qualité, pour le même prix qu’une vilaine spiruline chinoise en gélules.</p>
             </div>
           </div>
           <p class="svl-composition-actions"><%= link_to "composition spiruline", composition_path, class: "svl-composition-link text-uppercase" %></p>
+        </div>
+      </section>
+
+      <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-4">
+        <div class="col-lg-9">
+          <div class="svl-composition-card">
+            <h2 id="question-4">Où retrouver vos produits ?</h2>
+            <div class="svl-composition-card__body svl-questions-answer">
+              <p>Sur Internet, dans <%= link_to "la boutique de la ferme", shop_path %>.</p>
+              <p>Pour les Vauclusiens ou les visiteurs de passage, je suis présent chaque samedi matin sur le <strong>marché de Pernes les Fontaines</strong> et serai ravi de répondre à toutes vos questions.</p>
+              <p>Vous pouvez aussi retrouver mes produits chez mes revendeurs. <%= link_to "Voir les points de vente", stockists_path %>.</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-3">
+          <%= image_tag "legacy/Packaging12-228x185-1.png", alt: "Sachets de spiruline Ventoux Luberon et de Spirathlon", width: 228, height: 185, class: "img-fluid svl-questions-image", loading: "lazy" %>
         </div>
       </section>
 
@@ -50,13 +66,13 @@
             </div>
           </div>
         </div>
-        <div class="col-lg-3">
+        <div class="col-lg-3 order-lg-first">
           <%= image_tag "legacy/Q_visite.png", alt: "Illustration d’un village sous le soleil", width: 320, height: 321, class: "img-fluid svl-questions-image", loading: "lazy" %>
         </div>
       </section>
 
       <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-3">
-        <div class="col-lg-3">
+        <div class="col-lg-3 order-lg-last">
           <%= image_tag "legacy/Q_gout.png", alt: "Illustration d’un boulanger tenant une pelle à pain", width: 320, height: 372, class: "img-fluid svl-questions-image", loading: "lazy" %>
         </div>
         <div class="col-lg-9">
@@ -68,21 +84,6 @@
             </div>
           </div>
           <p class="svl-composition-actions"><%= link_to "ma ferme", farm_path, class: "svl-composition-link text-uppercase" %></p>
-        </div>
-      </section>
-
-      <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-4">
-        <div class="col-lg-9">
-          <div class="svl-composition-card">
-            <h2 id="question-4">Où retrouver vos produits ?</h2>
-            <div class="svl-composition-card__body svl-questions-answer">
-              <p>Sur Internet, dans <%= link_to "la boutique de la ferme", shop_path %>.</p>
-              <p>Pour les Vauclusiens ou les visiteurs de passage, je suis présent chaque samedi matin sur le <strong>marché de Pernes les Fontaines</strong> et serai ravi de répondre à toutes vos questions.</p>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-3">
-          <%= image_tag "legacy/Packaging12-228x185-1.png", alt: "Sachets de spiruline Ventoux Luberon et de Spirathlon", width: 228, height: 185, class: "img-fluid svl-questions-image", loading: "lazy" %>
         </div>
       </section>
 
