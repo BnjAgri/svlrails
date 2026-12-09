@@ -74,6 +74,7 @@ Rails.application.routes.draw do
   get "mes-commandes", to: "orders#index", as: :order_history
   resources :orders, only: :show do
     get :cancel_payment, on: :member
+    post :renew, on: :member
   end
 
   namespace :admin do

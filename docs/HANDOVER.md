@@ -4,11 +4,19 @@ La branche de travail de SVL Rails est `preproduction`. Pour reprendre le projet
 
 ## État vérifié avant la mise en ligne
 
-Le dernier jalon vérifié est la recette locale de « Mes commandes » sur `preproduction`, reprise à partir de `f6e0390dbff317e7b6f79e2a750b84b51d522dc8`. Elle complète la refonte de l’accès client dans `d265710` et le correctif de navbar dans `60a128e`. Le dernier déploiement documenté sur `svl-rails` est `v54` sur `6bf7f817e2659091c06e03df6c70097fc4093f2e`, le 4 décembre. Le dernier contrôle public rapporté, le 8 décembre, a renvoyé **HTTP 403** sur `/commande`. Relever la release et le slug actifs au début de la revue Heroku. [Vitrine déployée](#déploiement-heroku-et-recette-de-la-vitrine-du-4-décembre)
+Le dernier jalon local sur `preproduction` est le renouvellement des commandes, qui s’appuie sur la recette de « Mes commandes » validée dans `1ab4d8f`. Le dernier déploiement documenté sur `svl-rails` est `v54` sur `6bf7f817e2659091c06e03df6c70097fc4093f2e`, le 4 décembre. Le dernier contrôle public rapporté, le 8 décembre, a renvoyé **HTTP 403** sur `/commande`. Relever la release et le slug actifs au début de la revue Heroku. [Vitrine déployée](#déploiement-heroku-et-recette-de-la-vitrine-du-4-décembre)
 
 - **Stripe Checkout test (`c43d6b9`).** 37,90 € TTC concordants dans Rails et Stripe. Paiement direct, retour et reprise après abandon vérifiés. Webhook signé traité, rejeu couvert sans doublon et notifications simulées. [Preuves Stripe](#recette-stripe-checkout-en-mode-test)
 - **Sendcloud Orders API v3 (`d0ea037`).** Point Relais et Locker importés depuis le back-office local. Identifiants relus à l’identique et zéro colis rattaché. La préparation manuelle et le rattachement de l’expédition restent à vérifier dans la recette réelle. [Preuves Sendcloud](#recette-sendcloud-orders-api-v3)
 - **Interfaces françaises (`272ddf6`, `a7b4e94`).** Rails et Stripe Checkout test vérifiés en français, Point Relais et Locker fonctionnels sur mobile et ordinateur. Les libellés résiduels du widget restent à signaler au fournisseur. Les tableaux de bord Stripe et Sendcloud demandent une session vendeur authentifiée. Les écarts de traduction du widget ne bloquent pas à eux seuls l’ouverture. [Recette française](#recette-des-interfaces-en-français) · [Limites du widget et du contrôle vendeur](#traduction-du-sélecteur-point-relais-et-locker)
+
+## Renouveler une commande depuis l’historique
+
+Sur la fiche d’une commande dont le paiement est confirmé, « Renouveler cette commande » ajoute les références disponibles au panier du propriétaire connecté à l’adresse vérifiée. Le panier en cours est complété dans la limite de quantité habituelle. Si le navigateur présente encore un panier déjà utilisé pour une commande, le premier ajout démarre un nouveau panier comme lors d’un ajout manuel. Le panier affiche les prix et les offres du catalogue courant ainsi que les quantités ajoutées et écartées. Le client peut modifier les quantités, puis choisir sa livraison et déclencher le paiement via le checkout habituel. [Parcours](ARCHITECTURE.md#catalogue-offres-et-panier)
+
+La recette locale sous Chrome 143 a vérifié les messages et les quantités avec un panier vide, le cumul d’une référence déjà au panier et la conservation du panier quand toute la commande est indisponible. Les tests Rails couvrent aussi le refus d’un accès depuis un autre compte, la quantité maximale et le tarif fidélité courant. La suite ciblée a réussi avec **53 tests et 781 assertions** sur PostgreSQL local. Le contrôle s’est arrêté au panier et n’a déclenché aucun appel Stripe ou Sendcloud. [Tests Rails](../test/integration/order_renewals_test.rb) · [Tests Chrome](../test/system/order_renewals_test.rb)
+
+**Prochaine action.** Cadrer le consentement newsletter après paiement, y compris pour un achat invité, avec le libellé, la preuve de consentement et le moyen de retrait. Le passage en PWA reste la dernière étape avant la bascule. [Feuille de route](ROADMAP.md)
 
 ## Recette du 9 décembre — « Mes commandes » validé en local
 
@@ -20,8 +28,6 @@ Le dernier jalon vérifié est la recette locale de « Mes commandes » sur `pre
 | Ancien point et adresse | Le dernier Locker disponible a été vérifié avant qu’un clic explicite ouvre le récapitulatif et le paiement. Le test Rails couvre le même accord pour un Point Relais et le refus d’un point indisponible. Les deux commandes à domicile ont utilisé l’adresse ponctuelle saisie. Le profil a gardé son adresse habituelle pour la première et a repris la nouvelle adresse uniquement pour la seconde, case cochée. [Tests de livraison et de profil](../test/integration/commercial_checkout_connection_test.rb) |
 
 Le banc temporaire a utilisé PostgreSQL local isolé, Chrome 143, une livraison simulée et les courriels Rails et Devise traités par Solid Queue et capturés localement. Les liens du reçu et de confirmation utilisaient l’hôte du banc. Le retour de Stripe a atteint le banc après reprise de la session de paiement, et l’état payé a été rapproché via le webhook et la base. La suite Rails en série a réussi avec **715 tests et 16 221 assertions**. Les **21 tests système du checkout et 528 assertions** ont réussi sous Chrome 143. Le dernier constat sur Heroku reste le 403 du 8 décembre. La remise des messages sur la cible, l’hôte des liens et la disponibilité d’un point mémorisé dans Sendcloud réel restent à contrôler lors de la recette de préouverture autorisée.
-
-**Prochaine action.** Cadrer « Renouveler cette commande » à partir de la fiche de l’historique, avec aperçu aux prix courants et arbitrage sur le panier existant. Le consentement newsletter après paiement suit dans son propre ticket. [Feuille de route](ROADMAP.md)
 
 ## Recette « Mes commandes » et reprise du checkout
 
@@ -47,7 +53,7 @@ La migration `20261208190000` est appliquée en développement et dans le banc d
 
 L’audit du 8 décembre a repris `65228a1` sur `preproduction`, après `f7fab77`. Deux commandes fictives ont été payées avec le banc sur mobile et ordinateur, respectivement à domicile et en Locker simulé. Le suivi s’ouvre dans le navigateur d’achat. L’URL du suivi renvoie 404 dans une session neuve, même après inscription avec le même e-mail. Les courriels capturés contiennent le reçu, les CGV et un lien de rétractation, sans lien d’historique ni de suivi. La connexion depuis « Compte client » conserve le panier et renvoie à l’accueil. Les coordonnées saisies au checkout sont perdues et le profil comme la dernière livraison ne sont pas repris.
 
-L’audit a aussi vérifié le prix courant et le refus d’une référence indisponible lors d’un ajout manuel. Le réachat dédié et le consentement newsletter étaient absents et restent à traiter. Le lien d’identification au checkout et l’historique ont été ajoutés dans le ticket suivant l’audit. Les 61 tests ciblés existants ont réussi. Le checkout Heroku a répondu **403**. [Parcours, preuves et comparaison des accès](TICKET_MES_COMMANDES.md)
+L’audit a aussi vérifié le prix courant et le refus d’une référence indisponible lors d’un ajout manuel. Le réachat dédié et le consentement newsletter étaient absents lors de l’audit. Le lien d’identification au checkout et l’historique ont été ajoutés dans le ticket suivant. Les 61 tests ciblés existants ont réussi. Le checkout Heroku a répondu **403**. [Parcours, preuves et comparaison des accès](TICKET_MES_COMMANDES.md)
 
 ## Bouclage du blog historique
 

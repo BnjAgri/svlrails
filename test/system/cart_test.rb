@@ -32,7 +32,7 @@ class CartSystemTest < ApplicationSystemTestCase
       go_back
       assert_current_path shop_path
       assert_cart_quantity(2)
-      find(".svl-navbar-cart").click
+      find(".svl-navbar-basket").click
       assert_current_path cart_path
       click_button "Vider le panier"
       assert_cart_quantity(0)

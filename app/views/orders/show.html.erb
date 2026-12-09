@@ -25,6 +25,10 @@
   <p>Frais de livraison : <%= shop_price(@order.shipping_cents) %></p>
 <% end %>
 <p class="fw-bold">Total : <%= shop_price(@order.total_cents) %></p>
+<% if @renewable_order %>
+  <%= button_to "Renouveler cette commande", renew_order_path(@order), class: "btn btn-primary svl-shop-button",
+    form: { class: "d-inline-block", data: { turbo: false } } %>
+<% end %>
 <%= link_to "Retour au panier", cart_path, class: "btn btn-outline-secondary" %>
 <% if current_user && current_user.id == @order.user_id %>
   <%= link_to "Mes commandes", order_history_path, class: "btn btn-link" %>

@@ -10,9 +10,9 @@ L’audit `6d024f7` a relevé les limites de rattachement et de reprise. `d26571
 
 Reporter à la recette de préouverture autorisée la vérification de l’ancien point auprès de Sendcloud, la remise des messages Devise et du reçu et l’hôte de leurs liens. Le checkout Heroku reste fermé.
 
-### Renouveler une commande depuis l’historique
+### Renouveler une commande depuis l’historique — validé en local
 
-Préparer l’action « Renouveler cette commande » depuis une fiche du compte, avec un aperçu des références et quantités historiques aux prix du catalogue courant. Signaler les articles supprimés ou indisponibles et les changements de prix. Faire arbitrer la fusion avec le panier en cours ou son remplacement. Le client confirme le panier obtenu, la livraison et le paiement. [Critères](TICKET_MES_COMMANDES.md#suites-distinctes-à-préparer)
+« Renouveler cette commande » ajoute au panier en cours les articles disponibles d’une commande payée du compte. Les références communes cumulent leurs quantités dans la limite habituelle. Le panier affiche les prix et offres du jour, les changements de prix unitaire et les quantités écartées. Le client peut ajuster le panier avant de poursuivre le checkout. [Recette](HANDOVER.md#renouveler-une-commande-depuis-lhistorique)
 
 ### Proposer le consentement newsletter après paiement
 

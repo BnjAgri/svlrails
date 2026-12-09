@@ -1,7 +1,7 @@
 class OrdersController < ApplicationController
   before_action :private_customer_response
-  before_action :load_order, only: [ :show, :cancel_payment ]
-  before_action :authenticate_user!, only: :index
+  before_action :authenticate_user!, only: [ :index, :renew ]
+  before_action :load_order, only: [ :show, :cancel_payment, :renew ]
 
   def index
     @orders = current_user.orders.commercial_sales.order(created_at: :desc, id: :desc) if current_user.confirmed?
@@ -9,6 +9,35 @@ class OrdersController < ApplicationController
 
   def show
     @items = @order.order_items.includes(:product).order(:id)
+    @renewable_order = renewable_order?
+  end
+
+  def renew
+    raise ActiveRecord::RecordNotFound unless renewable_order?
+
+    cart = SessionCart.new(session)
+    added = []
+    skipped = []
+    @order.order_items.includes(:product).order(:id).each do |item|
+      name = item.display_product_name
+      quantity = cart.add(item.product_id, item.quantity, up_to_limit: true)
+      if quantity.positive?
+        price_change = " (prix actuel #{helpers.shop_price(item.product.price_cents)})" if item.product.price_cents != item.unit_price_cents
+        added << "#{name} × #{quantity}#{price_change}"
+      end
+      skipped << "#{name} × #{item.quantity - quantity} (limite du panier atteinte)" if quantity < item.quantity
+    rescue ActiveRecord::RecordNotFound
+      skipped << "#{name} × #{item.quantity} (indisponible)"
+    end
+
+    flash[:notice] = "Ajout au panier — #{added.join(' · ').truncate(750)}." if added.any?
+    if skipped.any?
+      summary = added.empty? ? "Aucun article ajouté. " : ""
+      flash[:alert] = "#{summary}Quantités non reprises — #{skipped.join(' · ').truncate(750)}."
+    elsif added.empty?
+      flash[:alert] = "Cette commande ne contient aucun article à reprendre."
+    end
+    redirect_to cart_path, status: :see_other
   end
 
   def claim
@@ -47,6 +76,10 @@ class OrdersController < ApplicationController
   end
 
   private
+
+  def renewable_order?
+    current_user&.confirmed? && @order.user_id == current_user.id && @order.claimable_payment?
+  end
 
   def guest_order_for_claim
     token = params[:claim_token]
