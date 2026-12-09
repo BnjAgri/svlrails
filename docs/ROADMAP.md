@@ -64,6 +64,14 @@ Après la revue de préouverture, obtenir l’accord explicite sur une commande 
 
 ## 4. Préparer la bascule du domaine et l’ouverture du checkout
 
+### Dernière étape avant la bascule — Passage en PWA
+
+Préparer une version installable du site SVL avec un nom et des icônes cohérents avec la boutique. Vérifier l’installation et la réouverture depuis l’écran d’accueil sur Android et iPhone. Recetter en mode installé le panier, « Mes commandes », la livraison et le retour depuis Stripe.
+
+Limiter la mise en cache aux ressources publiques. Les pages de compte et de commande doivent continuer à utiliser les données à jour du serveur. Valider cette recette avant la bascule, puis refaire un contrôle rapide sur le domaine définitif.
+
+### Bascule du domaine et ouverture du checkout
+
 Après la recette réelle et l’accord de bascule, vérifier le DNS, le certificat, les hôtes Rails, les URL de retour, le webhook Stripe et les liens des emails avant et après le changement de domaine. Rejouer les redirections WordPress inventoriées, contrôler les URL canoniques, le sitemap et l’indexation du domaine final, ainsi que la protection de l’hôte de recette. Fixer les critères d’arrêt et le retour arrière, y compris la fermeture des nouvelles ventes tout en conservant le règlement des sessions live déjà émises. Ouvrir le checkout après validation des contrôles et accord explicite du propriétaire. [Préparation B10](TICKET_22E2_B10_PREPARATION_OUVERTURE.md) · [Repli du code et des données](HANDOVER.md#repli-du-code-et-des-données) · [Hébergement](ARCHITECTURE.md#hébergement-et-configuration)
 
 ### Suivi fournisseur en parallèle
