@@ -39,6 +39,8 @@ Rails.application.routes.draw do
   get "retractation", to: "withdrawals#new", as: :withdrawal
   post "retractation/verification", to: "withdrawals#review", as: :review_withdrawal
   post "retractation", to: "withdrawals#create"
+  get "newsletter/desinscription", to: "newsletter_unsubscriptions#show", as: :newsletter_unsubscribe
+  post "newsletter/desinscription", to: "newsletter_unsubscriptions#create"
   get "questions/", to: "pages#questions", as: :questions, trailing_slash: true
   get "ferme-local/", to: "pages#farm", as: :farm, trailing_slash: true
   get "comment-la-consommer/", to: "pages#consumption", as: :consumption, trailing_slash: true
@@ -64,6 +66,7 @@ Rails.application.routes.draw do
     post :search
     post :quote
     get :status
+    post :subscribe_newsletter, path: "newsletter"
     post :prepare_payment
     post :payment
     post :cancel
@@ -79,6 +82,9 @@ Rails.application.routes.draw do
 
   namespace :admin do
     root "dashboard#index"
+    resources :newsletter_subscriptions, path: "newsletter", only: :index do
+      get :export, on: :collection
+    end
     resource :delivery_preview, only: [ :show, :create ], controller: "delivery_previews" do
       post :select, on: :member
     end

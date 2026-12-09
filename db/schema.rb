@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -46,6 +46,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_190000) do
     t.index ["order_id"], name: "index_checkout_attempts_on_order_id", unique: true
     t.index ["token"], name: "index_checkout_attempts_on_token", unique: true
     t.check_constraint "commercial_quote_snapshot IS NULL AND commercial_quoted_at IS NULL OR commercial_quote_snapshot IS NOT NULL AND commercial_quoted_at IS NOT NULL AND jsonb_typeof(commercial_quote_snapshot) = 'object'::text AND commercial_quote_snapshot <> '{}'::jsonb", name: "checkout_attempts_commercial_quote"
+  end
+
+  create_table "newsletter_subscriptions", force: :cascade do |t|
+    t.string "consent_source", null: false
+    t.string "consent_text", null: false
+    t.datetime "consented_at", null: false
+    t.datetime "created_at", null: false
+    t.string "email", limit: 254, null: false
+    t.integer "status", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.datetime "withdrawn_at"
+    t.index ["email"], name: "index_newsletter_subscriptions_on_email", unique: true
+    t.check_constraint "status = 0 AND withdrawn_at IS NULL OR status = 1 AND withdrawn_at IS NOT NULL", name: "newsletter_status_matches_withdrawal"
   end
 
   create_table "order_items", force: :cascade do |t|

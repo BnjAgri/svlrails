@@ -12,11 +12,13 @@ class CommercialCheckoutConnectionSystemTest < ApplicationSystemTestCase
     @previous_csrf = ActionController::Base.allow_forgery_protection
     ActionController::Base.allow_forgery_protection = true
     setup_checkout_flow
+    @guest[:email] = "newsletter-#{SecureRandom.hex(6)}@example.test"
   end
 
   teardown do
     ActionController::Base.allow_forgery_protection = @previous_csrf
     page.driver.browser.execute_cdp("Emulation.setScriptExecutionDisabled", value: false)
+    NewsletterSubscription.where(email: @guest[:email]).delete_all
     cleanup_checkout_flow
     page.current_window.resize_to(1400, 1000)
   end
@@ -91,6 +93,11 @@ class CommercialCheckoutConnectionSystemTest < ApplicationSystemTestCase
       assert_selector "#commercial-order-status", text: "Paiement confirmé"
       assert_selector "#commercial-order-number", text: "Commande n° #{order.id}"
       assert_selector "#commercial-order-confirmation-email", text: "conditions générales de vente"
+      assert_unchecked_field NewsletterSubscription::ORDER_CONFIRMATION_TEXT
+      check NewsletterSubscription::ORDER_CONFIRMATION_TEXT
+      find_button("M’inscrire").send_keys(:enter)
+      assert_selector "[role=status]", text: "Votre inscription à la newsletter est confirmée."
+      assert NewsletterSubscription.find_by!(email: @guest[:email]).active?
       assert order.reload.paid?
       assert order.promotion_reservation.reload.confirmed?
       assert_equal [ false ], @sessions.transactions

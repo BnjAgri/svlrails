@@ -4,9 +4,9 @@ class CommercialCheckoutsController < ApplicationController
   helper_method :stripe_redirect_enabled?, :checkout_open?, :verified_customer
 
   before_action :private_customer_response
-  before_action :authorize_commercial_checkout!, except: :status
+  before_action :authorize_commercial_checkout!, except: [ :status, :subscribe_newsletter ]
   before_action :load_cart, only: [ :show, :search, :quote, :draft ]
-  before_action :load_owned_order, only: [ :status, :prepare_payment, :payment, :cancel ]
+  before_action :load_owned_order, only: [ :status, :subscribe_newsletter, :prepare_payment, :payment, :cancel ]
 
   rescue_from CommercialCheckoutAccess::Closed, with: :checkout_closed
   rescue_from CheckoutAttempt::Invalid, with: :invalid_attempt
@@ -120,6 +120,21 @@ class CommercialCheckoutsController < ApplicationController
   def status
     @generation = @order.stripe_checkout_attempts.order(:generation).last
     render :status
+  end
+
+  def subscribe_newsletter
+    @order.with_lock do
+      verify_commercial_order!
+      raise CheckoutAttempt::Invalid unless @order.claimable_payment?
+
+      if params[:newsletter_consent] == "1"
+        NewsletterSubscription.subscribe_from_order!(@order.customer_email)
+        flash[:notice] = "Votre inscription à la newsletter est confirmée."
+      else
+        flash[:alert] = "Cochez la case pour confirmer votre inscription à la newsletter."
+      end
+    end
+    redirect_to status_commercial_checkout_path(attempt_token: @attempt.token, anchor: "newsletter"), status: :see_other
   end
 
   def prepare_payment

@@ -4,19 +4,27 @@ La branche de travail de SVL Rails est `preproduction`. Pour reprendre le projet
 
 ## État vérifié avant la mise en ligne
 
-Le dernier jalon local sur `preproduction` est le renouvellement des commandes, qui s’appuie sur la recette de « Mes commandes » validée dans `1ab4d8f`. Le dernier déploiement documenté sur `svl-rails` est `v54` sur `6bf7f817e2659091c06e03df6c70097fc4093f2e`, le 4 décembre. Le dernier contrôle public rapporté, le 8 décembre, a renvoyé **HTTP 403** sur `/commande`. Relever la release et le slug actifs au début de la revue Heroku. [Vitrine déployée](#déploiement-heroku-et-recette-de-la-vitrine-du-4-décembre)
+Le dernier jalon local sur `preproduction` est le recueil du consentement newsletter et l’export administratif des abonnements actifs, après le renouvellement dans `3ff1b16`. Le dernier déploiement documenté sur `svl-rails` est `v54` sur `6bf7f817e2659091c06e03df6c70097fc4093f2e`, le 4 décembre. Le dernier contrôle public rapporté, le 8 décembre, a renvoyé **HTTP 403** sur `/commande`. Relever la release et le slug actifs au début de la revue Heroku. [Vitrine déployée](#déploiement-heroku-et-recette-de-la-vitrine-du-4-décembre)
 
 - **Stripe Checkout test (`c43d6b9`).** 37,90 € TTC concordants dans Rails et Stripe. Paiement direct, retour et reprise après abandon vérifiés. Webhook signé traité, rejeu couvert sans doublon et notifications simulées. [Preuves Stripe](#recette-stripe-checkout-en-mode-test)
 - **Sendcloud Orders API v3 (`d0ea037`).** Point Relais et Locker importés depuis le back-office local. Identifiants relus à l’identique et zéro colis rattaché. La préparation manuelle et le rattachement de l’expédition restent à vérifier dans la recette réelle. [Preuves Sendcloud](#recette-sendcloud-orders-api-v3)
 - **Interfaces françaises (`272ddf6`, `a7b4e94`).** Rails et Stripe Checkout test vérifiés en français, Point Relais et Locker fonctionnels sur mobile et ordinateur. Les libellés résiduels du widget restent à signaler au fournisseur. Les tableaux de bord Stripe et Sendcloud demandent une session vendeur authentifiée. Les écarts de traduction du widget ne bloquent pas à eux seuls l’ouverture. [Recette française](#recette-des-interfaces-en-français) · [Limites du widget et du contrôle vendeur](#traduction-du-sélecteur-point-relais-et-locker)
+
+## Newsletter après paiement et export administratif
+
+La case facultative est décochée sur le suivi après confirmation du paiement. Son bouton enregistre l’accord pour l’adresse de la commande, en invité comme depuis un compte. Le registre conserve une ligne par adresse normalisée. Un nouvel achat ou une inscription répétée pendant un abonnement actif conserve l’accord initial. Le lien individuel de retrait ouvre une confirmation utilisable sans compte. Une réinscription explicite après retrait enregistre la nouvelle preuve et renouvelle le lien.
+
+Le tableau de bord admin donne accès à « Newsletter », au nombre d’abonnements actifs et à leur liste. L’export UTF-8 utilise des séparateurs point-virgule et contient l’adresse, la date d’accord en UTC, sa source et le lien individuel généré sur l’hôte courant. Le retrait exclut l’adresse des exports suivants. Les campagnes restent hors périmètre. La migration `20261209180000` a été appliquée sur PostgreSQL de test local. [Architecture](ARCHITECTURE.md#newsletter)
+
+La recette locale a réussi avec **42 tests ciblés et 805 assertions**, dont le formulaire dans Chrome 143 après paiement simulé, l’inscription avec et sans compte, le retrait, la réinscription et le contrôle des droits sur la liste et l’export. La suite Rails complète a exécuté **724 tests** avec un seul échec, reproduit sur `3ff1b16`. Le test de la Ferme attend encore « dix ans » alors que la page affiche « quinze ans » depuis `ac5ead1`. RuboCop, `zeitwerk:check` et `git diff --check` ont réussi. [Test d’export et de retrait](../test/integration/newsletter_subscriptions_test.rb) · [Test de la Ferme](../test/integration/farm_test.rb)
+
+**Prochaine action.** Ouvrir la revue de préouverture Heroku en lecture seule lorsque son périmètre est autorisé. Prévoir la migration et vérifier l’hôte des liens exportés sur la cible lors de la recette de préouverture. Le passage en PWA reste la dernière étape avant la bascule. [Feuille de route](ROADMAP.md)
 
 ## Renouveler une commande depuis l’historique
 
 Sur la fiche d’une commande dont le paiement est confirmé, « Renouveler cette commande » ajoute les références disponibles au panier du propriétaire connecté à l’adresse vérifiée. Le panier en cours est complété dans la limite de quantité habituelle. Si le navigateur présente encore un panier déjà utilisé pour une commande, le premier ajout démarre un nouveau panier comme lors d’un ajout manuel. Le panier affiche les prix et les offres du catalogue courant ainsi que les quantités ajoutées et écartées. Le client peut modifier les quantités, puis choisir sa livraison et déclencher le paiement via le checkout habituel. [Parcours](ARCHITECTURE.md#catalogue-offres-et-panier)
 
 La recette locale sous Chrome 143 a vérifié les messages et les quantités avec un panier vide, le cumul d’une référence déjà au panier et la conservation du panier quand toute la commande est indisponible. Les tests Rails couvrent aussi le refus d’un accès depuis un autre compte, la quantité maximale et le tarif fidélité courant. La suite ciblée a réussi avec **53 tests et 781 assertions** sur PostgreSQL local. Le contrôle s’est arrêté au panier et n’a déclenché aucun appel Stripe ou Sendcloud. [Tests Rails](../test/integration/order_renewals_test.rb) · [Tests Chrome](../test/system/order_renewals_test.rb)
-
-**Prochaine action.** Cadrer le consentement newsletter après paiement, y compris pour un achat invité, avec le libellé, la preuve de consentement et le moyen de retrait. Le passage en PWA reste la dernière étape avant la bascule. [Feuille de route](ROADMAP.md)
 
 ## Recette du 9 décembre — « Mes commandes » validé en local
 

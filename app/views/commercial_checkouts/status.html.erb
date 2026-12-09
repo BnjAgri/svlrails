@@ -67,4 +67,17 @@
       <button type="button" class="btn svl-shop-button" disabled>Paiement Stripe bientôt disponible</button>
     <% end %>
   </section>
+  <% if state == :confirmed %>
+    <section id="newsletter" class="svl-checkout-section" aria-labelledby="newsletter-heading">
+      <h2 id="newsletter-heading" class="h4">Newsletter</h2>
+      <%= form_with url: subscribe_newsletter_commercial_checkout_path, data: { turbo: false } do %>
+        <%= hidden_field_tag :attempt_token, @attempt.token %>
+        <div class="form-check mb-3">
+          <%= check_box_tag :newsletter_consent, "1", false, required: true, class: "form-check-input" %>
+          <%= label_tag :newsletter_consent, NewsletterSubscription::ORDER_CONFIRMATION_TEXT, class: "form-check-label" %>
+        </div>
+        <%= submit_tag "M’inscrire", class: "btn btn-primary svl-shop-button" %>
+      <% end %>
+    </section>
+  <% end %>
 </div>

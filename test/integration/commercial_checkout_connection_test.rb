@@ -557,7 +557,117 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
     user&.update!(address: nil, postcode: nil, city: nil)
   end
 
+  test "a guest can consent after payment and another purchase preserves the existing consent" do
+    @guest[:email] = "newsletter-checkout-guest@example.test"
+    connected_checkout do
+      accept_quote
+      submit_order
+      assert_nil current_order.user_id
+      browser_return(return: "success")
+      assert_select "#newsletter", count: 0
+      assert_no_difference "NewsletterSubscription.count" do
+        subscribe_to_newsletter("1")
+        assert_response :not_found
+      end
+
+      pay_current_order
+      browser_return
+      assert_select "label[for=newsletter_consent]", NewsletterSubscription::ORDER_CONFIRMATION_TEXT
+      assert_select "#newsletter_consent:not([checked])"
+      assert_no_difference "NewsletterSubscription.count" do
+        subscribe_to_newsletter(nil)
+        assert_response :see_other
+      end
+
+      assert_difference "NewsletterSubscription.count", 1 do
+        subscribe_to_newsletter("1", email: "ignored@example.test")
+        assert_response :see_other
+      end
+      follow_redirect!
+      assert_select "[role=status]", text: "Votre inscription à la newsletter est confirmée."
+      subscription = NewsletterSubscription.find_by!(email: @guest[:email])
+      initial_consent = subscription.consented_at
+      assert_equal Time.current, initial_consent
+      assert_equal NewsletterSubscription::ORDER_CONFIRMATION_TEXT, subscription.consent_text
+      assert_equal "confirmation_commande", subscription.consent_source
+      assert subscription.active?
+
+      travel 1.day do
+        post cart_items_path, params: { product_id: @product.id, quantity: 2 }
+        @guest[:email] = @guest[:email].upcase
+        accept_quote
+        submit_order
+        pay_current_order
+        assert_no_difference "NewsletterSubscription.count" do
+          subscribe_to_newsletter(nil)
+          assert_response :see_other
+          assert subscription.reload.active?
+          subscribe_to_newsletter("1")
+          assert_response :see_other
+        end
+      end
+      assert_equal initial_consent, subscription.reload.consented_at
+      assert_equal subscription.created_at, subscription.updated_at
+    end
+  ensure
+    NewsletterSubscription.where(email: @guest[:email]).delete_all
+  end
+
+  test "a signed-in buyer can consent after payment and another session cannot use the confirmation" do
+    buyer = users(:customer)
+    @guest[:email] = buyer.email
+    sign_in buyer
+    connected_checkout do
+      accept_quote
+      submit_order
+      assert_equal buyer, current_order.user
+      pay_current_order
+      assert_no_difference "NewsletterSubscription.count" do
+        other_browser = open_session
+        other_browser.post subscribe_newsletter_commercial_checkout_path, params: { attempt_token: @attempt_token, newsletter_consent: "1" }
+        assert_equal 404, other_browser.response.status
+      end
+      assert_difference "NewsletterSubscription.count", 1 do
+        subscribe_to_newsletter("1")
+        assert_response :see_other
+      end
+      subscription = NewsletterSubscription.find_by!(email: buyer.email)
+      assert subscription.active?
+      token = subscription.generate_token_for(:unsubscribe)
+      travel 1.hour do
+        post newsletter_unsubscribe_path, params: { token: token }
+        assert_response :see_other
+        assert subscription.reload.withdrawn?
+        subscribe_to_newsletter(nil)
+        assert_response :see_other
+        assert subscription.reload.withdrawn?
+        assert_no_difference "NewsletterSubscription.count" do
+          subscribe_to_newsletter("1")
+          assert_response :see_other
+        end
+        assert subscription.reload.active?
+        assert_equal Time.current, subscription.consented_at
+        assert_nil subscription.withdrawn_at
+      end
+    end
+  ensure
+    NewsletterSubscription.where(email: @guest[:email]).delete_all
+  end
+
   private
+
+  def pay_current_order
+    order = current_order
+    PrepareStripeCheckoutSession.new(order: order, client: @fixture.client).call
+    signed_flow_webhook(flow_paid_event(order))
+    assert_response :ok
+    assert order.reload.paid?
+  end
+
+  def subscribe_to_newsletter(consent, **attributes)
+    post subscribe_newsletter_commercial_checkout_path,
+      params: { attempt_token: @attempt_token, newsletter_consent: consent }.merge(attributes)
+  end
 
   def accept_quote(promotion: false)
     @guest[:promotion_code] = promotion ? @promotion.code : ""

@@ -14,9 +14,9 @@ Reporter à la recette de préouverture autorisée la vérification de l’ancie
 
 « Renouveler cette commande » ajoute au panier en cours les articles disponibles d’une commande payée du compte. Les références communes cumulent leurs quantités dans la limite habituelle. Le panier affiche les prix et offres du jour, les changements de prix unitaire et les quantités écartées. Le client peut ajuster le panier avant de poursuivre le checkout. [Recette](HANDOVER.md#renouveler-une-commande-depuis-lhistorique)
 
-### Proposer le consentement newsletter après paiement
+### Consentement newsletter et export des abonnements actifs — validés en local
 
-Préparer le ticket suivant à partir du suivi après paiement confirmé, accessible également en invité. Le consentement reste facultatif et indépendant du reçu, de l’historique et du renouvellement. Faire valider le libellé, la preuve de consentement et le moyen de retrait. [Critères](TICKET_MES_COMMANDES.md#suites-distinctes-à-préparer)
+Le suivi de paiement confirmé propose l’inscription facultative en invité et avec un compte. L’accord est conservé par adresse, le retrait demande une confirmation sans compte, et le back-office exporte les abonnements actifs avec leur lien individuel. Prévoir la migration et vérifier l’hôte des liens de l’export lors de la recette de préouverture autorisée. [Recette](HANDOVER.md#newsletter-après-paiement-et-export-administratif)
 
 ### Blog historique — publications et redirections vérifiées en local
 
