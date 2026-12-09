@@ -50,6 +50,10 @@ Le relevé historique des cinq commits Heroku et la préparation B10 servent de 
 
 **Résultat attendu** — Cible de recette prête, catalogue et conditions validés, parcours de paiement, notifications et expédition configurés pour le périmètre autorisé. [Règles de livraison et de TVA](DECISIONS.md#livraison-et-calcul-commercial) · [Contrat et demandes clients](ARCHITECTURE.md#emails-demandes-clients-et-administration)
 
+### Audit de sécurité avant ouverture
+
+Sur `preproduction`, inventorier les formulaires et les routes qui traitent leurs soumissions, y compris les actions Turbo et le back-office. Pour chacun, vérifier les droits d’accès côté serveur, la validation des données et la protection CSRF des actions qui modifient l’état. Prioriser la connexion et la récupération du compte, « Mes commandes », le panier et le paiement, la newsletter et son export CSV. Vérifier aussi les contrôles propres aux webhooks Stripe. Effectuer l’audit en local avec des données fictives, consigner les résultats et corriger les écarts bloquants avant la bascule.
+
 ## 3. Recetter la commande de bout en bout
 
 Les jalons locaux servent de référence pour la recette réelle.
