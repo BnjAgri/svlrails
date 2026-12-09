@@ -4,6 +4,10 @@ L’objectif immédiat est l’ouverture de la boutique après vérification de 
 
 ## Chantiers de contenu
 
+### Présentation de Spirathlon® — recette locale des trois emplacements
+
+L’accueil et Composition mènent à la fiche produit. Composition explique l’association et affiche le format et le prix du catalogue. La boutique montre le repère de vitamine C et conserve l’ajout au panier. Rapprocher les valeurs de composition et de vitamine C de l’étiquetage avant publication. [Recette et captures](HANDOVER.md#présentation-de-spirathlon)
+
 ### « Mes commandes » — recette locale terminée le 9 décembre
 
 L’audit `6d024f7` a relevé les limites de rattachement et de reprise. `d265710` implémente ces parcours et `60a128e` corrige l’accès depuis la navbar. La recette du 9 décembre confirme le rattachement d’une seule commande après achat invité Stripe test, depuis un autre navigateur et après vérification de l’e-mail. Le panier, la saisie et le choix de livraison reprennent après connexion. Le banc confirme le dernier domicile proposé, la vérification et la confirmation de l’ancien point, l’enregistrement de l’adresse sur accord et le libellé corrigé de la première vérification du domicile. [Résultats de recette](HANDOVER.md#recette-du-9-décembre--mes-commandes-validé-en-local)

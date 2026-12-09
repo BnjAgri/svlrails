@@ -19,5 +19,6 @@ class PagesController < ApplicationController
   end
 
   def composition
+    @spirathlon = Product.publicly_visible.find_by(sku: Product::SPIRATHLON_SKU)
   end
 end

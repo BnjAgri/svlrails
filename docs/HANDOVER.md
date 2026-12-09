@@ -4,11 +4,25 @@ La branche de travail de SVL Rails est `preproduction`. Pour reprendre le projet
 
 ## État vérifié avant la mise en ligne
 
-Le dernier jalon local sur `preproduction` est le recueil du consentement newsletter et l’export administratif des abonnements actifs, après le renouvellement dans `3ff1b16`. Le dernier déploiement documenté sur `svl-rails` est `v54` sur `6bf7f817e2659091c06e03df6c70097fc4093f2e`, le 4 décembre. Le dernier contrôle public rapporté, le 8 décembre, a renvoyé **HTTP 403** sur `/commande`. Relever la release et le slug actifs au début de la revue Heroku. [Vitrine déployée](#déploiement-heroku-et-recette-de-la-vitrine-du-4-décembre)
+Le dernier jalon local sur `preproduction` est la présentation de Spirathlon® sur l’accueil, Composition et la boutique. Le dernier déploiement documenté sur `svl-rails` est `v54` sur `6bf7f817e2659091c06e03df6c70097fc4093f2e`, le 4 décembre. Le dernier contrôle public rapporté, le 8 décembre, a renvoyé **HTTP 403** sur `/commande`. Relever la release et le slug actifs au début de la revue Heroku. [Vitrine déployée](#déploiement-heroku-et-recette-de-la-vitrine-du-4-décembre)
 
 - **Stripe Checkout test (`c43d6b9`).** 37,90 € TTC concordants dans Rails et Stripe. Paiement direct, retour et reprise après abandon vérifiés. Webhook signé traité, rejeu couvert sans doublon et notifications simulées. [Preuves Stripe](#recette-stripe-checkout-en-mode-test)
 - **Sendcloud Orders API v3 (`d0ea037`).** Point Relais et Locker importés depuis le back-office local. Identifiants relus à l’identique et zéro colis rattaché. La préparation manuelle et le rattachement de l’expédition restent à vérifier dans la recette réelle. [Preuves Sendcloud](#recette-sendcloud-orders-api-v3)
 - **Interfaces françaises (`272ddf6`, `a7b4e94`).** Rails et Stripe Checkout test vérifiés en français, Point Relais et Locker fonctionnels sur mobile et ordinateur. Les libellés résiduels du widget restent à signaler au fournisseur. Les tableaux de bord Stripe et Sendcloud demandent une session vendeur authentifiée. Les écarts de traduction du widget ne bloquent pas à eux seuls l’ouverture. [Recette française](#recette-des-interfaces-en-français) · [Limites du widget et du contrôle vendeur](#traduction-du-sélecteur-point-relais-et-locker)
+
+## Présentation de Spirathlon®
+
+La carte « Pour les sportifs » conserve son illustration et mène directement à la fiche. L’encart Composition suit le tableau nutritionnel, garde l’ancre `#cible-spirathlon` et lit le format, le prix et la destination dans le catalogue actif. La boutique présente « Spiruline et acérola » et le repère de vitamine C avant le clic, avec l’ajout au panier.
+
+Chrome 143 a vérifié les deux liens et l’ajout du sachet à 25 € TTC dans le panier sur mobile et ordinateur, avec le checkout local fermé. Les 39 tests ciblés et leurs 954 assertions, RuboCop et `git diff --check` ont réussi.
+
+L’encart reprend le texte demandé, suivi du mode de consommation de la portion et de la mention sur l’alimentation variée et équilibrée et le mode de vie sain. Le chiffre de 90 mg pour 5 g est repris de la demande, sans justificatif analytique identifié dans le dossier. Les pourcentages 90 % et 10 % demandés pour l’encart diffèrent légèrement du rapport exact des 100 g et 10 g décrits dans la fiche validée pour le sachet de 110 g. Ces deux éléments sont à rapprocher de l’étiquetage avant publication. [Allégation autorisée et condition de teneur](https://eur-lex.europa.eu/eli/reg/2012/432/oj/fra) · [Mentions d’accompagnement, article 10](https://eur-lex.europa.eu/legal-content/FR/ALL/?uri=CELEX%3A32006R1924)
+
+| Emplacement | Mobile 390 × 844 | Ordinateur 1 440 × 1 000 |
+| --- | --- | --- |
+| Accueil | [Capture](screenshots/spirathlon/accueil-390.png) | [Capture](screenshots/spirathlon/accueil-1440.png) |
+| Composition | [Capture](screenshots/spirathlon/composition-390.png) | [Capture](screenshots/spirathlon/composition-1440.png) |
+| Boutique | [Capture](screenshots/spirathlon/boutique-390.png) | [Capture](screenshots/spirathlon/boutique-1440.png) |
 
 ## Newsletter après paiement et export administratif
 

@@ -2,6 +2,8 @@ require "test_helper"
 
 class CompositionTest < ActionDispatch::IntegrationTest
   test "historical composition URL serves the public editorial page and local assets" do
+    spirathlon = Product.create!(name: "Spirathlon®", slug: "spirathlon", sku: Product::SPIRATHLON_SKU,
+      price_cents: 2700, net_weight_grams: 110)
     assert_equal "/composition/", composition_path
     get "/composition/"
     assert_response :success
@@ -19,7 +21,14 @@ class CompositionTest < ActionDispatch::IntegrationTest
     assert_select ".svl-composition a[href=?]", consumption_path, text: "COMMENT LA CONSOMMER ?"
     assert_select ".svl-composition a[href=?]", farm_path, text: "le site de production"
     assert_select "#cible-vitamines + .svl-composition-card__body", text: /basse température.*paillettes.*comprimés/
-    assert_select "#cible-spirathlon + .svl-composition-card__body", text: /100 g de spiruline.*10 g d’acérola/
+    assert_select "#cible-composition + section #cible-spirathlon"
+    assert_select "#cible-spirathlon + .svl-composition-card__body" do
+      assert_select "strong", "90 % de spiruline et 10 % d’acérola"
+      assert_select "strong", "5 g apporte 90 mg de vitamine C"
+      assert_select "p", text: /alimentation variée et équilibrée/
+      assert_select "p", text: "110 g · 27 € TTC"
+      assert_select "a[href=?]", shop_product_path(slug: spirathlon.slug), "Découvrir Spirathlon®"
+    end
     assert_no_match(/combler une grande partie des carences|garantit.*toutes les vitamines|dose conseillée/i, css_select(".svl-composition").first.text)
     assert_select "title", text: "C'est quoi ? | Spiruline Ventoux Luberon"
     assert_select "meta[name=description]", count: 1
@@ -29,7 +38,7 @@ class CompositionTest < ActionDispatch::IntegrationTest
 
     images = css_select(".svl-composition img")
     assert_equal 5, images.size
-    %w[compo.png paillettes.png sport.png label.png compo2.png].zip(images).each do |filename, image|
+    %w[compo.png paillettes.png label.png compo2.png sport.png].zip(images).each do |filename, image|
       assert_equal ActionController::Base.helpers.asset_path("legacy/#{filename}"), image["src"]
       assert image["alt"].present?
       get image["src"]

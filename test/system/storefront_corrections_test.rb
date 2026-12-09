@@ -1,6 +1,14 @@
 require "application_system_test_case"
 
 class StorefrontCorrectionsTest < ApplicationSystemTestCase
+  setup do
+    @products = YAML.safe_load_file(Rails.root.join("db/catalogue_21f.yml")).to_h do |attributes|
+      product = Product.create!(attributes.merge("active" => true))
+      [ product.sku, product ]
+    end
+    @spirathlon = @products.fetch(Product::SPIRATHLON_SKU)
+  end
+
   test "homepage navigation has sufficient contrast and no responsive overflow" do
     [ 320, 390, 768, 1199, 1200, 1440 ].each do |width|
       page.current_window.resize_to(width, 1000)
@@ -13,6 +21,7 @@ class StorefrontCorrectionsTest < ApplicationSystemTestCase
         assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Expanded navigation overflow at #{width}px"
       end
 
+      visit composition_url
       contrast = page.evaluate_script(<<~'JS')
         (() => {
           const luminance = color => {
@@ -42,18 +51,72 @@ class StorefrontCorrectionsTest < ApplicationSystemTestCase
     page.current_window.resize_to(1400, 1000)
   end
 
-  test "homepage editorial links support keyboard navigation including the Spirathlon fragment" do
+  test "homepage editorial links support keyboard navigation to composition and Spirathlon" do
     [
       [ "Découvrir sa composition →", composition_path ],
       [ "Découvrir la spiruline →", composition_path ],
-      [ "Découvrir le Spirathlon® →", composition_path(anchor: "cible-spirathlon") ]
+      [ "Découvrir Spirathlon®", shop_product_path(slug: @spirathlon.slug) ]
     ].each do |label, path|
       visit root_url
       within ".svl-editorial-section" do
         find_link(label).send_keys(:enter)
       end
       assert_current_path URI.join(root_url, path).to_s, url: true
-      assert_selector "#cible-spirathlon:target" if path.include?("#")
     end
+  end
+
+  test "Spirathlon presentation and purchase work on mobile and desktop" do
+    [ [ 390, 844 ], [ 1440, 1000 ] ].each do |width, height|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+        width: width, height: height, deviceScaleFactor: 1, mobile: false)
+      product_path = shop_product_path(slug: @spirathlon.slug)
+      visit root_url
+      sports_card = find(".svl-editorial-card", text: "Pour les sportifs")
+      assert sports_card.has_text?("Une portion de 5 g apporte 90 mg de vitamine C.")
+      capture(sports_card, "accueil", width)
+      sports_card.click_link "Découvrir Spirathlon®"
+      assert_current_path product_path
+
+      visit composition_url
+      composition_card = find("section[aria-labelledby=cible-spirathlon]")
+      assert composition_card.has_text?("110 g · 25 € TTC")
+      capture(composition_card, "composition", width)
+      composition_card.click_link "Découvrir Spirathlon®"
+      assert_current_path product_path
+
+      visit shop_url
+      shop_card = find("#shop-product-#{@spirathlon.id}")
+      assert shop_card.has_text?("Spiruline et acérola")
+      assert shop_card.has_text?("90 mg de vitamine C pour 5 g")
+      assert shop_card.has_text?("25,00 € TTC")
+      assert_selector ".svl-catalogue-card", count: 4
+      capture(shop_card, "boutique", width)
+      shop_card.click_button "Ajouter au panier"
+      assert_current_path cart_path
+      assert_field "quantity-#{@spirathlon.id}", with: "1"
+      assert_selector "#cart-subtotal", exact_text: "25,00 €"
+      click_button "Vider le panier"
+      assert_text "Votre panier est vide."
+    end
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  private
+
+  def capture(element, section, width)
+    directory = ENV["SVL_SPIRATHLON_SCREENSHOTS"]
+    return if directory.blank?
+
+    element.execute_script("this.scrollIntoView({block: 'center', behavior: 'instant'})")
+    element.evaluate_async_script(<<~JS)
+      const done = arguments[arguments.length - 1];
+      Promise.allSettled([document.fonts.ready, ...Array.from(this.querySelectorAll("img"), image => image.decode())])
+        .then(() => {
+          this.scrollIntoView({block: "center", behavior: "instant"});
+          requestAnimationFrame(() => done());
+        });
+    JS
+    page.save_screenshot(File.join(directory, "#{section}-#{width}.png"))
   end
 end

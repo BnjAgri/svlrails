@@ -2,5 +2,7 @@
   <h2 class="svl-editorial-card__heading"><%= title %></h2>
   <%= image_tag "legacy/#{image}", alt: image_alt, width: 320, height: 180, class: "svl-editorial-card__image", loading: "lazy" %>
   <div class="svl-editorial-card__body"><%= yield %></div>
-  <p class="svl-editorial-card__caption"><%= link_to cta_label, cta_path, class: "svl-composition-link", data: { turbo: false } %></p>
+  <% if cta_path %>
+    <p class="<%= class_names("svl-editorial-card__caption", "mt-0": local_assigns[:cta_after_copy]) %>"><%= link_to cta_label, cta_path, class: "svl-composition-link", data: { turbo: false } %></p>
+  <% end %>
 </article>

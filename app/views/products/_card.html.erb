@@ -1,3 +1,4 @@
+<% spirathlon = product.sku == Product::SPIRATHLON_SKU %>
 <article class="svl-catalogue-card" id="shop-product-<%= product.id %>">
   <% if (photo = product_photo(product)) %>
     <%= link_to photo, shop_product_path(slug: product.slug), class: "svl-catalogue-card__image-link", aria: { label: "Voir #{product.name}" } %>
@@ -5,6 +6,10 @@
   <div class="svl-catalogue-card__body">
     <%= render "products/availability", product: product %>
     <h2><%= link_to product.name, shop_product_path(slug: product.slug) %></h2>
+    <% if spirathlon %>
+      <p class="mb-1">Spiruline et acérola</p>
+      <p><strong>90 mg de vitamine C pour 5 g</strong></p>
+    <% end %>
     <% if product.packaging_type.present? || product.net_weight_grams.present? %>
       <p class="svl-catalogue-format"><%= [product.packaging_type.presence, ("#{product.net_weight_grams} g" if product.net_weight_grams)].compact.join(" · ") %></p>
     <% end %>
@@ -14,7 +19,7 @@
     <p class="svl-catalogue-price"><%= shop_price(product.price_cents) %> <small>TTC</small></p>
     <div class="svl-catalogue-card__actions">
       <% unit = product.sku == "SVL-PAIL-P250" ? "pot" : (product.packaging_type.to_s.start_with?("Sachet") ? "sachet" : "unité") %>
-      <%= render "products/purchase", product: product, button_label: "Ajouter 1 #{unit}" %>
+      <%= render "products/purchase", product: product, button_label: (spirathlon ? "Ajouter au panier" : "Ajouter 1 #{unit}") %>
       <%= link_to "Découvrir le produit →", shop_product_path(slug: product.slug), class: "svl-catalogue-detail-link" %>
     </div>
   </div>

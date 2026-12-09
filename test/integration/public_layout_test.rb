@@ -4,6 +4,7 @@ class PublicLayoutTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
   test "homepage has factual metadata and working editorial destinations" do
+    spirathlon = Product.create!(name: "Spirathlon®", slug: "spirathlon", sku: Product::SPIRATHLON_SKU, price_cents: 2500)
     get root_path
     assert_response :success
     assert_select "link[rel=canonical]", count: 1
@@ -24,21 +25,21 @@ class PublicLayoutTest < ActionDispatch::IntegrationTest
     assert_select ".svl-home-cta[href='#boutique']", text: "Voir la boutique"
     assert_select ".svl-home-hero__farm[href=?]", farm_path, text: "Découvrir ma ferme"
     assert_select ".svl-home-hero + .svl-editorial-section + #boutique"
-    assert_select ".svl-editorial-card__body p", count: 5
+    assert_select ".svl-editorial-card__body p", count: 4
+    assert_select ".svl-editorial-card__body p", text: "Spirathlon® associe la spiruline de ma ferme à de l’acérola. Une portion de 5 g apporte 90 mg de vitamine C."
 
     destinations = [
       [ "Découvrir sa composition →", composition_path ],
       [ "Découvrir la spiruline →", composition_path ],
-      [ "Découvrir le Spirathlon® →", composition_path(anchor: "cible-spirathlon") ]
+      [ "Découvrir Spirathlon®", shop_product_path(slug: spirathlon.slug) ]
     ]
     assert_select ".svl-editorial-card .svl-editorial-card__caption a", count: 3
     destinations.each do |label, path|
       assert_select ".svl-editorial-card__caption a[href=?]", path, text: label
     end
     destinations.each do |_label, path|
-      get path.split("#").first
+      get path
       assert_response :success
-      assert_select "#cible-spirathlon", count: 1 if path.include?("#")
     end
   end
 

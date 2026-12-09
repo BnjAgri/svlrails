@@ -37,9 +37,8 @@
       <p><strong>Riche en anti-oxydants et anti-inflammatoires</strong>, la spiruline est particulièrement plébiscitée par les personnes souffrant d’arthrose ou de petites inflammations chroniques.</p>
       <p>Attention, rien de magique : les effets ne se sentent qu’en une quinzaine de jours mais les retours sont plus que positifs.</p>
     <% end %>
-    <%= render layout: "home/editorial_card", locals: { title: "Pour les sportifs", image: "sport.gif", image_alt: "Illustration d’un cycliste sur un parcours vallonné", cta_label: "Découvrir le Spirathlon® →", cta_path: composition_path(anchor: "cible-spirathlon") } do %>
-      <p><strong>De la protéine, du fer, les 7 acides aminés essentiels</strong>, de quoi réduire le stress oxydatif…</p>
-      <p>La spiruline est un fantastique produit de récupération pour les sports d’endurance. Ce n’est pas pour rien que de nombreux professionnels ne jurent que par elle. C’est aussi pour eux que j’ai développé le Spirathlon, associant ma spiruline à de l’acérola riche en vitamine C.</p>
+    <%= render layout: "home/editorial_card", locals: { title: "Pour les sportifs", image: "sport.gif", image_alt: "Illustration d’un cycliste sur un parcours vallonné", cta_label: "Découvrir Spirathlon®", cta_path: (@spirathlon && shop_product_path(slug: @spirathlon.slug)), cta_after_copy: true } do %>
+      <p><strong>Spirathlon®</strong> associe la spiruline de ma ferme à de l’acérola. Une portion de 5 g apporte 90 mg de vitamine C.</p>
     <% end %>
   </div>
 </section>

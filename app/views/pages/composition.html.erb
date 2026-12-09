@@ -55,20 +55,6 @@
         </section>
       </div>
 
-      <section class="row svl-composition-row svl-composition-feature" aria-labelledby="cible-spirathlon">
-        <div class="col-lg-3">
-          <%= image_tag "legacy/sport.png", alt: "Illustration colorée d’un sportif en pleine course", width: 264, height: 222, class: "svl-composition-feature__image", loading: "lazy" %>
-        </div>
-        <div class="col-lg-9">
-          <div class="svl-composition-card">
-            <h2 id="cible-spirathlon">Notre spécialité ? Le Spirathlon®</h2>
-            <div class="svl-composition-card__body">
-              <p>Le Spirathlon® associe 100 g de spiruline en paillettes de ma ferme et 10 g d’acérola dans un sachet de 110 g. L’acérola apporte au mélange son goût acidulé.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <section class="row svl-composition-row svl-composition-feature" aria-labelledby="ventoux-heading">
         <div class="col-lg-9">
           <div class="svl-composition-card">
@@ -88,6 +74,25 @@
       <div id="cible-composition" class="svl-composition-nutrition" tabindex="-1">
         <%= image_tag "legacy/compo2.png", alt: "Tableau de composition de la spiruline : vitamines, minéraux et acides aminés essentiels, quantités pour 10 g et pourcentages des apports journaliers", width: 530, height: 220, loading: "lazy" %>
       </div>
+
+      <section class="row svl-composition-row svl-composition-feature" aria-labelledby="cible-spirathlon">
+        <div class="col-lg-3">
+          <%= image_tag "legacy/sport.png", alt: "Illustration colorée d’un sportif en pleine course", width: 264, height: 222, class: "svl-composition-feature__image", loading: "lazy" %>
+        </div>
+        <div class="col-lg-9">
+          <div class="svl-composition-card">
+            <h2 id="cible-spirathlon">Spirathlon® — Pourquoi j’ai associé ma spiruline à l’acérola</h2>
+            <div class="svl-composition-card__body">
+              <p>J’ai choisi l’acérola pour sa vitamine C, qui accroît l’absorption de fer. Je l’associe à la spiruline que je cultive à Pernes-les-Fontaines. Le mélange contient <strong>90 % de spiruline et 10 % d’acérola</strong>. Une portion de <strong>5 g apporte 90 mg de vitamine C</strong>.</p>
+              <p class="small">Mélangez une portion de 5 g à un jus de fruits, un yaourt ou une compote. Une alimentation variée et équilibrée et un mode de vie sain sont importants.</p>
+              <% if @spirathlon %>
+                <p class="fw-semibold"><%= "#{@spirathlon.net_weight_grams} g · " if @spirathlon.net_weight_grams %><%= shop_price(@spirathlon.price_cents, strip_insignificant_zeros: true) %> TTC</p>
+                <%= link_to "Découvrir Spirathlon®", shop_product_path(slug: @spirathlon.slug), class: "btn btn-primary svl-shop-button" %>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 </div>
