@@ -33,8 +33,11 @@ export default class extends Controller {
 
   updateSearchButton() {
     const home = this.searchTarget.form.elements["guest[mode]"].value === "home"
-    this.searchTarget.hidden = home && this.searchTarget.dataset.retryHome !== "true"
-    this.searchTarget.textContent = home ? "Réessayer la vérification" : "Choisir mon Point Relais ou Locker"
+    const retryHome = this.searchTarget.dataset.retryHome === "true"
+    this.searchTarget.hidden = home && !retryHome && this.searchTarget.dataset.verifyHome !== "true"
+    this.searchTarget.textContent = home
+      ? (retryHome ? "Réessayer la vérification" : "Vérifier la livraison à domicile")
+      : "Choisir mon Point Relais ou Locker"
   }
 
   disconnect() {
@@ -83,7 +86,10 @@ export default class extends Controller {
       this.applyTargets.concat(this.refreshTargets).forEach(button => { button.disabled = true })
     }
 
-    if (field !== "guest[promotion_code]") this.searchTarget.dataset.retryHome = "false"
+    if (field !== "guest[promotion_code]") {
+      this.searchTarget.dataset.retryHome = "false"
+      this.searchTarget.dataset.verifyHome = "false"
+    }
     this.updateSearchButton()
 
     const form = event.target.form

@@ -265,6 +265,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
       assert_select "input#guest_last_name[value=?]", @guest.fetch(:last_name)
       assert_select "input#guest_street[value=?]", "9 rue du Profil"
       assert_select "#guest_mode_home[checked]"
+      assert_select "button[data-verify-home=true]:not([data-retry-home=true])", "Vérifier la livraison à domicile"
       assert_select "input#save_profile_address:not([checked])"
       assert_select ".svl-cart-badge", "2"
       assert_nil CheckoutAttempt.find_by!(token: session[:checkout_cart_token]).customer_draft

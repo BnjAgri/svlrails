@@ -23,11 +23,11 @@ class CommercialCheckoutsController < ApplicationController
     @form.complete_from_profile(verified_customer) if verified_customer
     @delivery_chosen = draft["delivery_chosen"]
     if @delivery_chosen
-      @retry_home = @form.mode == "home"
       restore_delivery(draft)
     elsif verified_customer
       propose_last_delivery
     end
+    @verify_home = @form.mode == "home" && !@quote
     render :show
   end
 
@@ -164,7 +164,6 @@ class CommercialCheckoutsController < ApplicationController
     case delivery&.fetch("mode", nil)
     when "home"
       @form.mode = "home"
-      @retry_home = true
       @previous_home = true
     when "relay"
       @previous_pickup = delivery["relay_reference"].present?
@@ -202,9 +201,9 @@ class CommercialCheckoutsController < ApplicationController
     else
       calculate_quote
     end
-    @retry_home = false
   rescue Delivery::Preparation::Error, CommercialCheckout::Invalid, CalculateCommercialCheckout::Invalid => error
     @selection_token = nil
+    @retry_home = @form.mode == "home"
     @error = helpers.checkout_error_message(error)
   end
 

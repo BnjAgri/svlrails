@@ -103,7 +103,7 @@
           <% end %>
         </div>
       <% end %>
-      <%= button_tag(@form.mode == "home" ? (@retry_home ? "Réessayer la vérification" : "Vérifier la livraison à domicile") : "Choisir mon Point Relais ou Locker", class: "btn svl-shop-button mt-3", data: { guest_checkout_target: "search", retry_home: @retry_home }) %>
+      <%= button_tag(@form.mode == "home" ? (@retry_home ? "Réessayer la vérification" : "Vérifier la livraison à domicile") : "Choisir mon Point Relais ou Locker", class: "btn svl-shop-button mt-3", data: { guest_checkout_target: "search", verify_home: @verify_home, retry_home: @retry_home }) %>
       <p class="mt-2" role="status" data-guest-checkout-target="progress"></p>
       <% if @quote && @form.mode == "home" %>
         <p><%= link_to "Voir le total à payer", "#checkout-summary-heading", data: { turbo: false } %></p>

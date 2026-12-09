@@ -4,19 +4,19 @@ L’objectif immédiat est l’ouverture de la boutique après vérification de 
 
 ## Chantiers de contenu
 
-### « Mes commandes » — reprendre la recette fonctionnelle le 9 décembre
+### « Mes commandes » — recette locale terminée le 9 décembre
 
-L’audit `6d024f7` a confirmé l’achat invité et relevé les limites de rattachement et de reprise. `d265710` implémente ces parcours. Le banc local a validé le rattachement depuis un autre navigateur après vérification de l’e-mail, la reprise du panier et des champs, et l’adresse ponctuelle avec ou sans enregistrement. `60a128e` valide l’accès depuis la navbar sur ordinateur et en mode compact. [Preuves par scénario et captures](HANDOVER.md#reprise-du-9-décembre--recette-fonctionnelle-de--mes-commandes)
+L’audit `6d024f7` a relevé les limites de rattachement et de reprise. `d265710` implémente ces parcours et `60a128e` corrige l’accès depuis la navbar. La recette du 9 décembre confirme le rattachement d’une seule commande après achat invité Stripe test, depuis un autre navigateur et après vérification de l’e-mail. Le panier, la saisie et le choix de livraison reprennent après connexion. Le banc confirme le dernier domicile proposé, la vérification et la confirmation de l’ancien point, l’enregistrement de l’adresse sur accord et le libellé corrigé de la première vérification du domicile. [Résultats de recette](HANDOVER.md#recette-du-9-décembre--mes-commandes-validé-en-local)
 
-Commencer par la proposition automatique du domicile quand il s’agit de la dernière livraison payée et que le checkout n’a encore aucun choix. La vérification et la confirmation de l’ancien point sont déjà couvertes avec une livraison simulée. La vérification avec Sendcloud réel reste à faire sur une cible autorisée, avec la remise des messages Devise et du reçu et l’hôte de leurs liens. La revue de préouverture peut avancer en parallèle.
+Reporter à la recette de préouverture autorisée la vérification de l’ancien point auprès de Sendcloud, la remise des messages Devise et du reçu et l’hôte de leurs liens. Le checkout Heroku reste fermé.
 
 ### Renouveler une commande depuis l’historique
 
-Après la recette de l’historique, préparer l’action « Renouveler cette commande » depuis une fiche du compte, avec un aperçu des références et quantités historiques aux prix du catalogue courant. Signaler les articles supprimés ou indisponibles et les changements de prix. Faire arbitrer la fusion avec le panier en cours ou son remplacement. Le client confirme le panier obtenu, la livraison et le paiement. [Critères](TICKET_MES_COMMANDES.md#suites-distinctes-à-préparer)
+Préparer l’action « Renouveler cette commande » depuis une fiche du compte, avec un aperçu des références et quantités historiques aux prix du catalogue courant. Signaler les articles supprimés ou indisponibles et les changements de prix. Faire arbitrer la fusion avec le panier en cours ou son remplacement. Le client confirme le panier obtenu, la livraison et le paiement. [Critères](TICKET_MES_COMMANDES.md#suites-distinctes-à-préparer)
 
 ### Proposer le consentement newsletter après paiement
 
-Préparer un ticket séparé à partir du suivi après paiement confirmé, accessible également en invité. Le consentement reste facultatif et indépendant du reçu, de l’historique et du renouvellement. Son cadrage peut avancer en parallèle. Faire valider le libellé, la preuve de consentement et le moyen de retrait. [Critères](TICKET_MES_COMMANDES.md#suites-distinctes-à-préparer)
+Préparer le ticket suivant à partir du suivi après paiement confirmé, accessible également en invité. Le consentement reste facultatif et indépendant du reçu, de l’historique et du renouvellement. Faire valider le libellé, la preuve de consentement et le moyen de retrait. [Critères](TICKET_MES_COMMANDES.md#suites-distinctes-à-préparer)
 
 ### Blog historique — publications et redirections vérifiées en local
 
