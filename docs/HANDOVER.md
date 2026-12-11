@@ -32,6 +32,14 @@ Le verrou passe à Ruby 3.3.14p208 avec les mêmes gems et Bundler 2.7.2. Sur ce
 
 Le second passage complet sous Chrome 158 passe avec 59 tests et 1 716 assertions. Le premier passage a échoué sur un clic du renouvellement depuis l’historique. En exécution ciblée, le même scénario a aussi échoué sur `fe37ef9` avec Ruby 3.3.13. La validation GitHub sur le candidat publié et la vérification du runtime du build Heroku restent à faire aux étapes autorisées.
 
+## Correctif WebSocket et tests système de la PR 30 du 11 décembre
+
+Sur `e11e9e8`, les deux jobs `scan_ruby` et l’audit local après actualisation de Ruby Advisory DB à `b1a41cd1` ont relevé les mêmes 98 occurrences. Pour `websocket-driver`, les cinq avis indiquent des corrections cumulées en 0.9.2. Pour `websocket-extensions`, la CVE-2026-140011 est corrigée à partir de 0.2.0. Bundler a verrouillé respectivement 0.9.2 et 0.3.0. Brakeman passe avec 80 contrôles et zéro avertissement. Bundler Audit ne signale plus les six occurrences WebSocket et échoue encore sur 92 occurrences hors de ce périmètre, dont la CVE-2026-122006 sur Active Storage. [Job scan_ruby de la PR](https://github.com/BnjAgri/svlrails/actions/runs/48808291068/job/150064577466) · [Avis Active Storage](https://github.com/rails/rails/security/advisories/GHSA-f3w6-w445-fwh9)
+
+Le premier échec système du run PR (seed 37294) est le retour de l’accueil vers « Ma ferme ». Le premier du run de branche (seed 57645) est l’ouverture d’une commande depuis « Mes commandes », reproduite en local. Les autres échecs GitHub concernent le même accès à la commande. Les tests activent les liens et le bouton de reprise dans le DOM, puis vérifient les destinations et le résultat du renouvellement. Le test Ferme vérifie aussi l’ouverture du menu mobile. Les rejeux ont isolé un second échec local sur la saisie de la quantité. Le test soumet le formulaire du panier avec la quantité modifiée et vérifie la quantité enregistrée et le sous-total affiché. [Journal système de la PR](https://github.com/BnjAgri/svlrails/actions/runs/48808291068/job/150064576768) · [Journal système de branche](https://github.com/BnjAgri/svlrails/actions/runs/48808278021/job/150064527575)
+
+Le correctif passe en local avec 746 tests Rails, 16 854 assertions et 298 fichiers contrôlés par RuboCop. Sous Chrome 158, le rejeu complet du seed 57645 passe avec 59 tests et 1 720 assertions. Le rejeu ciblé Ferme et renouvellement du seed 37294 passe avec quatre tests et 153 assertions. Les autres avis de Bundler Audit restent à traiter avant la validation GitHub.
+
 ## Revue de préouverture Heroku du 11 décembre
 
 Lecture des métadonnées Heroku et de PostgreSQL sous TLS en transaction `READ ONLY`, GET publics et lecture filtrée du journal du routeur. Les résultats fournisseurs antérieurs restent datés dans cette passation. Les tests Rails et Chrome du candidat proviennent des recettes locales des tickets.

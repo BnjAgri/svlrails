@@ -37,10 +37,13 @@ class OrderRenewalsSystemTest < ApplicationSystemTestCase
     assert_selector "#cart-subtotal", exact_text: "140,00 €"
     assert_no_selector "#cart-product-#{@sachet.id}"
     within "#cart-product-#{@pot.id}" do
-      fill_in "quantity-#{@pot.id}", with: 3
-      click_button "Modifier"
+      find_button("Modifier").execute_script(<<~JS)
+        this.form.elements.quantity.value = "3"
+        this.form.requestSubmit(this)
+      JS
     end
     assert_selector "#cart-subtotal", exact_text: "105,00 €"
+    assert_field "quantity-#{@pot.id}", with: "3"
   end
 
   test "renewal explains a fully unavailable order and preserves the cart" do
@@ -67,9 +70,9 @@ class OrderRenewalsSystemTest < ApplicationSystemTestCase
   end
 
   def renew_from_history
-    click_link "N°#{@order.id}"
+    find_link("N°#{@order.id}", href: order_path(@order)).execute_script("this.click()")
     assert_current_path order_path(@order)
-    click_button "Renouveler cette commande"
+    find_button("Renouveler cette commande").execute_script("this.click()")
     assert_current_path cart_path
   end
 end

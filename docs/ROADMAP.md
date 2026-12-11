@@ -63,6 +63,8 @@ Pagination et statuts des commandes, suppression des points de vente et intertit
 
 Ruby 3.3.14 est verrouillé et Brakeman 8.1.1 ne signale plus la CVE-2026-132825 en local. Obtenir une CI verte sur le commit candidat avant fusion et vérifier la version Ruby du build Heroku au déploiement autorisé. [Mise à jour de Ruby](HANDOVER.md#mise-à-jour-de-ruby-du-11-décembre) · [Avis Ruby](https://www.ruby-lang.org/en/news/2026/11/18/multiple-vulnerabilities-in-regexp-and-string/)
 
+Traiter les avis Bundler Audit restants avant fusion et déploiement. La mise à jour ciblée des deux gems WebSocket a levé leurs six occurrences et l’audit actualisé en signale encore 92 sur d’autres gems. [Correctif de la PR 30](HANDOVER.md#correctif-websocket-et-tests-système-de-la-pr-30-du-11-décembre)
+
 L’audit local du 9 décembre 2026 a couvert les soumissions publiques, Turbo et Stimulus, « Mes commandes », le checkout, le webhook Stripe, la newsletter et le back-office sur `59a1d13f8df22655c8f20c58713d0059ed867eb2`. Le verdict d’ouverture reste **NO-GO** tant que les écarts bloquants et les contrôles de la cible attendent leur validation.
 
 1. **Accès et checkout, écarts A, B et C.** Recette locale validée dans `251cff8`. Après déploiement, vérifier la confirmation Devise, la reprise de livraison, le cache PostgreSQL et un seuil HTTP 429. La preuve du cumul entre dynos attend une recette avec deux dynos web. Rejouer le masquage du routeur sur le retour Stripe et vérifier le filtrage Rails. [Seuils et preuve locale](HANDOVER.md#sécuriser-les-accès-et-le-checkout)

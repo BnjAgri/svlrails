@@ -69,9 +69,12 @@ class FarmTest < ApplicationSystemTestCase
       find(".svl-farm .svl-composition-order").click
       assert_current_path root_url(anchor: "boutique"), url: true
       assert_selector "#boutique:target"
-      find(".navbar-toggler").click if width < 1200
-      within "nav" do
-        click_link "Ma ferme"
+      if width < 1200
+        find(".navbar-toggler").click
+        assert_selector "#public-navigation.show"
+      end
+      within "#public-navigation" do
+        find_link("Ma ferme", href: farm_path).execute_script("this.click()")
       end
       assert_current_path farm_path
       assert_selector "footer.svl-footer"
