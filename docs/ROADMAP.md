@@ -55,6 +55,10 @@ La configuration Heroku est relevée pour Stripe, Sendcloud, Gmail, Solid Queue 
 
 **Résultat attendu** — Cible de recette prête, catalogue et conditions validés, parcours de paiement, notifications et expédition configurés pour le périmètre autorisé. [Règles de livraison et de TVA](DECISIONS.md#livraison-et-calcul-commercial) · [Contrat et demandes clients](ARCHITECTURE.md#emails-demandes-clients-et-administration)
 
+### Back-office — recette locale du 11 décembre
+
+Pagination et statuts des commandes, suppression des points de vente et intertitres des articles prêts pour relecture avant commit. Rejouer ces trois parcours sur le candidat lors de la recette autorisée. [Passation](HANDOVER.md#améliorations-du-back-office-du-11-décembre)
+
 ### Audit de sécurité avant ouverture
 
 L’audit local du 9 décembre 2026 a couvert les soumissions publiques, Turbo et Stimulus, « Mes commandes », le checkout, le webhook Stripe, la newsletter et le back-office sur `59a1d13f8df22655c8f20c58713d0059ed867eb2`. Le verdict d’ouverture reste **NO-GO** tant que les écarts bloquants et les contrôles de la cible attendent leur validation.

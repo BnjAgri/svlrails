@@ -3,6 +3,17 @@ require "test_helper"
 class StockistsTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
+  test "deleting a point of sale requires an administrator" do
+    shop = Stockist.create!(name: "Comptoir de recette", address: "1 rue de Test 84400", city: "Apt")
+    assert_no_difference "Stockist.count" do
+      delete admin_stockist_path(shop)
+      assert_redirected_to new_user_session_path
+      sign_in users(:customer)
+      delete admin_stockist_path(shop)
+      assert_response :forbidden
+    end
+  end
+
   test "the public list groups visible points by commune and includes points without coordinates" do
     shop = Stockist.create!(name: "Épicerie de Pernes", address: "2 rue de Test 84210", city: "Pernes-les-Fontaines", visible: true)
     Stockist.create!(name: "Comptoir", address: "1 rue de Test 84400", city: "Apt", visible: true, website_url: "https://example.test")

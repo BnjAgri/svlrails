@@ -24,7 +24,8 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Commandes"
     assert_select "tbody tr", count: 1 do
       assert_select "a[href=?]", admin_order_path(@order), text: @order.id.to_s
-      [ @order.customer_email, "Guest Customer", "26,90", "Terminée",
+      assert_select "td", text: /Guest Customer\s+#{Regexp.escape(@order.customer_email)}/
+      [ "26,90", "Terminée",
         I18n.l(@order.created_at, format: :long), I18n.l(@order.paid_at, format: :long) ].each do |value|
         assert_select "td", text: value
       end

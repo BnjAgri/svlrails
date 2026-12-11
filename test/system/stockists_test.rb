@@ -62,6 +62,21 @@ class StockistsSystemTest < ApplicationSystemTestCase
     assert_no_selector ".mapboxgl-marker[aria-label='Épicerie de démonstration']"
     assert_selector ".svl-stockists-map[data-fitted-bounds='[[5.055401,43.998402],[5.396,43.876]]']"
 
+    visit admin_stockists_url
+    within "li", text: "Comptoir de démonstration" do
+      click_link "Modifier"
+    end
+    dismiss_confirm(/Comptoir de démonstration/) { click_button "Supprimer ce point de vente" }
+    assert_button "Enregistrer"
+    accept_confirm(/Comptoir de démonstration/) { click_button "Supprimer ce point de vente" }
+    assert_current_path admin_stockists_path
+    assert_text "Point de vente supprimé."
+    assert_no_text "Comptoir de démonstration"
+    visit stockists_url
+    assert_no_selector "main h3", text: "Comptoir de démonstration"
+    assert_no_selector ".mapboxgl-marker[aria-label='Comptoir de démonstration']"
+    assert_selector ".mapboxgl-marker", count: 1
+
     page.driver.browser.execute_cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: mapbox_script)
     mapbox_script = nil
     visit stockists_url

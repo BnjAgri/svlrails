@@ -1,4 +1,20 @@
 module Admin::OrdersHelper
+  ORDER_STATUS_COLORS = {
+    "pending" => "text-warning-emphasis bg-warning-subtle",
+    "paid" => "text-success-emphasis bg-success-subtle",
+    "sent" => "text-primary-emphasis bg-primary-subtle",
+    "done" => "text-secondary-emphasis bg-secondary-subtle",
+    "cancelled" => "text-danger-emphasis bg-danger-subtle"
+  }.freeze
+
+  def order_status_badge(status)
+    tag.span(order_status_label(status), class: "badge rounded-pill text-wrap #{ORDER_STATUS_COLORS.fetch(status)}")
+  end
+
+  def order_page_link(label, page)
+    link_to label, admin_orders_path(status: @status, page: page == 1 ? nil : page), class: "page-link"
+  end
+
   def order_packaging(items)
     Delivery::PackagingSelector.load.for_order_items(items)
   end

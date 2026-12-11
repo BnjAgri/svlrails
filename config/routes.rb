@@ -93,7 +93,7 @@ Rails.application.routes.draw do
       post :select, on: :member
     end
     resources :promotion_codes, only: [ :index, :new, :create, :edit, :update ]
-    resources :stockists, path: "points-de-vente", only: [ :index, :new, :create, :edit, :update ]
+    resources :stockists, path: "points-de-vente", only: [ :index, :new, :create, :edit, :update, :destroy ]
     resources :products, only: [ :index, :new, :create, :edit, :update ] do
       get :preview, on: :member
     end

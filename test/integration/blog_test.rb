@@ -129,6 +129,8 @@ class BlogTest < ActionDispatch::IntegrationTest
         follow_redirect!
         assert_response :ok
         assert_select "article h1", text: article.title
+        assert_select ".article-content h2", text: (legacy_path.include?("trail") ?
+          "Augmenter le rythme sans puiser dans les réserves" : "L’apport en fer est primordial")
         assert_select "article img[src=?]", article.image_url
         assert_select "article > p time", text: "31/12/2021"
       end

@@ -47,6 +47,14 @@ Lecture des métadonnées Heroku et de PostgreSQL sous TLS en transaction `READ 
 
 **Prochaine action.** Valider la revue et préparer l’intervention autorisée sur le candidat, avec le parcours de confirmation administrateur prêt à être exécuté et la preuve de partage des compteurs planifiée.
 
+## Améliorations du back-office du 11 décembre
+
+Sur `preproduction`, les commandes sont paginées par 25, triées par date puis identifiant décroissants. Les liens de pagination conservent le statut filtré. Le formulaire de filtre ramène à la première page. Le tableau regroupe les coordonnées du client et affiche les cinq statuts en français. Sur mobile, le statut figure sous le numéro de commande et les dates restent accessibles sur la fiche.
+
+La fiche d’un point de vente propose une suppression confirmée par son nom. La liste publique et les repères de la carte utilisent les points visibles encore présents en base. Le formulaire commun des articles propose un intertitre `h2` en gras et réutilise le filtrage HTML des articles importés.
+
+La recette locale a réussi avec 46 tests et 897 assertions sur PostgreSQL et Chrome 143. Elle utilise des données fictives et une carte simulée pour vérifier la disparition du repère. La prochaine action est la validation du diff avant commit. Le déploiement Heroku et l’ouverture du checkout suivent la [revue de préouverture](#revue-de-préouverture-heroku-du-11-décembre).
+
 ## Sécuriser les accès et le checkout
 
 Les liens Devise existants ouvrent la confirmation en français. Le POST protégé confirme ou reconfirme l’adresse selon le délai Devise de trois jours. La politique de référent transmet seulement l’origine du lien et conserve la vérification d’origine de Rails. Le checkout lit le brouillon de la même session en GET. Le panier, les champs saisis et le point retenu survivent à la connexion et à l’actualisation. Le profil complète les champs vides. Une soumission explicite revérifie le point conservé ou le domicile, puis enregistre le devis. Le retour historique redirige vers le panier avec conservation du contexte de session existant. Le banc de recette modifie l’état du paiement simulé uniquement par POST.

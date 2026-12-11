@@ -1,32 +1,57 @@
 <h1>Commandes</h1>
 
-<%= form_with url: admin_orders_path, method: :get, class: "mb-4" do |form| %>
-  <%= form.label :status, "Statut" %>
-  <%= form.select :status, Order.statuses.keys.map { |status| [order_status_label(status), status] }, { include_blank: "Tous les statuts", selected: @status } %>
+<%= form_with url: admin_orders_path, method: :get, class: "d-flex flex-wrap align-items-end gap-2 mb-3" do |form| %>
+  <div>
+    <%= form.label :status, "Statut", class: "form-label" %>
+    <%= form.select :status, Order.statuses.keys.map { |status| [order_status_label(status), status] },
+      { include_blank: "Tous les statuts", selected: @status }, class: "form-select" %>
+  </div>
   <%= form.submit "Filtrer", class: "btn btn-primary" %>
 <% end %>
 
-<div class="table-responsive">
-  <table class="table">
-    <thead>
-      <tr><th scope="col">N° de commande</th><th scope="col">E-mail du client</th><th scope="col">Nom du client</th><th scope="col">Total (€)</th><th scope="col">Statut</th><th scope="col">Créée le</th><th scope="col">Payée le</th></tr>
-    </thead>
-    <tbody>
-      <% @orders.each do |order| %>
-        <tr>
-          <td><%= link_to order.id, admin_order_path(order) %></td>
-          <td><%= order.customer_email %></td>
-          <td><%= order.shipping_first_name %> <%= order.shipping_last_name %></td>
-          <td><%= cart_price(order.total_cents) %></td>
-          <td><%= order_status_label(order.status) %><% if order.payment_review_required? %> — Paiement à vérifier<% end %></td>
-          <td><%= l(order.created_at, format: :long) %></td>
-          <td><%= l(order.paid_at, format: :long) if order.paid_at %></td>
-        </tr>
-      <% end %>
-    </tbody>
-  </table>
-</div>
+<p class="text-body-secondary mb-2"><%= pluralize(@result_count, "commande trouvée", "commandes trouvées") %></p>
+
 <% if @orders.empty? %>
   <p>Aucune commande trouvée.</p>
+<% else %>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+      <thead>
+        <tr>
+          <th scope="col">N° de commande</th>
+          <th scope="col">Client</th>
+          <th scope="col" class="text-end">Total (€)</th>
+          <th scope="col" class="d-none d-md-table-cell">Statut</th>
+          <th scope="col" class="d-none d-lg-table-cell">Créée le</th>
+          <th scope="col" class="d-none d-lg-table-cell">Payée le</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @orders.each do |order| %>
+          <% status = capture do %>
+            <%= order_status_badge(order.status) %>
+            <% if order.payment_review_required? %>
+              <span class="d-block small">Paiement à vérifier</span>
+            <% end %>
+          <% end %>
+          <tr>
+            <th scope="row">
+              <%= link_to order.id, admin_order_path(order), class: "fw-semibold", aria: { label: "Ouvrir la commande n°#{order.id}" } %>
+              <div class="d-md-none mt-1 fw-normal"><%= status %></div>
+            </th>
+            <td class="text-break">
+              <div><%= [order.shipping_first_name, order.shipping_last_name].join(" ") %></div>
+              <small class="text-body-secondary"><%= order.customer_email %></small>
+            </td>
+            <td class="text-end text-nowrap"><%= cart_price(order.total_cents) %></td>
+            <td class="d-none d-md-table-cell"><%= status %></td>
+            <td class="d-none d-lg-table-cell"><%= l(order.created_at, format: :long) %></td>
+            <td class="d-none d-lg-table-cell"><%= l(order.paid_at, format: :long) if order.paid_at %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= render "pagination" if @page_count > 1 %>
 <% end %>
 <%= link_to "Tableau de bord", admin_root_path %>

@@ -1,6 +1,6 @@
 module Admin
   class StockistsController < BaseController
-    before_action :set_stockist, only: [ :edit, :update ]
+    before_action :set_stockist, only: [ :edit, :update, :destroy ]
 
     def index
       @stockists = Stockist.order(:city, :name, :id)
@@ -28,6 +28,11 @@ module Admin
       else
         render :edit, status: :unprocessable_entity
       end
+    end
+
+    def destroy
+      @stockist.destroy!
+      redirect_to admin_stockists_path, notice: "Point de vente supprimé.", status: :see_other
     end
 
     private

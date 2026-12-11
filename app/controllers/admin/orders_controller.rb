@@ -1,9 +1,15 @@
 module Admin
   class OrdersController < BaseController
+    PAGE_SIZE = 25
+
     def index
       @status = params[:status].presence if Order.statuses.key?(params[:status])
-      @orders = Order.order(created_at: :desc, id: :desc)
-      @orders = @orders.where(status: @status) if @status
+      orders = @status ? Order.where(status: @status) : Order.all
+      @result_count = orders.count
+      @page_count = (@result_count.fdiv(PAGE_SIZE)).ceil
+      requested_page = Integer(params[:page].to_s, 10, exception: false) || 1
+      @page = requested_page.clamp(1, [ @page_count, 1 ].max)
+      @orders = orders.order(created_at: :desc, id: :desc).limit(PAGE_SIZE).offset((@page - 1) * PAGE_SIZE)
     end
 
     def show
