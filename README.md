@@ -4,7 +4,7 @@ Application Rails de vente directe pour Spiruline Ventoux Luberon, issue de la m
 
 ## Démarrer en local
 
-- Ruby **3.3.13**, Bundler **2.7.2** et Rails **8.1.3.1** selon le [verrou de dépendances](Gemfile.lock).
+- Ruby **3.3.14**, Bundler **2.7.2** et Rails **8.1.3.1** selon le [verrou de dépendances](Gemfile.lock).
 - PostgreSQL démarré localement, avec un rôle autorisé à créer les bases si nécessaire. Par défaut, Rails utilise le socket local et le rôle du système. Les bases `svlrails_development` et `svlrails_test` sont distinctes. Les paramètres PostgreSQL usuels (`PGHOST`, `PGPORT`, `PGUSER`) permettent d’adapter la connexion locale. Les en-têtes `libpq` sont utiles si la gem `pg` doit être compilée. [Configuration des bases](config/database.yml)
 - Les assets Bootstrap et Popper sont fournis dans le dépôt et servis via Propshaft et Importmap. [Feuilles de style](app/assets/stylesheets) · [Dépendances JavaScript](config/importmap.rb)
 

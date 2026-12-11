@@ -20,9 +20,17 @@ Les deux exécutions GitHub ont échoué sur cinq assertions éditoriales et hui
 
 Le correctif Chrome est limité aux tests. Les assertions reprennent les textes, liens et mises en page validés. La capture de l’iframe YouTube en page Ferme est réservée aux recettes visuelles qui définissent `SVL_FARM_SCREENSHOTS`. Un rejeu a aussi montré qu’un recul d’horloge de quelques millisecondes pouvait faire rejeter la levée du blocage d’expédition par PostgreSQL. La date de levée respecte désormais la date de création du blocage et le scénario est couvert par un test.
 
-`bin/brakeman --no-pager` exécute ses 80 contrôles avec Brakeman 8.1.1. Il sort avec le code 3 et signale la CVE-2026-132825 sur Ruby 3.3.13. Bundler Audit ne signale aucune vulnérabilité. La mise à niveau de Ruby et la validation de la CI GitHub restent à faire avant fusion. [CVE-2026-132825](https://access.redhat.com/security/cve/cve-2026-132825)
+`bin/brakeman --no-pager` a exécuté ses 80 contrôles avec Brakeman 8.1.1 sur Ruby 3.3.13. Il est sorti avec le code 3 en signalant la CVE-2026-132825. Bundler Audit n’a signalé aucune vulnérabilité. [CVE-2026-132825](https://access.redhat.com/security/cve/cve-2026-132825) · [Mise à jour de Ruby](#mise-à-jour-de-ruby-du-11-décembre)
 
-Le dernier rejeu local sur PostgreSQL avec deux processus passe avec 746 tests Rails et 16 854 assertions, puis 59 tests système sous Chrome 158 et 1 716 assertions. RuboCop passe sur 298 fichiers. Le checkout reste fermé hors des scénarios simulés.
+Le rejeu local de ce correctif sur PostgreSQL avec deux processus a passé 746 tests Rails et 16 854 assertions, puis 59 tests système sous Chrome 158 et 1 716 assertions. RuboCop a contrôlé 298 fichiers. Le checkout reste fermé hors des scénarios simulés.
+
+## Mise à jour de Ruby du 11 décembre
+
+Ruby 3.3.14 est déclaré dans `.ruby-version`, le `Gemfile` et le `Dockerfile`. GitHub Actions lit `.ruby-version` via `ruby/setup-ruby`. Le buildpack Heroku sélectionne la version consignée dans `Gemfile.lock` par `bundle update --ruby`. Heroku 24 prend en charge Ruby 3.3.14. [GitHub Actions](https://github.com/ruby/setup-ruby#supported-version-syntax) · [Versions Ruby prises en charge par Heroku](https://devcenter.heroku.com/articles/ruby-support-reference#ruby-versions)
+
+Le verrou passe à Ruby 3.3.14p208 avec les mêmes gems et Bundler 2.7.2. Sur ce runtime, Brakeman passe ses 80 contrôles sans avertissement, Bundler Audit ne signale aucune vulnérabilité, RuboCop passe sur 298 fichiers et la suite Rails passe avec 746 tests et 16 854 assertions.
+
+Le second passage complet sous Chrome 158 passe avec 59 tests et 1 716 assertions. Le premier passage a échoué sur un clic du renouvellement depuis l’historique. En exécution ciblée, le même scénario a aussi échoué sur `fe37ef9` avec Ruby 3.3.13. La validation GitHub sur le candidat publié et la vérification du runtime du build Heroku restent à faire aux étapes autorisées.
 
 ## Revue de préouverture Heroku du 11 décembre
 
