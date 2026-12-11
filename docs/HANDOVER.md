@@ -40,6 +40,22 @@ Le premier échec système du run PR (seed 37294) est le retour de l’accueil v
 
 Le correctif passe en local avec 746 tests Rails, 16 854 assertions et 298 fichiers contrôlés par RuboCop. Sous Chrome 158, le rejeu complet du seed 57645 passe avec 59 tests et 1 720 assertions. Le rejeu ciblé Ferme et renouvellement du seed 37294 passe avec quatre tests et 153 assertions. Les autres avis de Bundler Audit restent à traiter avant la validation GitHub.
 
+## Mises à jour de sécurité de la PR 30 du 11 décembre
+
+À partir de `736f42a` sur `preproduction`, Bundler Audit avec Ruby Advisory DB `b1a41cd1` relevait 92 occurrences, soit 71 paires gem et avis distinctes. Les mises à jour ciblées ont ramené l’audit à zéro.
+
+| Lot | Versions verrouillées | Avis levés | Compatibilité vérifiée |
+| --- | --- | --- | --- |
+| Rails et HTML | Rails et ses 12 composants 8.1.4.1, Loofah 2.25.3, Nokogiri 1.19.7, rails-html-sanitizer 1.7.2 | 32 paires et 53 occurrences, dont la CVE-2026-122006 sur Active Storage | Rails reste en série 8.1. Loofah requiert Nokogiri ≥ 1.19.5. Les huit variantes Nokogiri sont conservées. |
+| HTTP | Rack 3.2.9 et Puma 8.0.5 | 18 avis | Rack reste en 3.2 et Puma en 8.0. Action Pack accepte Rack ≥ 2.2.4. Puma conserve nio4r 2.x. |
+| URI | Addressable 2.10.0 | 19 avis | La version reste en 2.x et satisfait Capybara avec le public_suffix déjà verrouillé. |
+| CSS | Crass 1.0.9 | 1 avis | La version satisfait la contrainte `~> 1.0.2` de Loofah. |
+| Cache de démarrage | MessagePack 1.8.7 | 1 avis | La version satisfait la contrainte `~> 1.5` de Bootsnap. |
+
+Ruby 3.3.14p208, Bundler 2.7.2, les plateformes et les autres versions du verrou sont conservés. [Publication Rails 8.1.4.1](https://rubyonrails.org/2026/11/4/Rails-8.0.5.2-and-8.1.4.1-have-been-released)
+
+Le rejeu local passe avec Bundler Audit à zéro alerte, Brakeman avec 80 contrôles sans avertissement, RuboCop sur 298 fichiers et 746 tests Rails avec 16 854 assertions. Les deux suites système complètes sous Chrome 158 passent avec 59 tests et 1 720 assertions chacune, pour les seeds GitHub 37294 et 57645. Le candidat attend la validation avant publication sur la PR #30.
+
 ## Revue de préouverture Heroku du 11 décembre
 
 Lecture des métadonnées Heroku et de PostgreSQL sous TLS en transaction `READ ONLY`, GET publics et lecture filtrée du journal du routeur. Les résultats fournisseurs antérieurs restent datés dans cette passation. Les tests Rails et Chrome du candidat proviennent des recettes locales des tickets.
