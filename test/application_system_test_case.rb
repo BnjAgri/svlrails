@@ -1,5 +1,25 @@
 require "test_helper"
 require "selenium/webdriver"
+require "capybara/selenium/driver"
+require "capybara/selenium/driver_specializations/chrome_driver"
+
+# Remove when the Capybara fix for Chrome 158 ships in a gem release.
+# https://github.com/teamcapybara/capybara/pull/2868
+module ChromeTestStorageReset
+  private
+
+  def execute_cdp(command, params = {})
+    return super unless command == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+    super("Network.clearBrowserCookies")
+    if params.fetch(:storageTypes).split(",").include?("local_storage")
+      origin = Capybara.current_session.server.base_url
+      super(command, origin: origin, storageTypes: "local_storage")
+    end
+  end
+end
+
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeTestStorageReset)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Rails preloads the driver path but does not retain Selenium's browser path.

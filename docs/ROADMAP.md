@@ -61,6 +61,8 @@ Pagination et statuts des commandes, suppression des points de vente et intertit
 
 ### Audit de sécurité avant ouverture
 
+Avant fusion et déploiement, passer à Ruby 3.3.14 ou ultérieur et obtenir une CI verte avec les contrôles existants. Brakeman 8.1.1 signale la CVE-2026-132825 sur le Ruby 3.3.13 du dépôt. [Revue de la CI](HANDOVER.md#correction-de-la-ci-de-la-pr-30-du-11-décembre) · [Avis Ruby](https://www.ruby-lang.org/en/news/2026/11/18/multiple-vulnerabilities-in-regexp-and-string/)
+
 L’audit local du 9 décembre 2026 a couvert les soumissions publiques, Turbo et Stimulus, « Mes commandes », le checkout, le webhook Stripe, la newsletter et le back-office sur `59a1d13f8df22655c8f20c58713d0059ed867eb2`. Le verdict d’ouverture reste **NO-GO** tant que les écarts bloquants et les contrôles de la cible attendent leur validation.
 
 1. **Accès et checkout, écarts A, B et C.** Recette locale validée dans `251cff8`. Après déploiement, vérifier la confirmation Devise, la reprise de livraison, le cache PostgreSQL et un seuil HTTP 429. La preuve du cumul entre dynos attend une recette avec deux dynos web. Rejouer le masquage du routeur sur le retour Stripe et vérifier le filtrage Rails. [Seuils et preuve locale](HANDOVER.md#sécuriser-les-accès-et-le-checkout)

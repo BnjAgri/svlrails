@@ -48,7 +48,7 @@ class OrderWorkflow
         raise InvalidTransition, "Le blocage a changé. Vérifiez le blocage affiché avant de le lever."
       end
 
-      hold.update!(released_at: Time.current, released_by: administrator)
+      hold.update!(released_at: [ Time.current, hold.created_at ].max, released_by: administrator)
       true
     end
   end

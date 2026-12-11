@@ -14,6 +14,16 @@ Le 11 décembre, la correspondance des URL et le plan de bascule ont été rappr
 - **Sendcloud Orders API v3 (`d0ea037`).** Point Relais et Locker importés depuis le back-office local. Identifiants relus à l’identique et zéro colis rattaché. La préparation manuelle et le rattachement de l’expédition restent à vérifier dans la recette réelle. [Preuves Sendcloud](#recette-sendcloud-orders-api-v3)
 - **Interfaces françaises (`272ddf6`, `a7b4e94`).** Rails et Stripe Checkout test vérifiés en français, Point Relais et Locker fonctionnels sur mobile et ordinateur. Les libellés résiduels du widget restent à signaler au fournisseur. Les tableaux de bord Stripe et Sendcloud demandent une session vendeur authentifiée. Les écarts de traduction du widget ne bloquent pas à eux seuls l’ouverture. [Recette française](#recette-des-interfaces-en-français) · [Limites du widget et du contrôle vendeur](#traduction-du-sélecteur-point-relais-et-locker)
 
+## Correction de la CI de la PR 30 du 11 décembre
+
+Les deux exécutions GitHub ont échoué sur cinq assertions éditoriales et huit espaces manquants dans les tableaux Ruby du test d’accueil. Chrome 158 a aussi rejeté l’origine générique utilisée par Capybara 3.40.0 au nettoyage de session. Le scénario Locker s’est arrêté au champ « E-mail » avant la sélection. Après correction du nettoyage, le rejeu local a atteint « Vérifier le point conservé » et reproduit l’intermittence déjà consignée. Lors du diagnostic, le navigateur n’a émis aucun événement au clic WebDriver. Le test active le bouton dans le DOM et vérifie le devis obtenu. Garder la vérification du tap sur appareil dans la recette du checkout. [Exécution de la PR](https://github.com/BnjAgri/svlrails/actions/runs/48799662614) · [Correctif amont de Capybara](https://github.com/teamcapybara/capybara/pull/2868)
+
+Le correctif Chrome est limité aux tests. Les assertions reprennent les textes, liens et mises en page validés. La capture de l’iframe YouTube en page Ferme est réservée aux recettes visuelles qui définissent `SVL_FARM_SCREENSHOTS`. Un rejeu a aussi montré qu’un recul d’horloge de quelques millisecondes pouvait faire rejeter la levée du blocage d’expédition par PostgreSQL. La date de levée respecte désormais la date de création du blocage et le scénario est couvert par un test.
+
+`bin/brakeman --no-pager` exécute ses 80 contrôles avec Brakeman 8.1.1. Il sort avec le code 3 et signale la CVE-2026-132825 sur Ruby 3.3.13. Bundler Audit ne signale aucune vulnérabilité. La mise à niveau de Ruby et la validation de la CI GitHub restent à faire avant fusion. [CVE-2026-132825](https://access.redhat.com/security/cve/cve-2026-132825)
+
+Le dernier rejeu local sur PostgreSQL avec deux processus passe avec 746 tests Rails et 16 854 assertions, puis 59 tests système sous Chrome 158 et 1 716 assertions. RuboCop passe sur 298 fichiers. Le checkout reste fermé hors des scénarios simulés.
+
 ## Revue de préouverture Heroku du 11 décembre
 
 Lecture des métadonnées Heroku et de PostgreSQL sous TLS en transaction `READ ONLY`, GET publics et lecture filtrée du journal du routeur. Les résultats fournisseurs antérieurs restent datés dans cette passation. Les tests Rails et Chrome du candidat proviennent des recettes locales des tickets.

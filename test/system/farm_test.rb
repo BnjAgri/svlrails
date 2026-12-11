@@ -41,8 +41,9 @@ class FarmTest < ApplicationSystemTestCase
       assert_in_delta 16.0 / 9, dimensions["width"].fdiv(dimensions["height"]), 0.02
       assert_selector "a[href='https://www.youtube.com/watch?v=Qna81rSlvPQ']"
 
-      if [ 1440, 768, 390 ].include?(width)
-        # Give the lazy external frame a chance to load for the capture; playback is not a local test requirement.
+      directory = ENV["SVL_FARM_SCREENSHOTS"]
+      if directory.present? && [ 1440, 768, 390 ].include?(width)
+        # Give the lazy external frame a chance to load for a requested capture.
         page.driver.browser.execute_async_script(<<~JS)
           const done = arguments[0];
           const frame = document.querySelector(".svl-farm iframe");
@@ -53,12 +54,11 @@ class FarmTest < ApplicationSystemTestCase
         JS
         page.execute_script("window.scrollTo(0, 0); document.documentElement.style.scrollbarGutter = 'stable'")
         page.driver.browser.execute_async_script("const done = arguments[0]; document.fonts.ready.then(done)")
-        directory = Rails.root.join("docs/screenshots/ticket-19b")
         FileUtils.mkdir_p(directory)
         screenshot = page.driver.browser.execute_cdp("Page.captureScreenshot",
           format: "png", captureBeyondViewport: true,
           clip: { x: 0, y: 0, width: width, height: page.evaluate_script("document.documentElement.scrollHeight"), scale: 1 })
-        File.binwrite(directory.join("farm-#{width}.png"), Base64.decode64(screenshot.fetch("data")))
+        File.binwrite(File.join(directory, "farm-#{width}.png"), Base64.decode64(screenshot.fetch("data")))
       end
 
       find(".svl-farm a[href='#{blog_path}']").click

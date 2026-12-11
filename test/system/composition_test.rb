@@ -10,7 +10,7 @@ class CompositionTest < ApplicationSystemTestCase
         width: width, height: height, deviceScaleFactor: 1, mobile: false)
       visit composition_url
       assert_selector "h1", count: 1, text: "La spiruline, c'est quoi ?"
-      assert_selector ".svl-composition img", count: 7
+      assert_selector ".svl-composition img", count: width == 390 ? 4 : 7
 
       heading_positions = all(".svl-composition h2").map { |heading| heading.evaluate_script("this.offsetTop") }
       assert_equal heading_positions.sort, heading_positions
@@ -23,17 +23,24 @@ class CompositionTest < ApplicationSystemTestCase
         assert_operator photo["top"], :>=, intro["bottom"]
       end
 
-      charts = all(".svl-composition-chart")
-      assert_equal 3, charts.size
-      charts.each { |chart| assert_operator chart.evaluate_script("this.clientWidth"), :>=, 215 }
       if width == 390
-        tops = charts.map { |chart| chart.evaluate_script("this.getBoundingClientRect().top") }
-        assert_equal 3, tops.uniq.size
+        assert_selector ".svl-composition-fold > summary", count: 3
+        all(".svl-composition-fold > summary").each do |summary|
+          summary.send_keys(:enter)
+          chart = summary.ancestor("details[open]").find(".svl-composition-chart")
+          assert_equal 216, chart.evaluate_script("this.clientWidth")
+        end
+        assert_selector ".svl-composition-fold[open]", count: 1
+      else
+        assert_selector ".svl-composition-chart", count: 3
+        all(".svl-composition-chart").each { |chart| assert_equal 200, chart.evaluate_script("this.clientWidth") }
       end
 
       prepare_capture
       assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Horizontal overflow at #{width}px"
-      assert_equal 0, page.evaluate_script("Array.from(document.images).filter(image => !image.complete || image.naturalWidth === 0).length")
+      all(".svl-composition img").each do |image|
+        assert image.evaluate_script("this.complete && this.naturalWidth > 0"), "Image has not loaded: #{image[:src]}"
+      end
       capture(width)
 
       find_link("Composition de la spiruline").send_keys(:enter)

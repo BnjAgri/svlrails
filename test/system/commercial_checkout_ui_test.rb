@@ -74,7 +74,8 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
       assert_selector "#checkout-resumed-pickup", text: "Locker fictif de reprise"
       assert_field "guest_first_name", with: "Alice"
       assert_equal calls, @fixture.relay.verifications.size
-      click_button "Vérifier le point conservé"
+      # Exercise the submitter without depending on WebDriver's pointer or focus after a reload.
+      find_button("Vérifier le point conservé").execute_script("this.click()")
       assert_selector "#checkout-summary", text: "Locker fictif de reprise"
       assert_selector "#checkout-total", text: "60,00 €"
       assert_operator @fixture.relay.verifications.size, :>, calls

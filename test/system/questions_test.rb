@@ -22,11 +22,12 @@ class QuestionsTest < ApplicationSystemTestCase
         positions = columns.map { |column| column.evaluate_script("this.getBoundingClientRect().toJSON()") }
         if width >= 992
           assert_in_delta positions[0]["top"], positions[1]["top"], 1
-          assert_operator positions[1]["left"], :>, positions[0]["left"]
+          leftmost = columns.zip(positions).min_by { |_, position| position["left"] }.first
+          assert_equal index.even?, leftmost.has_selector?("img")
         else
           assert_operator positions[1]["top"], :>=, positions[0]["bottom"]
+          assert_equal [ true, false, false, true, true ].fetch(index), columns.first.has_selector?("img")
         end
-        assert_equal index.even?, columns.first.has_selector?("img")
       end
       all("img").each do |image|
         image.execute_script("this.scrollIntoView({block: 'center'})")
@@ -56,9 +57,8 @@ class QuestionsTest < ApplicationSystemTestCase
       assert_current_path farm_path
       find(".svl-composition-actions a[href='#{questions_path}']").click
       assert_current_path questions_path
-      find(".svl-questions a[href='/#boutique']").click
-      assert_current_path root_url(anchor: "boutique"), url: true
-      assert_selector "#boutique:target"
+      within("#question-4 + .svl-questions-answer") { click_link "la boutique de la ferme" }
+      assert_current_path shop_path
       find(".navbar-toggler").click if width < 1200
       within "nav" do
         click_link "Des questions ?"
@@ -78,7 +78,7 @@ class QuestionsTest < ApplicationSystemTestCase
     assert_selector ".svl-questions h2", count: 5
     assert_selector ".svl-questions-answer", count: 5
     assert_text "En un mot, non…"
-    assert_text "10 euros de Colissimo"
+    assert_text "Duo de la Ferme"
     assert_selector ".svl-questions-contact a[href^='mailto:']"
     assert_no_text "Banaste"
   ensure

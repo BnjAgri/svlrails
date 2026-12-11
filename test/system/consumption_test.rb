@@ -34,7 +34,7 @@ class ConsumptionTest < ApplicationSystemTestCase
         File.binwrite(directory.join("consumption-#{width}.png"), Base64.decode64(screenshot.fetch("data")))
       end
 
-      find(".svl-consumption .svl-composition-link[href='#{composition_path(anchor: "cible-spirathlon")}']").send_keys(:enter)
+      find(".svl-consumption .svl-composition-link[href='#{composition_path(anchor: "cible-spirathlon")}']").click
       assert_current_path composition_url(anchor: "cible-spirathlon"), url: true
       assert_selector "#cible-spirathlon:target"
       find(".svl-composition-actions a[href='#{consumption_path}']").click

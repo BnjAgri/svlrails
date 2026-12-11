@@ -33,10 +33,10 @@ class HomepageTest < ApplicationSystemTestCase
       assert_selector ".svl-editorial-section + #boutique"
       assert_selector "#boutique .svl-product-card .svl-catalogue-image img", count: 4
       [
-        ["pot-de-spiruline", "Paillettes 250 g", "Pot rigide"],
-        ["sachet-de-spiruline", "Paillettes 100 g", "Sachet souple"],
-        ["spiruline-comprimes", "Comprimés 100 g", "Sachet"],
-        ["spirathlon", "Spirathlon® 110 g", "Spiruline et acérola"]
+        [ "pot-de-spiruline", "Paillettes 250 g", "Pot rigide" ],
+        [ "sachet-de-spiruline", "Paillettes 100 g", "Sachet souple" ],
+        [ "spiruline-comprimes", "Comprimés 100 g", "Sachet" ],
+        [ "spirathlon", "Spirathlon® 110 g", "Spiruline et acérola" ]
       ].each do |slug, title, format|
         product_path = shop_product_path(slug: slug)
         within(".svl-product-card:has(h3 a[href='#{product_path}'])") do

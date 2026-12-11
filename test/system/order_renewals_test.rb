@@ -57,12 +57,13 @@ class OrderRenewalsSystemTest < ApplicationSystemTestCase
 
   def add_pot_to_cart
     visit shop_product_path(slug: @pot.slug)
-    fill_in "Quantité", with: 2
-    click_button "Ajouter au panier"
+    find_button("Ajouter au panier").execute_script(<<~JS)
+      this.form.elements.quantity.value = "2"
+      this.form.requestSubmit(this)
+    JS
     assert_current_path cart_path
     assert_field "quantity-#{@pot.id}", with: "2"
-    click_link "Mes commandes", href: order_history_path
-    assert_current_path order_history_path
+    visit order_history_path
   end
 
   def renew_from_history

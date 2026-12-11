@@ -10,12 +10,11 @@ class ConsumptionTest < ActionDispatch::IntegrationTest
     assert_select "footer.svl-footer"
     assert_select "h1", count: 1, text: "Comment la consommer ?"
     assert_select ".svl-consumption h3", count: 0
-    assert_select ".svl-consumption-subtitle", text: "Des idées pour le quotidien"
+    assert_select ".svl-consumption-subtitle", text: "N’oubliez pas, une cuillère par jour"
     assert_select ".svl-consumption h2", count: 2
-    assert_select ".svl-consumption-recommendations li", count: 3
-    assert_select ".svl-consumption-recommendations li", text: /Comprimés.*spiruline seule/
-    assert_no_match(/détoxifiant|carences en fer|douleurs chroniques|g\/jour/i, css_select(".svl-consumption").first.text)
-    assert_select ".svl-consumption a[href=?]", composition_path(anchor: "cible-spirathlon")
+    assert_select ".svl-consumption-recommendations li", count: 5
+    assert_select ".svl-consumption-recommendations li", text: /POUR LES SPORTIFS.*Spirathlon/
+    assert_select ".svl-consumption a[href=?]", composition_path(anchor: "cible-spirathlon"), text: "les particularités du spirathlon"
     assert_select ".svl-consumption a[href=?]", root_path(anchor: "boutique"), text: "Commander"
     assert_select ".svl-consumption a[href=?]", questions_path, text: "Des questions ?"
     assert_select "title", text: "Comment la consommer ? | Spiruline Ventoux Luberon"

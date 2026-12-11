@@ -3,11 +3,13 @@ require "application_system_test_case"
 class FrontendTest < ApplicationSystemTestCase
   test "admin keeps Bootstrap presentation after navigating from the storefront" do
     visit root_url
-    click_link "Compte client"
-    assert_text "Connexion"
-    find("#user_email").set(users(:admin).email)
-    find("#user_password").set("password123")
-    find("input[type=submit]").click
+    click_link "Mes commandes"
+    within "#customer-account.show form[data-client-auth-form='login']" do
+      fill_in "Adresse e-mail", with: users(:admin).email
+      fill_in "Mot de passe", with: "password123"
+      click_button "Se connecter"
+    end
+    assert_current_path order_history_path
     assert_selector "body.svl-public"
     visit admin_root_url
     assert_selector "h1", text: "Tableau de bord"
@@ -27,7 +29,7 @@ class FrontendTest < ApplicationSystemTestCase
     find("button[aria-label='Afficher le menu']").click
     assert_selector "#public-navigation.show"
     assert_selector "button[aria-expanded='true']"
-    find(".svl-navbar-cart").click
+    find(".svl-navbar-basket").click
     assert_selector "h1", text: "Votre panier"
     assert_selector "#public-navigation", visible: :hidden
     assert_selector ".svl-navbar-logo"

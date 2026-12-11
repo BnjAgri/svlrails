@@ -73,6 +73,18 @@ class AdminShippingHoldsTest < ActionDispatch::IntegrationTest
     assert_empty @orders_requests
   end
 
+  test "releasing a hold preserves the trace when the clock has moved backwards" do
+    hold = record_hold
+
+    travel_to(hold.created_at - 1.second) do
+      patch release_shipping_hold_admin_order_path(@order), params: { shipping_hold_id: hold.id }
+      assert_response :see_other
+    end
+
+    assert_equal hold.created_at, hold.reload.released_at
+    assert_equal @admin, hold.released_by
+  end
+
   test "an imported order shows its Sendcloud ID and manual instructions and rejects a repeat import" do
     with_orders_ui do
       import_sendcloud_order
