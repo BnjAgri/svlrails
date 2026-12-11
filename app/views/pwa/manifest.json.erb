@@ -1,22 +1,23 @@
 {
-  "name": "Svlrails",
+  "id": "/",
+  "lang": "fr",
+  "name": "Spiruline Ventoux Luberon",
+  "short_name": "Spiruline SVL",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#004442",
+  "background_color": "#ffffff",
   "icons": [
     {
-      "src": "/icon.png",
+      "src": "<%= asset_path("pwa/icon-192.png") %>",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "192x192"
     },
     {
-      "src": "/icon.png",
+      "src": "<%= asset_path("pwa/icon-512.png") %>",
       "type": "image/png",
-      "sizes": "512x512",
-      "purpose": "maskable"
+      "sizes": "512x512"
     }
-  ],
-  "start_url": "/",
-  "display": "standalone",
-  "scope": "/",
-  "description": "Svlrails.",
-  "theme_color": "red",
-  "background_color": "red"
+  ]
 }

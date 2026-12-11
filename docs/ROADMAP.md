@@ -81,13 +81,13 @@ Après le déploiement de recette et la préparation de la PWA, recetter le parc
 
 ## 4. Préparer la bascule du domaine et l’ouverture du checkout
 
-**Ordre des opérations** — Déploiement de recette Heroku, checkout fermé → PWA → recette d’achat sur le navigateur et dans la PWA → bascule du domaine → contrôle des URL historiques et de l’indexation → ouverture du checkout après accord.
+**Ordre des opérations** — Push GitHub → fusion dans la branche principale → déploiement Heroku du commit fusionné et publié, checkout fermé → recette d’achat dans le navigateur et la PWA → bascule Ionos et contrôle des URL historiques et de l’indexation → ouverture des ventes après accord.
 
 ### Passage en PWA
 
-Préparer la PWA sur la recette Heroku avec un nom et des icônes cohérents avec la boutique. Vérifier l’installation et la réouverture depuis l’écran d’accueil sur Android et iPhone avant d’entamer la recette d’achat. [Recette de commande](#3-recetter-la-commande-de-bout-en-bout)
+La PWA est prête pour la recette sur Heroku. Le manifeste Rails ouvre l’accueil en mode autonome sous le nom « Spiruline Ventoux Luberon ». Le favicon et les icônes proviennent du JPEG fourni. La recette locale a confirmé l’installation et le lancement sous Chrome de bureau à largeur mobile. Sur Android, installer depuis le menu Chrome et ouvrir depuis l’icône. Sur iPhone, utiliser Safari, ajouter à l’écran d’accueil et activer « Ouvrir comme app web ». Vérifier le lancement autonome et le parcours d’achat sur les deux appareils pendant la recette autorisée. [Recette de commande](#3-recetter-la-commande-de-bout-en-bout) · [Chrome Android](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid) · [Safari iPhone](https://support.apple.com/en-az/guide/iphone/iphea86e5236/26/ios/26)
 
-Limiter la mise en cache aux ressources publiques. Les pages de compte et de commande doivent continuer à utiliser les données à jour du serveur. Après la bascule, vérifier l’installation depuis le domaine final et que la PWA installée depuis ce domaine ouvre les pages sur `www`.
+Le service worker utilise le réseau et ne crée aucun cache applicatif. Pendant la recette, couper la connexion sur le panier et le suivi, puis soumettre un formulaire de test. Vérifier le message d’indisponibilité et l’indication que le résultat d’un envoi doit être vérifié avant de recommencer. Se déconnecter, fermer l’application et la rouvrir. Vérifier que les pages de compte et de suivi exigent toujours les droits prévus. Après la bascule, installer la PWA depuis le domaine final et vérifier que l’icône ouvre `www`.
 
 ### Bascule du domaine et ouverture du checkout
 
