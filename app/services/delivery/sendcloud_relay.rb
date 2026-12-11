@@ -8,12 +8,6 @@ module Delivery
     CONTRACT_PAGE_SIZE = 100
     MAX_CONTRACT_PAGES = 3
 
-    class UnverifiedHome
-      def verify(**)
-        raise Preparation::Error.new("La couverture de votre adresse par Mondial Relay Home n’est pas encore vérifiable dans cet aperçu.", code: :home_unverified)
-      end
-    end
-
     class Home
       def initialize(provider)
         @provider = provider
@@ -24,19 +18,14 @@ module Delivery
       end
     end
 
-    def initialize(configuration: SendcloudConfiguration.load, resolver: IgnAddressResolver.new, points: nil, shipping: nil)
-      @configuration, @resolver = configuration, resolver
+    def initialize(configuration: SendcloudConfiguration.load, points: nil, shipping: nil)
+      @configuration = configuration
       @points = points || HttpJson.new(service: :points, authorization: configuration.authorization)
       @shipping = shipping || HttpJson.new(service: :shipping, authorization: configuration.authorization)
     end
 
     def inspect
       "#<Delivery::SendcloudRelay credentials=[FILTERED]>"
-    end
-
-    def resolve(address:)
-      validate_configuration!
-      @resolver.resolve(address: address)
     end
 
     def search(address:)
@@ -46,8 +35,8 @@ module Delivery
       data = data!(listing)
       geocoding = data.fetch("geocoding")
       unless geocoding.is_a?(Hash) && geocoding["status"] == "matched" && %w[house_number street].include?(geocoding["precision"])
-        raise Preparation::Error.new("Sendcloud n’a pas localisé votre adresse avec assez de précision. Vérifiez votre saisie.",
-          code: :invalid_address, reason: :sendcloud_search_precision)
+        raise Preparation::Error.new("Sendcloud n’a pas pu centrer la recherche de points de retrait. Essayez une autre adresse de recherche.",
+          code: :search_unconfirmed)
       end
       points = data.fetch("results")
       invalid! unless points.is_a?(Array) && points.size <= MAX_CHOICES && points.all? { |point| point.is_a?(Hash) }
@@ -56,7 +45,7 @@ module Delivery
       contracts = {} # Shared only for this search, never between confirmations.
       points.filter_map do |point|
         begin
-          normalize(point, address, contracts: contracts)
+          normalize(point, contracts: contracts)
         rescue Preparation::Error => error
           raise unless %i[service_unavailable not_found destination_not_allowed invalid_pickup_address].include?(error.code)
           nil
@@ -75,7 +64,7 @@ module Delivery
       address.slice("country_code", "department_code", "street", "postcode", "city").merge(
         "reference" => "mondial-relay-home", "name" => "Mondial Relay à domicile", "kind" => "home",
         "service_code" => code, "contract_reference" => @configuration.profile_reference,
-        "source" => "sendcloud-shipping-options-v3", "destination_reference" => address.fetch("reference"),
+        "source" => "sendcloud-shipping-options-v3",
         "verified" => true, "simulated" => false, "available" => true,
         "contract_validated" => true, "phone_required" => true).tap do |choice|
           choice["sendcloud_contract"] = contract if contract
@@ -95,7 +84,7 @@ module Delivery
         carrier_service_point_id: [ carrier_reference ], limit: MAX_CHOICES)).fetch("results")
       invalid! unless scope.is_a?(Array) && scope.size <= MAX_CHOICES && scope.all? { |entry| entry.is_a?(Hash) }
       unavailable! unless scope.any? { |entry| reference!(entry.fetch("id")) == reference && entry.dig("carrier", "code") == CARRIER }
-      normalize(point, address)
+      normalize(point)
     rescue KeyError, TypeError
       invalid!
     end
@@ -216,7 +205,7 @@ module Delivery
       end
     end
 
-    def normalize(point, address, contracts: {})
+    def normalize(point, contracts: {})
       id = reference!(point.fetch("id"))
       carrier = point.fetch("carrier")
       destination = point.fetch("address")
@@ -228,30 +217,21 @@ module Delivery
       kind = { "servicepoint" => "relay", "locker" => "locker" }[point["general_shop_type"]]
       unavailable! unless kind
       text!(point.fetch("name"))
-      %w[street postal_code city].each { |key| text!(destination.fetch(key)) }
-      house = destination.fetch("house_number")
-      invalid! unless house.is_a?(String) && house.length <= 50
-      canonical = resolve_pickup_address(destination, house)
-      unavailable! unless canonical["verified"] == true && canonical["simulated"] == false && canonical["country_code"] == "FR"
+      pickup_address = pickup_address!(destination)
       policy = CommercialPolicy.load
       policy.preview_shipping_cents(mode: "relay", products_after_discount_cents: 0,
-        country_code: canonical.fetch("country_code"), department_code: canonical.fetch("department_code"))
+        country_code: pickup_address.fetch("country_code"), department_code: pickup_address.fetch("department_code"))
       available = data!(@points.post("service-points/#{id}/check-availability"))["is_available"]
       invalid! unless [ true, false ].include?(available)
       unavailable! unless available
       code = kind == "locker" ? @configuration.locker_shipping_option_code : @configuration.shipping_option_code
-      contract = validate_option!(id, canonical, contracts: contracts, code: code)
-      { "country_code" => "FR", "department_code" => canonical.fetch("department_code"), "reference" => id,
-        "name" => point["name"], "street" => [ house, destination.fetch("street") ].reject(&:blank?).join(" "),
-        "postcode" => destination.fetch("postal_code"), "city" => destination.fetch("city"),
+      contract = validate_option!(id, pickup_address, contracts: contracts, code: code)
+      pickup_address.merge("reference" => id, "name" => point["name"],
         "kind" => kind, "service_code" => code,
         "contract_reference" => @configuration.profile_reference,
-        "source" => "sendcloud-service-points-v3", "destination_reference" => address.fetch("reference"),
-        "verified" => true, "simulated" => false, "available" => true, "contract_validated" => true, "phone_required" => true }.tap do |choice|
-          # Qualification for this preview is not permission to purchase a label.
+        "source" => "sendcloud-service-points-v3",
+        "verified" => true, "simulated" => false, "available" => true, "contract_validated" => true, "phone_required" => true).tap do |choice|
           choice["sendcloud_contract"] = contract if contract
-          position = MapPosition.read(point["position"])
-          choice["position"] = position if position
         end
     rescue KeyError, TypeError, ArgumentError
       invalid!
@@ -259,14 +239,19 @@ module Delivery
       raise Preparation::Error.new("Cette destination n’est pas encore desservie par notre boutique.", code: :destination_not_allowed)
     end
 
-    def resolve_pickup_address(destination, house)
-      @resolver.resolve(address: { "country_code" => "FR", "street" => [ house, destination.fetch("street") ].reject(&:blank?).join(" "),
-        "postcode" => destination.fetch("postal_code"), "city" => destination.fetch("city") })
-    rescue Preparation::Error => error
-      raise unless error.code == :invalid_address
+    def pickup_address!(destination)
+      street, house, postcode, city = destination.values_at("street", "house_number", "postal_code", "city")
+      if street.is_a?(String) && street.strip.present? && house.is_a?(String) && house.length <= 50 &&
+          postcode.is_a?(String) && postcode.match?(Request::POSTCODE_FORMAT) &&
+          city.is_a?(String) && city.strip.present? && city.length <= 100
+        line = [ house.strip, street.strip ].reject(&:empty?).join(" ")
+        if line.length <= 200
+          return { "country_code" => "FR", "department_code" => postcode[0, 2], "street" => line, "postcode" => postcode, "city" => city.strip }
+        end
+      end
 
-      raise Preparation::Error.new("L’adresse de ce point de retrait n’a pas pu être vérifiée. Choisissez un autre Point Relais ou Locker.",
-        code: :invalid_pickup_address, reason: error.reason), cause: nil
+      raise Preparation::Error.new("Sendcloud a fourni une adresse incomplète ou invalide pour ce point de retrait. Choisissez un autre Point Relais ou Locker.",
+        code: :invalid_pickup_address)
     end
 
     def validate_option!(point_id, address, contracts:, mode: "relay", code: nil)

@@ -154,15 +154,16 @@ module Delivery
             service["kind"] == "home" && service["service_code"].start_with?("mondial_relay:home_domestic,"))
         fail!(:incomplete_order, "La prestation Mondial Relay et le mode de livraison enregistrés sont incohérents.")
       end
-      country = selection.fetch("search_address").fetch("country_code")
-      phone = selection.fetch("recipient")["phone"]
+      # Older orders stored the search address in the shipping fields.
+      address = selection.fetch(selection["snapshot_version"] == "21L-selection-v2" ? "service" : "search_address")
+      recipient = selection.fetch("recipient")
       request = Request.new(mode: selection["mode"], first_name: order.shipping_first_name, last_name: order.shipping_last_name,
-        street: order.shipping_address, postcode: order.shipping_postcode, city: order.shipping_city, country_code: country, phone: phone)
+        street: order.shipping_address, postcode: order.shipping_postcode, city: order.shipping_city,
+        country_code: address.fetch("country_code"), phone: recipient["phone"])
       unless request.valid? && request.phone.present? && order.customer_email.to_s.match?(URI::MailTo::EMAIL_REGEXP)
         fail!(:invalid_recipient, "Complétez le mode de livraison, l’identité, l’adresse et les coordonnées enregistrées.")
       end
       if order.commercial_version.present?
-        address, recipient = selection.values_at("search_address", "recipient")
         same_address = %w[street postcode city].all? { |field| address[field] == request.public_send(field) }
         same_recipient = %w[first_name last_name].all? { |field| recipient[field] == request.public_send(field) }
         unless same_address && same_recipient && order.delivery_snapshot["mode"] == mode &&

@@ -14,12 +14,12 @@ module CommercialCheckoutsHelper
   DELIVERY_MESSAGES = {
     stale_selection: "Ce choix a expiré ou votre adresse a changé. Vérifiez et confirmez à nouveau votre livraison.",
     not_found: "Ce point de retrait n’est plus disponible. Choisissez-en un autre.",
-    service_unavailable: "Cette livraison n’est pas disponible. Vérifiez l’adresse ou choisissez une autre livraison.",
+    service_unavailable: "Cette livraison n’est pas disponible. Réessayez ou choisissez une autre livraison.",
     invalid_address: "Vérifiez votre adresse : numéro, rue, code postal et commune.",
-    invalid_pickup_address: "L’adresse de ce point de retrait n’a pas pu être vérifiée. Choisissez un autre Point Relais ou Locker.",
+    invalid_pickup_address: "Sendcloud a fourni une adresse incomplète ou invalide pour ce point de retrait. Choisissez un autre Point Relais ou Locker.",
+    shipping_option_rejected: "Sendcloud n’a pas confirmé le devis de livraison. Réessayez ou choisissez un autre mode de livraison.",
     invalid_recipient: "Ce service exige un numéro de téléphone. Complétez vos coordonnées.",
-    destination_not_allowed: "Cette destination n’est pas encore desservie par notre boutique.",
-    home_unverified: "La livraison à domicile est en préparation. Choisissez un Point Relais ou Locker."
+    destination_not_allowed: "Cette destination n’est pas encore desservie par notre boutique."
   }.freeze
 
   ORDER_STATUS_COPY = {

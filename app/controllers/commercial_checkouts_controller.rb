@@ -341,17 +341,17 @@ class CommercialCheckoutsController < ApplicationController
   end
 
   def invalid_quote(error)
-    if error.is_a?(Delivery::Preparation::Error) && %i[invalid_address invalid_pickup_address].include?(error.code)
-      Rails.logger.info { "checkout_address_rejected code=#{error.code} reason=#{error.reason || :unspecified}" }
+    if error.is_a?(Delivery::Preparation::Error)
+      Rails.logger.info { "checkout_delivery_rejected code=#{error.code}" }
     end
     @error = helpers.checkout_error_message(error)
     @form ||= CommercialCheckoutForm.new
     if @form.mode == "home" && error.is_a?(Delivery::Preparation::Error)
       case error.code
-      when :service_unavailable, :destination_not_allowed
-        @error = "La livraison à domicile n’est pas disponible à cette adresse. Choisissez un Point Relais ou un Locker."
-      when :invalid_address, :invalid_recipient, :stale_selection
-        @retry_home = error.code == :stale_selection
+      when :service_unavailable
+        @error = "La livraison à domicile n’est pas disponible pour cette commande. Choisissez un Point Relais ou un Locker."
+      when :invalid_address, :invalid_recipient, :destination_not_allowed, :stale_selection, :shipping_option_rejected
+        @retry_home = %i[stale_selection shipping_option_rejected].include?(error.code)
       else
         @retry_home = true
         @error = "La vérification de la livraison à domicile a échoué. Réessayez."

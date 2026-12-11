@@ -28,8 +28,7 @@ class CommercialPolicy
     configuration.fetch("commercial_checkout_enabled")
   end
 
-  # Called with the destination re-resolved by the delivery provider, never with
-  # a browser department or rate. Only the four configured food SKUs are covered.
+  # The server classifies the delivery destination. Only the configured SKUs are covered.
   def fiscal_for(country_code:, department_code:)
     preview_shipping_cents(mode: "relay", products_after_discount_cents: 0,
       country_code: country_code, department_code: department_code)
@@ -47,11 +46,11 @@ class CommercialPolicy
     raise CheckoutDisabled, "Politique préparatoire : activation distincte après les tickets 21K à 21O."
   end
 
-  # The department must come from a server-resolved address reference. This
-  # classifies geography; it does not verify an address or carrier coverage.
-  # Missing department is refused: FR and a five-digit postcode are insufficient.
+  # New selections use the postal prefix. Historical selections keep their
+  # department codes. Both Corsican departments share the same territorial rules.
   def zone_for(country_code:, department_code: nil)
     return unless country_code == configuration.dig("geography", "country_code")
+    return "corsica" if department_code == "20"
 
     configuration.dig("geography", "zones").find do |_name, zone|
       zone.fetch("department_codes").include?(department_code)

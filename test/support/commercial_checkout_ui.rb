@@ -5,14 +5,13 @@ require_relative "stripe_checkout_preparation_helpers"
 module CommercialCheckoutUi
   class Fixture
     include StripeCheckoutPreparationHelpers
-    attr_reader :product, :preparation, :relay, :home, :resolver, :parcels, :fiscal
+    attr_reader :product, :preparation, :relay, :home, :parcels, :fiscal
     attr_accessor :client, :redirect_authorized
 
-    def initialize(product, quantity: 2, relay: DeliveryFakes::Provider.new, resolver: DeliveryFakes::Resolver.new, configuration: nil)
+    def initialize(product, quantity: 2, relay: DeliveryFakes::Provider.new, configuration: nil)
       @product = product
       @relay = relay
       @home = DeliveryFakes::Provider.new(kind: "home")
-      @resolver = resolver
       config = configuration || Delivery::SendcloudConfiguration.new(shipping_option_code: "mondial_relay:synthetic",
         contract_mode: "sendcloud", weight_grams: "999", length_cm: "30", width_cm: "20", height_cm: "10",
         sender_street: "1 rue Fictive", sender_postcode: "84000", sender_city: "Ville de test",
@@ -22,7 +21,7 @@ module CommercialCheckoutUi
       @preparation = if configuration
         Delivery::Preparation.build(configuration: configuration)
       else
-        DeliveryFakes.preparation(relay: @relay, home: @home, resolver: @resolver)
+        DeliveryFakes.preparation(relay: @relay, home: @home)
       end
       profile = Delivery::CartParcelProfiles::Profile.new(contents: { product.sku => quantity }, configuration: config,
         reference: "SYNTHETIC-UI", validation_state: "validated")

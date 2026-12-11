@@ -88,7 +88,6 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
     previous = ActionController::Base.allow_forgery_protection
     ActionController::Base.allow_forgery_protection = true
     @fixture.home.overrides["phone_required"] = true
-    @fixture.resolver.overrides["department_code"] = "2A"
     add_cart
     CommercialCheckoutUi.render_with(@fixture) do
       visit commercial_checkout_url
@@ -127,7 +126,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
 
       @fixture.home.overrides["available"] = false
       fill_in "guest_street", with: "2 rue Fictive"
-      assert_selector "#checkout-errors", text: "La livraison à domicile n’est pas disponible à cette adresse."
+      assert_selector "#checkout-errors", text: "La livraison à domicile n’est pas disponible pour cette commande."
       assert_no_button "Réessayer la vérification"
       assert_field "guest_email", with: "invite@example.test"
       @fixture.home.overrides.delete("available")

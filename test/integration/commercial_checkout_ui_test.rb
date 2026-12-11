@@ -83,7 +83,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
       @fixture.home.overrides["available"] = false
       post search_commercial_checkout_path, params: { guest: home }
       assert_response :unprocessable_content
-      assert_select "#checkout-errors", text: /La livraison à domicile n’est pas disponible à cette adresse. Choisissez un Point Relais ou un Locker./
+      assert_select "#checkout-errors", text: /La livraison à domicile n’est pas disponible pour cette commande. Choisissez un Point Relais ou un Locker./
       assert_select "#checkout-total", count: 0
 
       @fixture.home.overrides.delete("available")
@@ -103,13 +103,12 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
 
   test "a guest can choose another Locker when the point address cannot be verified" do
     @fixture.relay.kind = "locker"
-    @fixture.relay.failure = Delivery::Preparation::Error.new("Point fictif non résolu",
-      code: :invalid_pickup_address, reason: :street_mismatch)
+    @fixture.relay.failure = Delivery::Preparation::Error.new("Adresse de point de retrait invalide", code: :invalid_pickup_address)
     CommercialCheckoutUi.render_with(@fixture) do
       assert_no_difference [ "Order.count", "StripeCheckoutAttempt.count" ] do
         post quote_commercial_checkout_path, params: { guest: @guest, pickup_reference: "000042" }
         assert_response :unprocessable_content
-        assert_select "#checkout-errors", text: /adresse de ce point de retrait.*Choisissez un autre Point Relais ou Locker/m
+        assert_select "#checkout-errors", text: /adresse incomplète ou invalide pour ce point de retrait.*Choisissez un autre Point Relais ou Locker/m
         assert_select "#checkout-errors", text: /Vérifiez votre adresse : numéro/, count: 0
         assert_select "#guest_street[value=?]", @guest.fetch(:street)
         assert_select "#checkout-total, input[name=selection_token]", count: 0
@@ -143,7 +142,8 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
       assert_select ".alert-danger", text: /cinq chiffres/
       assert_select ".alert-danger", text: /Choisissez Point Relais/
       assert_select "input#guest_email[aria-invalid=true]"
-      assert_empty @fixture.resolver.calls
+      assert_empty @fixture.relay.verifications
+      assert_empty @fixture.home.verifications
     end
   end
 
@@ -190,10 +190,10 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
       @fixture.relay.overrides["phone_required"] = true
       post quote_commercial_checkout_path, params: { guest: @guest.merge(phone: ""), pickup_reference: "000042" }
       assert_select ".alert-danger", text: /numéro de téléphone/
-      @fixture.resolver.overrides["department_code"] = "2A"
+      @guest[:postcode] = "20000"
+      @fixture.relay.overrides.merge!("department_code" => "20", "postcode" => "20200")
       select_relay
       assert_select "input[name=selection_token]", count: 1
-      @fixture.resolver.overrides.clear
       @fixture.relay.failure = Delivery::Preparation::Error.new("Service indisponible, réessayez plus tard.")
       post quote_commercial_checkout_path, params: { guest: @guest, pickup_reference: "000042" }
       assert_select ".alert-danger", text: /La livraison ne peut pas être confirmée/
@@ -207,7 +207,8 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
       ActionController::Base.allow_forgery_protection = true
       post quote_commercial_checkout_path, params: { guest: @guest, pickup_reference: "000042" }
       assert_response :unprocessable_content
-      assert_empty @fixture.resolver.calls
+      assert_empty @fixture.relay.verifications
+      assert_empty @fixture.home.verifications
     ensure
       ActionController::Base.allow_forgery_protection = original
     end
@@ -352,14 +353,15 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
         select_relay
         attempt = CheckoutAttempt.find_by!(token: session[:checkout_cart_token])
         previous = attempt.attributes
-        calls = @fixture.resolver.calls.size
+        calls = @fixture.relay.verifications.size
 
         [ search_commercial_checkout_path, quote_commercial_checkout_path, commercial_checkout_path ].each do |path|
           post path, params: { guest: @guest, pickup_reference: "000042" }
           assert_response :too_many_requests
           assert_includes response.body, "Veuillez patienter avant de réessayer"
         end
-        assert_equal calls, @fixture.resolver.calls.size
+        assert_equal calls, @fixture.relay.verifications.size
+        assert_empty @fixture.home.verifications
         assert_equal previous, attempt.reload.attributes
       end
     end

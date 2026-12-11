@@ -4,13 +4,6 @@ require_relative "stripe_checkout_preparation_helpers"
 module CommercialCheckoutHelpers
   include StripeCheckoutPreparationHelpers
 
-  class CheckedResolver < DeliveryFakes::Resolver
-    def resolve(**options)
-      raise "Delivery network under SQL" if Order.connection.transaction_open?
-      super
-    end
-  end
-
   class CheckedProvider < DeliveryFakes::Provider
     def verify(**options)
       raise "Delivery network under SQL" if Order.connection.transaction_open?
@@ -44,12 +37,11 @@ module CommercialCheckoutHelpers
       slug: "test-21oa-#{SecureRandom.hex(8)}", price_cents: 1750, active: true)
     @products << @product
     @request = Delivery::Request.new(DeliveryFakes.attributes)
-    @resolver = CheckedResolver.new
     @relay = CheckedProvider.new
     @home = CheckedProvider.new(kind: "home")
     @browser = new_browser
     @parcels = parcel_registry
-    @preparation = DeliveryFakes.preparation(resolver: @resolver, relay: @relay, home: @home)
+    @preparation = DeliveryFakes.preparation(relay: @relay, home: @home)
     @sessions = Sessions.new
     @client = fake_client(@sessions)
     @sessions.on_create = lambda do |payload, _options|

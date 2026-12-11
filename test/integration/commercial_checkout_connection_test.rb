@@ -274,14 +274,14 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "changing mode or resolved destination invalidates the previously accepted selection" do
+  test "changing mode or the point address invalidates the previously accepted selection" do
     connected_checkout do
       accept_quote
       @guest[:mode] = "home"
       assert_creation_refused
       assert_select "#checkout-errors", text: /choix a expiré|adresse a changé|devis a expiré/
       @guest[:mode] = "relay"
-      @fixture.resolver.overrides["department_code"] = "2A"
+      @fixture.relay.overrides["street"] = "4 place Fictive"
       assert_creation_refused
       assert_select "#checkout-errors", text: /choix a expiré|adresse a changé|devis a expiré/
     end
@@ -553,7 +553,7 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
       submit_order
       order = current_order
       assert_equal user, order.user
-      assert_equal @guest.fetch(:street), order.shipping_address
+      assert_equal "2 place Fictive", order.shipping_address
       assert_equal "9 rue du Profil", user.reload.address
       order.update!(status: :paid, paid_at: Time.current)
       post cart_items_path, params: { product_id: @product.id, quantity: 2 }

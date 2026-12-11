@@ -3,10 +3,9 @@ require_relative "../support/delivery_fakes"
 
 class DeliveryPreparationTest < ActiveSupport::TestCase
   setup do
-    @resolver = DeliveryFakes::Resolver.new
     @relay = DeliveryFakes::Provider.new
     @home = DeliveryFakes::Provider.new(kind: "home")
-    @service = DeliveryFakes.preparation(resolver: @resolver, relay: @relay, home: @home)
+    @service = DeliveryFakes.preparation(relay: @relay, home: @home)
     @request = Delivery::Request.new(DeliveryFakes.attributes)
     @owner = "a" * 64
   end
@@ -23,7 +22,7 @@ class DeliveryPreparationTest < ActiveSupport::TestCase
     assert listing.fetch("test_data")
     token = listing.fetch("choices").sole.fetch("selection_token")
     snapshot = @service.select(@request, token: token, owner: @owner)
-    assert_equal 2, @resolver.calls.size
+    assert_equal "1 rue Fictive", @relay.searches.sole.fetch("street")
     assert_equal [ { country_code: "FR", reference: "000042" } ], @relay.verifications
     assert_equal "000042", snapshot.dig("service", "reference")
     assert_equal "2 place Fictive", snapshot.dig("service", "street")
@@ -35,7 +34,7 @@ class DeliveryPreparationTest < ActiveSupport::TestCase
     assert_raises(FrozenError) { snapshot["service"]["name"].replace("Forged") }
   end
 
-  test "home uses the same validation pipeline and retains its canonical address" do
+  test "home uses the same validation pipeline and retains the entered address" do
     request = Delivery::Request.new(DeliveryFakes.attributes.merge(mode: "home"))
     listing = @service.search(request, owner: @owner)
     result = @service.select(request, token: listing.fetch("choices").sole.fetch("selection_token"), owner: @owner)
@@ -58,7 +57,7 @@ class DeliveryPreparationTest < ActiveSupport::TestCase
       assert_error(:stale_selection) { @service.select(@request, token: invalid, owner: @owner) }
     end
     assert_empty @relay.verifications
-    assert_equal 1, @resolver.calls.size
+    assert_equal 1, @relay.searches.size
   end
 
   test "an expired search is not an availability guarantee" do
@@ -70,12 +69,9 @@ class DeliveryPreparationTest < ActiveSupport::TestCase
     assert_empty @relay.verifications
   end
 
-  test "resolved or selected address changes require another search" do
+  test "selected address or reference changes require another search" do
     token = @service.search(@request, owner: @owner).fetch("choices").sole.fetch("selection_token")
-    @resolver.overrides = { "reference" => "changed-canonical-address" }
-    assert_error(:stale_selection) { @service.select(@request, token: token, owner: @owner) }
-    @resolver.overrides = {}
-    @relay.overrides = { "name" => "Changed relay name" }
+    @relay.overrides = { "street" => "4 place Fictive" }
     assert_error(:stale_selection) { @service.select(@request, token: token, owner: @owner) }
     @relay.overrides = { "reference" => "000043" }
     assert_error(:stale_selection) { @service.select(@request, token: token, owner: @owner) }
@@ -83,29 +79,35 @@ class DeliveryPreparationTest < ActiveSupport::TestCase
 
   test "closed wrong country unconfirmed contract or wrong service is refused on reread" do
     token = @service.search(@request, owner: @owner).fetch("choices").sole.fetch("selection_token")
-    [ { "available" => false }, { "country_code" => "BE" }, { "kind" => "home" },
-      { "contract_validated" => false }, { "destination_reference" => "different-destination" } ].each do |override|
+    [ { "available" => false }, { "country_code" => "BE" }, { "kind" => "home" }, { "contract_validated" => false } ].each do |override|
       @relay.overrides = override
       assert_error(:service_unavailable) { @service.select(@request, token: token, owner: @owner) }
     end
   end
 
-  test "verified geography accepts Corsica and refuses overseas and foreign destinations" do
-    [ { "department_code" => "971" }, { "country_code" => "BE" } ].each do |override|
-      @resolver.overrides = override
-      assert_error(:destination_not_allowed) { @service.search(@request, owner: @owner) }
+  test "postal geography accepts Corsica and refuses non-served areas before the provider" do
+    %w[97100 98000 00100].each do |postcode|
+      %w[relay home].each do |mode|
+        request = Delivery::Request.new(DeliveryFakes.attributes.merge(postcode: postcode, mode: mode))
+        assert_error(:destination_not_allowed) { @service.search(request, owner: @owner) }
+      end
     end
-    @resolver.overrides = {}
-    @relay.overrides = { "department_code" => "2A", "postcode" => "20000" }
-    assert_equal 1, @service.search(@request, owner: @owner).fetch("choices").size
+    assert_empty @relay.searches
+    assert_empty @home.verifications
+
+    @request.postcode = "20000"
+    @relay.overrides = { "department_code" => "20", "postcode" => "20200" }
+    selection, = @service.select_pickup(@request, reference: "000042", owner: @owner)
+    assert_equal "corsica", selection.fetch("technical_zone")
   end
 
-  test "postal format alone never verifies an address and ambiguous or simulated proofs fail closed" do
+  test "unverified provider choices and simulated proofs fail closed" do
     [ { "verified" => false }, { "department_code" => nil }, { "source" => "" }, { "simulated" => false } ].each do |override|
-      @resolver.overrides = override
+      @relay.overrides = override
       assert_raises(Delivery::Preparation::Error) { @service.search(@request, owner: @owner) }
     end
-    live = Delivery::Preparation.new(address_resolver: DeliveryFakes::Resolver.new, relay_provider: @relay, home_provider: @home)
+    @relay.overrides = {}
+    live = Delivery::Preparation.new(relay_provider: @relay, home_provider: @home)
     assert_raises(Delivery::Preparation::Error) { live.search(@request, owner: @owner) }
   end
 
@@ -133,12 +135,13 @@ class DeliveryPreparationTest < ActiveSupport::TestCase
     assert_raises(Delivery::Preparation::Error) { @service.select(@request, token: token, owner: @owner) }
   end
 
-  test "invalid contact or country is refused without calling address providers" do
+  test "invalid contact or country is refused without calling delivery providers" do
     [ { first_name: "" }, { street: "" }, { mode: "express" }, { country_code: "BE" }, { postcode: "abc" } ].each do |override|
       request = Delivery::Request.new(DeliveryFakes.attributes.merge(override))
       assert_error(:invalid_address) { @service.search(request, owner: @owner) }
     end
-    assert_empty @resolver.calls
+    assert_empty @relay.searches
+    assert_empty @home.verifications
   end
 
   private

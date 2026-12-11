@@ -15,13 +15,6 @@ module DeliveryCheckout22e1Helpers
     configure_http_fakes(contract_mode: "sendcloud", contract_id: nil)
     @parcels = Delivery::CartParcelProfiles.new(configuration: @configuration)
     @home_available = true
-    @handlers[[ "GET", "data.geopf.fr", "/geocodage/search" ]] = lambda do |request|
-      params = URI.decode_www_form(request.uri.query).to_h
-      street = params.fetch("q").start_with?("2 ") ? "2 rue Fictive" : "1 rue Fictive"
-      data = geocoded(street, department: @department)
-      data.fetch("features").sole.fetch("properties")["postcode"] = params.fetch("postcode")
-      SendcloudHttpFakes::Response.new(data)
-    end
     @handlers[[ "POST", "panel.sendcloud.sc", "/api/v3/shipping-options" ]] = lambda do |request|
       body = JSON.parse(request.body)
       home = body.fetch("shipping_option_code").include?("home_domestic")
@@ -44,7 +37,6 @@ module DeliveryCheckout22e1Helpers
   end
 
   def destination(department, mode: "relay", locker: false)
-    @department = department
     postcode = { "84" => "84000", "2A" => "20000", "2B" => "20200" }.fetch(department)
     @request = Delivery::Request.new(DeliveryFakes.attributes.merge(mode: mode, postcode: postcode))
     @point["address"]["postal_code"] = postcode
@@ -58,9 +50,8 @@ module DeliveryCheckout22e1Helpers
   end
 
   def preparation_for(profile)
-    provider = Delivery::SendcloudRelay.new(configuration: profile.configuration, resolver: @resolver,
-      points: @points, shipping: @shipping)
-    Delivery::Preparation.new(address_resolver: provider, relay_provider: provider, home_provider: Delivery::SendcloudRelay::Home.new(provider))
+    provider = Delivery::SendcloudRelay.new(configuration: profile.configuration, points: @points, shipping: @shipping)
+    Delivery::Preparation.new(relay_provider: provider, home_provider: Delivery::SendcloudRelay::Home.new(provider))
   end
 
   def token(browser = @browser)

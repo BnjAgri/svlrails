@@ -53,9 +53,7 @@ module SendcloudHttpFakes
     end
     @points = Delivery::HttpJson.new(service: :points, authorization: @configuration.authorization, http_factory: @factory)
     @shipping = Delivery::HttpJson.new(service: :shipping, authorization: @configuration.authorization, http_factory: @factory)
-    @geo = Delivery::HttpJson.new(service: :addresses, http_factory: @factory)
-    @resolver = Delivery::IgnAddressResolver.new(http: @geo)
-    @provider = Delivery::SendcloudRelay.new(configuration: @configuration, resolver: @resolver, points: @points, shipping: @shipping)
+    @provider = Delivery::SendcloudRelay.new(configuration: @configuration, points: @points, shipping: @shipping)
     @request = Delivery::Request.new(mode: "relay", first_name: "Alice", last_name: "Test", phone: "0600000000",
       country_code: "FR", street: "1 rue Fictive", postcode: "84000", city: "Ville de test")
     @owner = "a" * 64
@@ -68,28 +66,16 @@ module SendcloudHttpFakes
       "weight" => { "min" => { "value" => "0.001", "unit" => "kg" }, "max" => { "value" => "1.001", "unit" => "kg" } } }
     @contract = { "id" => 123, "carrier" => { "code" => "mondial_relay" }, "country_code" => "FR", "type" => "direct", "state" => "active" }
     @contracts = nil
-    @handlers[[ "GET", "data.geopf.fr", "/geocodage/search" ]] = lambda do |request|
-      query = URI.decode_www_form(request.uri.query).to_h.fetch("q")
-      street = query.start_with?("2 ") ? "2 rue Fictive" : "1 rue Fictive"
-      Response.new(geocoded(street))
-    end
     @handlers[[ "GET", "panel.sendcloud.sc", "/api/v3/service-points" ]] = ->(*) { Response.new(listing) }
     @handlers[[ "GET", "panel.sendcloud.sc", "/api/v3/service-points/000042" ]] = ->(*) { Response.new("data" => @point) }
     @handlers[[ "POST", "panel.sendcloud.sc", "/api/v3/service-points/000042/check-availability" ]] = ->(*) { Response.new("data" => { "is_available" => true }) }
     @handlers[[ "POST", "panel.sendcloud.sc", "/api/v3/shipping-options" ]] = ->(*) { Response.new("data" => [ @option ]) }
     @handlers[[ "GET", "panel.sendcloud.sc", "/api/v3/contracts" ]] = ->(*) { Response.new("data" => @contracts || [ @contract ]) }
-    @preparation = Delivery::Preparation.new(address_resolver: @provider, relay_provider: @provider,
-      home_provider: Delivery::SendcloudRelay::UnverifiedHome.new)
+    @preparation = Delivery::Preparation.new(relay_provider: @provider, home_provider: Delivery::SendcloudRelay::Home.new(@provider))
   end
 
   def listing
     { "data" => { "results" => [ @point ], "geocoding" => { "status" => "matched", "precision" => "street" } } }
-  end
-
-  def geocoded(street = "1 rue Fictive", department: "84")
-    { "type" => "FeatureCollection", "features" => [ { "type" => "Feature", "properties" => {
-      "type" => "housenumber", "score" => 0.99, "id" => "#{department}001_0001_#{street[0]}", "name" => street,
-      "citycode" => "#{department}001", "postcode" => "84000", "city" => "Ville de test", "context" => "#{department}, Département fictif" } } ] }
   end
 
   def assert_delivery_error(code, &block)

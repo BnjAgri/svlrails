@@ -38,10 +38,13 @@ Point choisi : <%= @service["name"] %>
 <% else %>
 Pour les coordonnées du point choisi, contactez-nous en rappelant votre référence de commande.
 <% end %>
-Adresse du destinataire :
-<% elsif @delivery["mode"] == "home" %>
+<% end %>
+<% unless @delivery["mode"] == "relay" && @selection["snapshot_version"] == "21L-selection-v2" %>
+<% if @delivery["mode"] == "home" %>
 Livraison : À domicile
 Adresse de livraison :
+<% elsif @delivery["mode"] == "relay" %>
+Adresse du destinataire :
 <% else %>
 Mode de livraison non renseigné pour cette commande.
 Adresse enregistrée :
@@ -50,6 +53,7 @@ Adresse enregistrée :
 <%= @order.shipping_address %>
 <%= @order.shipping_postcode %> <%= @order.shipping_city %>
 <%= @delivery["country_code"] if @delivery["country_code"].present? %>
+<% end %>
 <% if @payment_confirmation && @order.paid? %>
 
 Nous allons préparer votre commande pour sa remise au transporteur. Les informations d’acheminement seront communiquées lorsqu’elles seront disponibles.

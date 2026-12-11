@@ -25,7 +25,6 @@ class CommercialCheckoutLiveSystemTest < ApplicationSystemTestCase
 
   test "Home in Corse uses the same production checkout at mobile width" do
     page.current_window.resize_to(390, 1000)
-    @department = "2B"
     @guest[:postcode] = "20200"
     live_browser_checkout(home: true)
   end

@@ -5,7 +5,7 @@ class DeliveryTerritorialRatesTest < ActiveSupport::TestCase
   include StripeCheckoutPreparationHelpers
 
   test "owner rates apply to all four foods and accessory shipping without changing TTC" do
-    [ [ "84", 550, 7488, 412 ], [ "2A", 210, 7738, 162 ], [ "2B", 210, 7738, 162 ] ].each do |department, rate, ht, tax|
+    [ [ "84", 550, 7488, 412 ], [ "20", 210, 7738, 162 ], [ "2A", 210, 7738, 162 ], [ "2B", 210, 7738, 162 ] ].each do |department, rate, ht, tax|
       quote = calculate_for(department)
       assert_equal [ 7900, ht, tax ], quote.data.fetch("totals").values_at("total_cents", "total_excl_tax_cents", "tax_cents")
       assert_equal rate, quote.data.dig("delivery", "tax_rate_bps")
@@ -29,7 +29,7 @@ class DeliveryTerritorialRatesTest < ActiveSupport::TestCase
   end
 
   test "unresolved overseas and foreign tax destinations are refused" do
-    [ [ "FR", "20" ], [ "FR", "971" ], [ "FR", nil ], [ "BE", "2A" ] ].each do |country, department|
+    [ [ "FR", "97" ], [ "FR", "971" ], [ "FR", nil ], [ "BE", "2A" ] ].each do |country, department|
       assert_raises(CommercialPolicy::DestinationNotAllowed) { CommercialPolicy.load.fiscal_for(country_code: country, department_code: department) }
     end
     assert_raises(CommercialPolicy::CheckoutDisabled) { CommercialPolicy.load.assert_checkout_enabled! }

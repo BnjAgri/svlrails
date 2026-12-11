@@ -17,8 +17,8 @@ delivery:
 
 geography:
   country_code: FR
-  # Administrative department codes resolved by a trusted server reference,
-  # never a country/postcode format check or an unchecked browser assertion.
+  # Rails classifies the destination from the postal prefix and accepts historic
+  # department codes. Sendcloud checks carrier coverage separately.
   zones:
     continental_france:
       enabled_for_preview: true

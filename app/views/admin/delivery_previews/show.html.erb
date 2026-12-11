@@ -61,7 +61,7 @@
   <div data-delivery-preview-target="results" class="mt-4" aria-live="polite">
     <% if @listing %>
       <h2 class="h4">Livraisons proposées</h2>
-      <p>Adresse vérifiée : <%= @listing.dig("address", "street") %>, <%= @listing.dig("address", "postcode") %> <%= @listing.dig("address", "city") %>.</p>
+      <p><%= @request.mode == "home" ? "Adresse de livraison" : "Adresse de recherche" %> : <%= @listing.dig("address", "street") %>, <%= @listing.dig("address", "postcode") %> <%= @listing.dig("address", "city") %>.</p>
       <% if @listing.fetch("choices").empty? %>
         <p role="status">Aucun point relais disponible dans cette recherche. Essayez une autre adresse ou le domicile.</p>
       <% end %>

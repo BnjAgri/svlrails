@@ -38,17 +38,10 @@ module CommercialCheckoutLive
       packaging_type: "Pot", net_weight_grams: 250, shipping_weight_grams: 300)
     @promotion = PromotionCode.create!(code: "LIVEFAKE#{SecureRandom.hex(4).upcase}", fixed_amount_cents: 100,
       active: true, max_uses: 3, once_per_customer: true)
-    @department = "84"
     configure_http_fakes(shipping_option_code: Delivery::SendcloudConfiguration::RELAY_OPTION,
       contract_mode: "sendcloud", contract_id: nil)
     @contract.merge!("type" => "broker", "state" => "validating")
     @guest = @request.attributes.symbolize_keys.merge(email: "recette22e2a@example.test", promotion_code: "")
-    @handlers[[ "GET", "data.geopf.fr", "/geocodage/search" ]] = lambda do |http|
-      query = URI.decode_www_form(http.uri.query).to_h.fetch("q")
-      geo = geocoded(query.start_with?("2 ") ? "2 rue Fictive" : "1 rue Fictive", department: @department)
-      geo.fetch("features").sole.fetch("properties")["postcode"] = @guest.fetch(:postcode)
-      Response.new(geo)
-    end
     @handlers[[ "POST", "panel.sendcloud.sc", "/api/v3/shipping-options" ]] = lambda do |http|
       body = JSON.parse(http.body)
       home = body.fetch("shipping_option_code") == Delivery::SendcloudConfiguration::HOME_OPTION
@@ -132,10 +125,10 @@ module CommercialCheckoutLive
     end
   end
 
-  def accept_live_quote(quantity: 2, promotion: false, mode: "relay", department: "84", locker: false)
-    @department = department
+  def accept_live_quote(quantity: 2, promotion: false, mode: "relay", department: "84", locker: false, point_postcode: nil)
     @guest[:mode] = mode
     @guest[:postcode] = department.start_with?("2") ? (department == "2A" ? "20000" : "20200") : "84000"
+    @point["address"]["postal_code"] = point_postcode || @guest.fetch(:postcode)
     @guest[:promotion_code] = promotion ? @promotion.code : ""
     @point["general_shop_type"] = locker ? "locker" : "servicepoint"
     post cart_items_path, params: { product_id: @product.id, quantity: quantity }

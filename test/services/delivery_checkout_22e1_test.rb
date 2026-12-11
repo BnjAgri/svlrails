@@ -16,6 +16,7 @@ class DeliveryCheckout22e1Test < ActiveSupport::TestCase
     assert_equal "000042", body.dig("service_point_details", "id")
     assert_equal "Mondial Relay Point Relais", body.dig("shipping_details", "delivery_indicator")
     assert_equal "0600000000", body.dig("shipping_address", "phone_number")
+    assert_equal "2 rue Fictive", body.dig("shipping_address", "address_line_1")
     assert_equal "Relais fictif HTTP", @order.delivery_snapshot.dig("selection", "service", "name")
     assert_equal "2 rue Fictive", @order.delivery_snapshot.dig("selection", "service", "street")
     assert_equal "000042", @order.delivery_snapshot["relay_reference"]
@@ -31,6 +32,18 @@ class DeliveryCheckout22e1Test < ActiveSupport::TestCase
     assert_equal 79.0, body.dig("payment_details", "total_price", "value")
     assert_equal 620, body.dig("shipping_details", "measurement", "weight", "value")
     assert_equal({ "length" => 24, "width" => 28, "height" => 5, "unit" => "cm" }, body.dig("shipping_details", "measurement", "dimension"))
+  end
+
+  test "orders created before the point address was saved remain importable" do
+    @order = quote_and_create
+    snapshot = @order.delivery_snapshot.deep_dup
+    snapshot["selection"]["snapshot_version"] = "21L-selection-v1"
+    Order.where(id: @order.id).update_all(delivery_snapshot: snapshot, shipping_address: "1 rue Fictive")
+    @order.reload
+
+    body = paid_import
+    assert_equal "000042", body.dig("service_point_details", "id")
+    assert_equal "1 rue Fictive", body.dig("shipping_address", "address_line_1")
   end
 
   test "a discount under sixty euros restores paid relay delivery" do
@@ -119,7 +132,7 @@ class DeliveryCheckout22e1Test < ActiveSupport::TestCase
       contract_mode: "sendcloud", weight_grams: "620", length_cm: "24", width_cm: "28", height_cm: "5",
       sender_street: "3 rue Fictive", sender_postcode: "84000", sender_city: "Ville de test", parcel_validation_reference: "test-only")
     before = @requests.size
-    provider = Delivery::SendcloudRelay.new(configuration: configuration, resolver: @resolver, points: @points, shipping: @shipping)
+    provider = Delivery::SendcloudRelay.new(configuration: configuration, points: @points, shipping: @shipping)
     assert_delivery_error(:service_unavailable) { provider.verify_home(address: { "country_code" => "FR" }) }
     assert_equal before, @requests.size
   end

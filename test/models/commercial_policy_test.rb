@@ -37,7 +37,7 @@ class CommercialPolicyTest < ActiveSupport::TestCase
 
   test "foreign overseas unknown and unresolved destinations are refused for both modes" do
     [ [ "BE", "84" ], [ "FR", "971" ], [ "FR", "974" ], [ "FR", "976" ],
-      [ "FR", "987" ], [ "FR", "988" ], [ "FR", "20" ], [ "FR", "96" ], [ "FR", nil ] ].each do |country, department|
+      [ "FR", "987" ], [ "FR", "988" ], [ "FR", "96" ], [ "FR", "98" ], [ "FR", nil ] ].each do |country, department|
       %w[relay home].each do |mode|
         assert_raises(CommercialPolicy::DestinationNotAllowed) do
           preview(mode, 7900, country_code: country, department_code: department)
@@ -48,7 +48,7 @@ class CommercialPolicyTest < ActiveSupport::TestCase
   end
 
   test "Corsica follows the owner's approved standard tariffs" do
-    [ "2A", "2B" ].each do |department|
+    %w[20 2A 2B].each do |department|
       %w[relay home].each do |mode|
         assert_equal(mode == "home" ? 890 : 0, preview(mode, 7900, department_code: department))
       end

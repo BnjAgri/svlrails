@@ -17,7 +17,7 @@ class CommercialCheckoutSendcloudTest < ActiveSupport::TestCase
   end
   teardown { cleanup_commercial_checkout }
 
-  test "Sendcloud v3 IGN and Stripe doubles complete the integrated checkout without real HTTP" do
+  test "Sendcloud v3 and Stripe doubles complete the integrated checkout without real HTTP" do
     Stripe::StripeClient.stub(:new, ->(*) { flunk "Real Stripe factory forbidden" }) do
       Net::HTTP.stub(:new, ->(*) { flunk "Real HTTP forbidden" }) do
         @order = quote_and_create(promotion: true)
@@ -31,7 +31,7 @@ class CommercialCheckoutSendcloudTest < ActiveSupport::TestCase
     assert_equal "800", @order.delivery_snapshot.dig("parcel", "parcel", "weight", "value")
     assert_equal @configuration.profile_reference, @order.delivery_snapshot.dig("parcel", "configuration_reference")
     assert_equal 2, @requests.count { |http| http.path == "/api/v3/service-points/000042" }
-    assert @requests.any? { |http| http.uri.host == "data.geopf.fr" }
+    assert_equal [ "panel.sendcloud.sc" ], @requests.map { |http| http.uri.host }.uniq
     assert_not @requests.any? { |http| http.path.match?(/shipments|labels|parcels|orders/) }
     @requests.select { |http| http.path == "/api/v3/shipping-options" }.each do |http|
       body = JSON.parse(http.body)

@@ -82,7 +82,7 @@ class CommercialCheckout
       raise QuoteChanged, "Le devis a changé. Confirmez un nouveau devis." unless quote.quote_digest == accepted.quote_digest
 
       selection = evidence.fetch(:selection)
-      address = selection.fetch("search_address")
+      address = selection.fetch("service")
       recipient = selection.fetch("recipient")
       contractual_attributes = terms_version ? SalesTerms.order_attributes(terms_version) : {}
       customer&.lock!
@@ -99,7 +99,10 @@ class CommercialCheckout
       # or taking an advisory lock inside this transaction.
       StripeCheckoutRequest.build(order: order, generation: 1, settings: @settings)
       PromotionReservations.new.reserve!(order_id: order.id, promotion_code_id: promotion.id) if promotion
-      owner.update!(address: order.shipping_address, postcode: order.shipping_postcode, city: order.shipping_city) if owner && save_address
+      if owner && save_address
+        profile_address = selection.fetch("search_address")
+        owner.update!(address: profile_address.fetch("street"), postcode: profile_address.fetch("postcode"), city: profile_address.fetch("city"))
+      end
       attempt.update!(order: order, customer_draft: nil, customer_draft_expires_at: nil)
       @sandbox&.attach!(order)
       order

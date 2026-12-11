@@ -34,10 +34,12 @@ class CommercialOrderMailerTest < ActiveSupport::TestCase
     body = email.text_part.body.decoded
     [ "Produit fictif 21O-A", sku, "2 × 17,50 € TTC", "34,00 €", "35,00 €", "−1,00 €", @promotion.code,
       "Frais de livraison TTC : 3,90 €", "Total TTC encaissé : 37,90 €", "Point Relais / Locker",
-      "000042", "Relais fictif de test", "2 place Fictive", "1 rue Fictive", "0600000000",
+      "000042", "Relais fictif de test", "2 place Fictive", "0600000000",
       "Nous allons préparer votre commande", "spirulineventoux@gmail.com" ].each { |value| assert_includes body, value }
     refute_includes body, "Autre nom catalogue"
     refute_includes body, "99,00 €"
+    refute_includes body, "1 rue Fictive"
+    assert_equal 1, body.scan("2 place Fictive").size
     html = email.html_part.body.decoded
     [ "2 × 17,50 € TTC", "−1,00 €", @promotion.code, "Frais de livraison TTC : 3,90 €", "Total TTC encaissé : 37,90 €",
       "Relais fictif de test", "000042", "2 place Fictive" ].each { |value| assert_includes html, value }
@@ -49,6 +51,7 @@ class CommercialOrderMailerTest < ActiveSupport::TestCase
     assert_includes admin.body.decoded, "Total TTC encaissé : 37,90 €"
     assert_includes admin.body.decoded, "Relais fictif de test"
     assert_includes admin.body.decoded, "0600000000"
+    assert_equal 1, admin.body.decoded.scan("2 place Fictive").size
   end
 
   test "free delivery is read from the recorded command even after catalogue changes" do

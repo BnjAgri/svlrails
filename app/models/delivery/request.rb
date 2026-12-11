@@ -6,6 +6,7 @@ module Delivery
     include ActiveModel::Model
 
     FIELDS = %w[mode first_name last_name phone country_code street postcode city].freeze
+    POSTCODE_FORMAT = /\A[0-9]{5}\z/
     attr_accessor(*FIELDS)
 
     validates :mode, inclusion: { in: %w[relay home] }
@@ -13,7 +14,7 @@ module Delivery
     validates :country_code, inclusion: { in: [ "FR" ] }
     validates :first_name, :last_name, :city, length: { maximum: 100 }
     validates :street, length: { maximum: 200 }
-    validates :postcode, format: { with: /\A[0-9]{5}\z/ }
+    validates :postcode, format: { with: POSTCODE_FORMAT }
     validates :phone, length: { maximum: 30 }
 
     def initialize(attributes = {})

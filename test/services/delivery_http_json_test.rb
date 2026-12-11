@@ -15,7 +15,6 @@ class DeliveryHttpJsonTest < ActiveSupport::TestCase
       assert_delivery_error(:invalid_request) { @points.post(path) }
     end
     assert_delivery_error(:invalid_request) { @shipping.get("shipping-options") }
-    assert_raises(ArgumentError) { Delivery::HttpJson.new(service: :addresses, authorization: @configuration.authorization) }
     assert_empty @requests
     @handlers[[ "GET", "panel.sendcloud.sc", "/api/v3/service-points" ]] = ->(*) { Response.new("redirect", status: 302, headers: { "location" => "https://other.example.test" }) }
     assert_delivery_error(:invalid_response) { @points.get("service-points") }

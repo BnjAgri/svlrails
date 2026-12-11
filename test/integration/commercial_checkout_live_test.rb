@@ -150,11 +150,65 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
         accept_live_quote(quantity: quantity, mode: mode, department: department, locker: locker)
         create_live_order
         assert_equal [ total, shipping ], [ @order.total_cents, @order.shipping_cents ]
+        assert_equal mode == "home" ? @guest.fetch(:street) : "2 rue Fictive", @order.shipping_address
         assert_equal rate, @order.order_items.sole.tax_rate_bps
         assert_equal @order.total_cents, @order.tax_breakdown.sum { |group| group.fetch("total_excl_tax_cents") + group.fetch("tax_cents") }
         assert_equal locker ? "locker" : mode, @order.delivery_snapshot.dig("selection", "service", "kind")
         emit_live_payment
         assert_equal total, @order.stripe_checkout_attempts.sole.total_cents
+      end
+    end
+  end
+
+  test "guest gets a quote for the selected Locker without geocoding the fictional search address" do
+    @guest.merge!(street: "17 bis  chemin de l’Écart fictif", city: "Lieu-dit Fictif")
+    @point["address"]["city"] = "Commune fictive du Locker"
+
+    live_checkout do
+      assert_no_difference [ "Order.count", "StripeCheckoutAttempt.count" ] do
+        accept_live_quote(locker: true, point_postcode: "84200")
+        assert_select "#checkout-total", "79,00 €"
+        assert_select "#checkout-summary", text: /Locker choisi.*2 rue Fictive.*84200 Commune fictive du Locker/m
+        attempt = CheckoutAttempt.find_by!(token: @attempt_token)
+        selection = attempt.commercial_quote_snapshot.dig("delivery", "selection")
+        assert_equal @guest.fetch(:street), selection.dig("search_address", "street")
+        assert_equal "000042", selection.dig("service", "reference")
+        assert_equal [ "panel.sendcloud.sc" ], @requests.map { |request| request.uri.host }.uniq
+        assert_equal "/api/v3/service-points/000042", @requests.first.path
+        assert_equal 0, @client_constructions
+
+        @handlers[[ "POST", "panel.sendcloud.sc", "/api/v3/service-points/000042/check-availability" ]] = ->(*) { Response.new("data" => { "is_available" => false }) }
+        post quote_commercial_checkout_path, params: { guest: @guest, pickup_reference: "000042" }
+        assert_response :unprocessable_content
+        assert_select "#checkout-errors", text: /livraison n’est pas disponible/
+        assert_select "#checkout-total", count: 0
+        assert_nil attempt.reload.commercial_quote_snapshot
+      end
+    end
+  end
+
+  test "Home submits the entered address and explains a Sendcloud rejection without inventing an address error" do
+    @guest.merge!(street: "17 bis  chemin de l’Écart fictif", city: "Lieu-dit Fictif")
+
+    live_checkout do
+      assert_no_difference [ "Order.count", "StripeCheckoutAttempt.count" ] do
+        accept_live_quote(mode: "home")
+        assert_select "#checkout-total", "87,90 €"
+        assert_select "#checkout-summary", text: /Lieu-dit Fictif/
+        option_requests = @requests.select { |request| request.path == "/api/v3/shipping-options" }
+        assert option_requests.any?
+        option_requests.each do |request|
+          address = JSON.parse(request.body).fetch("to_address")
+          assert_equal @guest.values_at(:street, :postcode, :city), address.values_at("address_line_1", "postal_code", "city")
+        end
+
+        @handlers[[ "POST", "panel.sendcloud.sc", "/api/v3/shipping-options" ]] = ->(*) { Response.new("Message brut fictif", status: 422) }
+        post search_commercial_checkout_path, params: { guest: @guest }
+        assert_response :unprocessable_content
+        assert_select "#checkout-errors", text: /Sendcloud n’a pas confirmé le devis de livraison/
+        assert_select "#checkout-total", count: 0
+        assert_not_includes response.body, "Message brut fictif"
+        assert_equal 0, @client_constructions
       end
     end
   end

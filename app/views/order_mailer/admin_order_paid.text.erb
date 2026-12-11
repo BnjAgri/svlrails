@@ -22,9 +22,11 @@ Livraison : À domicile
 <% else %>
 Mode de livraison non renseigné.
 <% end %>
+<% unless @delivery["mode"] == "relay" && @selection["snapshot_version"] == "21L-selection-v2" %>
 Adresse du destinataire :
 <%= @order.shipping_address %>
 <%= @order.shipping_postcode %> <%= @order.shipping_city %>
+<% end %>
 <% if @admin_order_url %>
 
 Ouvrir la commande dans le back-office : <%= @admin_order_url %>
