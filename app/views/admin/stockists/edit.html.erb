@@ -1,0 +1,6 @@
+<h1>Modifier le point de vente</h1>
+<%= render "form", stockist: @stockist %>
+<hr class="my-4">
+<%= button_to "Supprimer ce point de vente", admin_stockist_path(@stockist), method: :delete,
+  class: "btn btn-outline-danger",
+  form: { data: { turbo_confirm: "Supprimer définitivement le point de vente « #{@stockist.name} » ?" } } %>

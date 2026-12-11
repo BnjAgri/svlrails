@@ -1,0 +1,15 @@
+Nous avons reçu la déclaration de rétractation suivante.
+
+Déclaration envoyée le <%= @withdrawal.submitted_at.utc.strftime("%d/%m/%Y à %H:%M:%S UTC") %>.
+
+Je déclare exercer mon droit de rétractation pour l’achat décrit ci-dessous.
+Nom et prénom : <%= @withdrawal.name %>
+E-mail pour l’accusé de réception : <%= @withdrawal.email %>
+Achat concerné :
+<%= @withdrawal.purchase_details %>
+
+Cet accusé atteste de la réception de la déclaration ; il ne confirme pas un
+remboursement. SVL examinera la demande et répondra par e-mail.
+
+Spiruline Ventoux Luberon
+spirulineventoux@gmail.com

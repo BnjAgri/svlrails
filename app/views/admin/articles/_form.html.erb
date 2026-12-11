@@ -2,9 +2,25 @@
   <%= form.error_notification %>
   <%= form.input :title %>
   <%= form.input :slug, hint: "Unique URL name, using lowercase letters, numbers, and hyphens." %>
-  <%= form.input :content, as: :text, input_html: { rows: 14 }, hint: "Plain text. Paragraphs and line breaks are preserved; HTML is displayed as text." %>
-  <%= form.input :image_url, as: :url, hint: "Optional HTTP or HTTPS image URL." %>
-  <%= form.input :published_at, as: :datetime, html5: true, hint: "Leave blank for a draft. A future date schedules publication." %>
+  <div data-controller="article-editor">
+    <%= form.input :html_content, label: "Contenu mis en forme (HTML)",
+      hint: "Les titres, paragraphes, listes et liens sont autorisés.",
+      input_html: { data: { article_editor_target: "formatted" } } %>
+    <div class="mb-2" data-article-editor-target="toolbar" hidden>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-action="article-editor#insertHeading">
+        Insérer un intertitre
+      </button>
+      <p class="form-text mb-0">En texte simple, sélectionnez le texte à mettre en titre. En HTML, placez le curseur entre deux blocs pour choisir l’emplacement.</p>
+    </div>
+    <%= form.input :content, as: :text, input_html: { rows: 14, data: { article_editor_target: "content" } } %>
+  </div>
+  <%= form.input :image_url, as: :string, hint: "URL HTTP(S) ou chemin de l’image WordPress importée." %>
+  <% if article.wordpress_published_at %>
+    <p class="form-text">Publication d’origine le <%= article.wordpress_published_at.to_date.strftime("%d/%m/%Y") %>.</p>
+  <% end %>
+  <% unless article.stockists_archive? %>
+    <%= form.input :published_at, as: :datetime, html5: true, hint: "Leave blank for a draft. A future date schedules publication." %>
+  <% end %>
   <%= form.button :submit, class: "btn btn-primary" %>
   <%= link_to "Back to articles", admin_articles_path, class: "btn btn-outline-secondary" %>
 <% end %>

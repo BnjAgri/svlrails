@@ -1,0 +1,54 @@
+# Prepared catalogue: review identifier mappings before importing.
+# Product facts checked on 2026-11-17: https://www.spiruline-ventoux-luberon.fr/boutique/
+# 250 g pot format: docs/CORRECTIF_CATALOGUE_21F.md. Existing commercial terms retained.
+# Pot: 250 g net + 39 g empty container; final parcel weight remains unknown.
+- name: Spiruline en paillettes — sachet souple 100 g
+  slug: spiruline-paillettes-sachet-100g
+  sku: SVL-PAIL-S100
+  net_weight_grams: 100
+  packaging_type: Sachet souple
+  description: |-
+    Je cultive, récolte et sèche cette spiruline à ma ferme, au pied du Ventoux. Produite en petites quantités et séchée à basse température, elle se présente en fines paillettes faciles à incorporer à votre alimentation.
+
+    Le sachet de 100 g est idéal pour découvrir ma spiruline ou pour une cure ponctuelle de 3 semaines à 1 mois.
+  ingredients: 100 % spiruline, sans autre ingrédient.
+  active: false
+  price_cents: 1750
+- name: Spiruline en comprimés — 100 g
+  slug: spiruline-comprimes-100g
+  sku: SVL-COMP-100
+  net_weight_grams: 100
+  packaging_type: Sachet
+  description: |-
+    Je cultive et récolte cette spiruline à ma ferme, à Pernes-les-Fontaines, au pied du Ventoux. Après un séchage à basse température, elle est proposée en comprimés pour faciliter sa consommation au quotidien.
+
+    Pas de préparation, pas besoin de la mélanger à un aliment : les comprimés se prennent simplement avec un verre d'eau, à la maison comme en déplacement.
+  ingredients: 100 % spiruline, sans autre ingrédient.
+  active: false
+  price_cents: 2250
+- name: Spirathlon® — sachet 110 g
+  slug: spirathlon-sachet-110g
+  sku: SVL-SPIRATHLON-110
+  net_weight_grams: 110
+  packaging_type: Sachet
+  description: |-
+    Avec Spirathlon®, j'ai associé ma spiruline, cultivée et récoltée à Pernes-les-Fontaines, à de l'acérola, un petit fruit extrêmement riche en vitamine C.
+
+    Naturellement, la spiruline contient pratiquement tout, sauf le gras, le sucre... et la vitamine C. Or cette vitamine C est importante pour fixer le fer que vous apporte la spiruline.
+
+    Cette association, pensée pour les sportifs et les personnes qui ont besoin d'un coup de fouet est non seulement pleine de sens d'un point de vue nutritionnel, mais aussi très agréable avec son petit goût acidulé.
+  ingredients: 100 g de spiruline et 10 g d'acérola. Sans autre ingrédient.
+  active: false
+  price_cents: 2500
+- name: Spiruline en paillettes — pot rigide 250 g
+  slug: spiruline-paillettes-pot-250g
+  sku: SVL-PAIL-P250
+  net_weight_grams: 250
+  packaging_type: Pot rigide en PEHD alimentaire
+  description: |-
+    Je cultive, récolte et sèche cette spiruline à Pernes-les-Fontaines, au pied du Ventoux. Produite en petites quantités et séchée à basse température, elle se présente en fines paillettes faciles à incorporer à votre alimentation.
+
+    Le pot de 250 g, c'est la grande cure : 2 à 3 mois de spiruline pour celles et ceux qui souhaitent en consommer régulièrement.
+  ingredients: 100 % spiruline, sans autre ingrédient.
+  active: false
+  price_cents: 3950

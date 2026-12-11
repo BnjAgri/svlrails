@@ -1,0 +1,15 @@
+Vérification administrative requise : incident de paiement sur la commande n°<%= @order.id %>.
+
+État de la commande : <%= order_mail_status(@order) %>.
+N’expédiez pas cette commande et ne considérez pas qu’un remboursement a été effectué.
+Rapprochez ce paiement dans Stripe et contactez le client si nécessaire.
+Motif : <%= order_mail_incident_reason(@incident.reason) %>
+
+Événement Stripe : <%= @incident.stripe_event_id %>
+Session de paiement : <%= @incident.checkout_session_id %>
+Identifiant de paiement : <%= @incident.payment_intent_id.presence || "non renseigné" %>
+Constaté le : <%= @incident.created_at.utc.strftime("%d/%m/%Y à %H:%M UTC") %>
+Montant constaté : <%= order_mail_amount(@incident.amount_cents, @incident.currency) %>
+
+Spiruline Ventoux Luberon
+Contact : <%= Rails.application.config.x.order_email.from %>

@@ -1,0 +1,127 @@
+<% content_for :title, "#{@preview ? 'Prévisualisation — ' : ''}#{@product.name} | Spiruline Ventoux Luberon" %>
+<% content_for :meta_description, product_meta_description(@product) %>
+<% content_for :full_width, "true" %>
+<% content_for :head do %>
+  <%= tag.link rel: "canonical", href: shop_canonical_url(@product) %>
+  <% if @preview %>
+    <meta name="robots" content="noindex, nofollow">
+  <% else %>
+    <%= json_ld product_structured_data(@product) %>
+    <%= json_ld product_breadcrumb_structured_data(@product) %>
+  <% end %>
+<% end %>
+<% paillettes_sachet = @product.sku == Product::PAILLETTES_LOT_SKU %>
+<% paillettes_pot = @product.sku == "SVL-PAIL-P250" %>
+<% comprimes = @product.sku == "SVL-COMP-100" %>
+<% spirathlon = @product.sku == "SVL-SPIRATHLON-110" %>
+<% with_usage_advice = paillettes_sachet || paillettes_pot || comprimes || spirathlon %>
+<div class="<%= class_names("svl-catalogue svl-product-detail", "svl-product-detail--compact-mobile": with_usage_advice) %>">
+  <div class="svl-home-width svl-catalogue-content">
+    <% if @preview %>
+      <div class="alert alert-warning" role="status">
+        <strong>Prévisualisation administrateur — <%= @product.active? ? "produit actif" : "produit inactif" %>.</strong>
+        Cette vue ne publie pas le produit et ne permet aucun achat.
+        <%= link_to "Modifier la fiche", edit_admin_product_path(@product), class: "alert-link" %>
+      </div>
+    <% end %>
+    <nav aria-label="Fil d’Ariane" class="svl-catalogue-breadcrumb">
+      <%= link_to "Boutique", shop_path %> <span aria-hidden="true">/</span> <span aria-current="page"><%= @product.name %></span>
+    </nav>
+    <article class="svl-product-detail__grid">
+      <%= product_photo(@product) %>
+      <div class="svl-product-detail__summary">
+        <p class="svl-catalogue-eyebrow">Spiruline Ventoux Luberon</p>
+        <%= render "products/availability", product: @product %>
+        <% name, weight = @product.name.partition(/\b(?:100|110|250) g\z/) %>
+        <h1><%= name %><%= tag.span(weight, class: "text-nowrap") if weight.present? %></h1>
+        <% if @product.short_description.present? %>
+          <p class="svl-product-detail__lead"><%= @product.short_description %></p>
+        <% end %>
+        <dl class="svl-product-specs">
+          <% if @product.net_weight_grams %>
+            <div><dt>Poids net</dt><dd><%= @product.net_weight_grams %> g</dd></div>
+          <% end %>
+          <% if @product.packaging_type.present? %>
+            <div><dt>Conditionnement</dt><dd><%= @product.packaging_type %></dd></div>
+          <% end %>
+        </dl>
+        <p class="svl-catalogue-price"><%= shop_price(@product.price_cents) %> <small>TTC</small></p>
+        <p class="svl-catalogue-shipping"><%= with_usage_advice ? "Livraison à domicile ou en Point Relais, calculée dans le panier." : "Hors frais de livraison" %></p>
+        <%= render "products/purchase", product: @product, quantity_selector: true, preview: @preview %>
+      </div>
+    </article>
+    <% details = capture do %>
+      <% if @product.description.present? %>
+        <% description = h(@product.description) %>
+        <% if paillettes_sachet %>
+          <% heading = "Ma spiruline, cultivée et récoltée à Pernes-les-Fontaines" %>
+        <% elsif paillettes_pot %>
+          <% heading = "La grande cure : 250 g de spiruline cultivée à ma ferme" %>
+          <% description = highlight(description, "la grande cure : 2 à 3 mois de spiruline", highlighter: '<strong>\1</strong>') %>
+        <% elsif comprimes %>
+          <% heading = "La pratique : ma spiruline en comprimés" %>
+        <% elsif spirathlon %>
+          <% heading = "La sportive : ma spiruline associée à l'acérola" %>
+        <% else %>
+          <% heading = "À propos de ce produit" %>
+        <% end %>
+        <section aria-labelledby="description-heading">
+          <h2 id="description-heading"><%= heading %></h2>
+          <%= simple_format(description) %>
+        </section>
+      <% end %>
+      <% if @product.ingredients.present? %>
+        <section aria-labelledby="ingredients-heading">
+          <h2 id="ingredients-heading">Composition</h2>
+          <%= simple_format(h(@product.ingredients)) %>
+        </section>
+      <% end %>
+      <% if @product.storage_instructions.present? %>
+        <section aria-labelledby="storage-heading">
+          <h2 id="storage-heading">Conseils de conservation</h2>
+          <%= simple_format(h(@product.storage_instructions)) %>
+        </section>
+      <% end %>
+    <% end %>
+    <div class="svl-product-details">
+      <% if with_usage_advice %>
+        <div class="row g-4 align-items-start">
+          <div class="col-12 col-lg-7 d-grid gap-4">
+            <%= details %>
+          </div>
+          <div class="col-12 col-lg-5">
+            <section class="svl-product-usage" aria-labelledby="usage-heading">
+              <% if comprimes %>
+                <h2 id="usage-heading">Comment prendre ma spiruline en comprimés ?</h2>
+                <p><strong>8 comprimés par jour</strong>, soit environ 5 g de spiruline.</p>
+                <p>Avalez-les de préférence avec <strong>un citron fraîchement pressé, dilué dans un peu d'eau</strong>, ou un autre jus de fruits riche en vitamine C. Un simple verre d'eau convient également.</p>
+                <p>Vous pouvez répartir les prises au cours de la journée si vous le souhaitez.</p>
+              <% else %>
+                <h2 id="usage-heading"><%= spirathlon ? "Comment consommer Spirathlon® ?" : "Comment consommer ma spiruline ?" %></h2>
+                <p><strong>5 g par jour</strong>, soit environ une cuillère à café bien bombée.</p>
+                <% if spirathlon %>
+                  <p><strong>Dissolvez les paillettes</strong> dans un jus de fruits, un yaourt ou une compote. L'acérola apporte naturellement une petite touche acidulée au mélange.</p>
+                <% else %>
+                  <p><strong>Dissolvez les paillettes</strong> dans un jus de fruits, de préférence riche en vitamine C, un yaourt ou une compote. Vous pouvez aussi les saupoudrer sur une salade.</p>
+                <% end %>
+                <p><strong>La règle d'or : ne les chauffez pas</strong>, afin de préserver au mieux leurs qualités nutritionnelles.</p>
+              <% end %>
+            </section>
+          </div>
+        </div>
+      <% else %>
+        <%= details %>
+      <% end %>
+    </div>
+    <% if paillettes_sachet %>
+      <%= render "products/paillettes_lot", product: @product, preview: @preview, show_single_sachet_link: false %>
+    <% elsif paillettes_pot %>
+      <section class="mt-4 mb-2 p-3 p-md-4 border rounded-3" aria-labelledby="pot-duo-heading">
+        <h2 id="pot-duo-heading">Vous consommez régulièrement de la spiruline ?</h2>
+        <p class="mb-1">Découvrez le <strong>Duo de la Ferme : 2 pots de 250 g pour <%= shop_price(@product.price_cents * 2, strip_insignificant_zeros: true) %> TTC</strong>, avec la livraison Mondial Relay offerte en Point Relais ou Locker.</p>
+        <%= link_to "Découvrir le Duo de la Ferme", shop_path(anchor: ("duo-de-la-ferme" if @product.active?)), class: "svl-catalogue-detail-link" %>
+      </section>
+    <% end %>
+    <%= link_to "← Tous les produits", shop_path, class: "svl-catalogue-detail-link" %>
+  </div>
+</div>

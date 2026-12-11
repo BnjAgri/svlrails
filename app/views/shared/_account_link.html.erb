@@ -1,0 +1,7 @@
+<% if user_signed_in? %>
+  <%= link_to label, order_history_path, class: [link_class, ("active" if controller_path == "orders")],
+    aria: { current: ("page" if current_page?(order_history_path)) } %>
+<% else %>
+  <%= link_to label, new_user_session_path(account_destination: "orders"), class: link_class,
+    data: { account_open: "orders", turbo: false }, aria: { haspopup: "dialog" } %>
+<% end %>

@@ -1,22 +1,25 @@
-    <title><%= content_for(:title) || "Svlrails" %></title>
+    <title><%= content_for(:title) || "Spiruline Ventoux Luberon" %></title>
     <% if content_for?(:meta_description) %>
       <meta name="description" content="<%= content_for(:meta_description) %>">
     <% end %>
+    <% if devise_controller? %>
+      <meta name="robots" content="noindex">
+    <% end %>
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="Svlrails">
-    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#004442">
+    <%# History navigation must fetch the current session’s cart count and private pages. %>
+    <meta name="turbo-cache-control" content="no-cache">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
     <%= yield :head %>
 
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
-
-    <link rel="icon" href="/icon.png" type="image/png">
-    <link rel="icon" href="/icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/icon.png">
+    <% if %w[home products].include?(controller_path) %>
+      <%= tag.link rel: "manifest", href: pwa_manifest_path, crossorigin: "use-credentials" %>
+    <% end %>
+    <%= tag.link rel: "icon", href: asset_path("pwa/icon-32.png"), type: "image/png", sizes: "32x32" %>
+    <%= tag.link rel: "apple-touch-icon", href: asset_path("pwa/icon-180.png"), sizes: "180x180" %>
+    <%= tag.meta name: "svl-service-worker", content: pwa_service_worker_path %>
 
     <%# Load Bootstrap before application overrides. %>
     <%= stylesheet_link_tag "bootstrap.min", "application", "data-turbo-track": "reload" %>

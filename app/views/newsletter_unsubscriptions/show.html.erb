@@ -1,0 +1,13 @@
+<% content_for :title, "Désinscription de la newsletter | Spiruline Ventoux Luberon" %>
+<section class="svl-account-card mx-auto">
+  <h1 class="svl-editorial-heading h2">Désinscription de la newsletter</h1>
+  <% if @subscription&.active? %>
+    <p>Confirmez votre désinscription pour ne plus recevoir les nouvelles de la ferme et les offres de Spiruline Ventoux Luberon.</p>
+    <%= button_to "Confirmer ma désinscription", newsletter_unsubscribe_path, params: { token: @token },
+      class: "btn btn-primary svl-shop-button", form: { data: { turbo: false } } %>
+  <% elsif @subscription&.withdrawn? %>
+    <p>Votre désinscription est confirmée.</p>
+  <% else %>
+    <p>Ce lien de désinscription est invalide. Utilisez le lien de votre newsletter la plus récente.</p>
+  <% end %>
+</section>

@@ -1,8 +1,10 @@
 require "test_helper"
+require_relative "../support/stripe_stub"
 
 class AdminOrderTransitionsTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
   include ActionMailer::TestHelper
+  include StripeStub
 
   setup do
     @order = orders(:guest)
@@ -46,7 +48,7 @@ class AdminOrderTransitionsTest < ActionDispatch::IntegrationTest
         original = @order.attributes
         assert_no_enqueued_emails { patch transition_path(transition) }
         assert_response :unprocessable_entity
-        assert_select ".alert-danger", text: "Cannot change #{status} order to #{transition[:to]}"
+        assert_select ".alert-danger", text: "Impossible de passer du statut « #{I18n.t("orders.statuses.#{status}")} » au statut « #{I18n.t("orders.statuses.#{transition[:to]}")} »."
         assert_equal original, @order.reload.attributes
       end
     end
@@ -86,7 +88,7 @@ class AdminOrderTransitionsTest < ActionDispatch::IntegrationTest
 
   test "show displays only the valid transition button and index has none" do
     sign_in users(:admin)
-    labels = { cancel: "Cancel order", mark_sent: "Mark as sent", mark_done: "Mark as completed" }
+    labels = { cancel: "Annuler la commande", mark_sent: "Marquer comme expédiée", mark_done: "Marquer comme terminée" }
     Order.statuses.keys.each do |status|
       @order.update!(status: status)
       get admin_order_path(@order)
@@ -118,6 +120,39 @@ class AdminOrderTransitionsTest < ActionDispatch::IntegrationTest
     assert_response :see_other
     assert @order.reload.sent?
     assert_equal original, @order.attributes.except("status", "sent_at", "updated_at")
+  end
+
+  test "Stripe failure is an explicit cancellation error and cannot send a cancellation email" do
+    sign_in users(:admin)
+    @order.update!(stripe_checkout_session_id: "cs_test_order")
+    config = Rails.application.config.x.stripe
+    previous = config.secret_key
+    config.secret_key = "sk_test_stub"
+    sessions = Object.new
+    sessions.define_singleton_method(:retrieve) { |_| raise Stripe::APIConnectionError, "Simulated failure" }
+    with_stripe_sessions(sessions) do
+      assert_no_enqueued_emails { patch cancel_admin_order_path(@order) }
+    end
+    assert_response :unprocessable_entity
+    assert_select ".alert-danger", text: /La commande reste active/
+    assert @order.reload.pending?
+  ensure
+    config.secret_key = previous
+  end
+
+  test "payment incidents are visible to existing administrators without reopening the order" do
+    sign_in users(:admin)
+    @order.update!(status: :cancelled)
+    @order.stripe_payment_incidents.create!(stripe_event_id: "evt_admin", event_type: "checkout.session.completed",
+      checkout_session_id: "cs_admin", payment_intent_id: "pi_admin", amount_cents: 2400, currency: "eur")
+    get admin_order_path(@order)
+    assert_response :success
+    assert_select ".alert-danger", text: /Vérification administrative requise/
+    assert_select "section[aria-label='Incident de paiement']", text: /evt_admin/
+    assert_select "section[aria-label='Incident de paiement']", text: /pi_admin/
+    assert_select "form[action=?]", mark_sent_admin_order_path(@order), count: 0
+    get admin_orders_path
+    assert_select "td", text: /Paiement à vérifier/
   end
 
   private

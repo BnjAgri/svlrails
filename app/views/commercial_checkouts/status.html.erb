@@ -1,0 +1,83 @@
+<% stripe_success_return = params[:return] == "success" %>
+<% state = checkout_order_state(@order, @generation, stripe_success_return: stripe_success_return) %>
+<% resumable_return = params[:return] == "cancel" && state == :recorded && @generation&.open? && stripe_redirect_enabled? %>
+<% heading, message = resumable_return ? [
+  "Paiement interrompu", "Votre commande est enregistrée. Vous pouvez reprendre le paiement ou demander l’annulation de la commande."
+] : checkout_order_status_copy(state) %>
+<% page_heading = { confirmed: "Merci pour votre commande !", awaiting_confirmation: "Nous vérifions votre paiement" }.fetch(state, "Suivi de votre commande") %>
+<% content_for :title, "#{page_heading} | Spiruline Ventoux Luberon" %>
+<% content_for :head do %><meta name="robots" content="noindex, nofollow"><% end %>
+<div class="svl-checkout mx-auto">
+  <h1 class="svl-editorial-heading"><%= page_heading %></h1>
+  <% if @order.delivery_snapshot.dig("selection", "test_data") == true %>
+    <p class="alert alert-warning">Parcours de test : commande en ligne fermée. Aucune expédition réelle.</p>
+  <% end %>
+  <section class="svl-checkout-section" aria-labelledby="commercial-order-status">
+    <%= tag.h2 heading, id: "commercial-order-status", class: "h4", tabindex: -1, autofocus: flash.any? %>
+    <p id="commercial-order-number"><strong>Commande n° <%= @order.id %></strong></p>
+    <p role="status"><%= message %></p>
+    <% if resumable_return %>
+      <%= button_to "Reprendre le paiement", payment_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn svl-shop-button mb-3", form: { data: { turbo: false } } %>
+    <% end %>
+    <% if state == :confirmed %>
+      <p id="commercial-order-confirmation-email">Vous recevrez un e-mail de confirmation à <strong><%= @order.customer_email %></strong><% if @order.terms_version.present? %>, avec les conditions générales de vente que vous avez acceptées en pièce jointe<% end %>.</p>
+    <% end %>
+    <ul class="list-unstyled">
+      <% @order.order_items.order(:id).each do |item| %><li><%= item.quantity %> × <%= item.product_name %></li><% end %>
+    </ul>
+    <div class="svl-checkout-destinations">
+      <section aria-labelledby="checkout-recipient-heading">
+        <h3 id="checkout-recipient-heading" class="h6">Destinataire</h3>
+        <p><%= @order.shipping_first_name %> <%= @order.shipping_last_name %><br><%= @order.customer_email %></p>
+      </section>
+      <section aria-labelledby="checkout-relay-heading">
+        <% relay = @order.delivery_snapshot.dig("selection", "service") || {} %>
+        <h3 id="checkout-relay-heading" class="h6"><%= { "home" => "Adresse de livraison à domicile", "locker" => "Locker choisi", "relay" => "Point Relais choisi" }.fetch(relay["kind"], "Livraison choisie") %></h3>
+        <p><strong><%= relay["name"] %></strong><br><%= relay["street"] %><br><%= relay["postcode"] %> <%= relay["city"] %></p>
+      </section>
+    </div>
+    <dl class="svl-checkout-totals">
+      <div><dt>Sous-total produits TTC</dt><dd><%= shop_price(@order.subtotal_cents) %></dd></div>
+      <div class="svl-checkout-discount"><dt>Remise totale<% if @order.promotion_snapshot %> (<%= "lots et code " if @order.promotion_snapshot.fetch("quantity_discount_cents", 0).positive? %><%= @order.promotion_snapshot["code"] %>)<% end %></dt><dd>− <%= shop_price(@order.discount_cents) %></dd></div>
+      <div class="svl-checkout-shipping"><dt><%= @order.delivery_snapshot["mode"] == "home" ? "Livraison à domicile" : "Livraison Point Relais / Locker" %></dt><dd><%= @order.shipping_cents.zero? ? "Offerte" : shop_price(@order.shipping_cents) %></dd></div>
+      <div class="svl-checkout-total"><dt>Total TTC</dt><dd id="checkout-total"><%= shop_price(@order.total_cents) %></dd></div>
+    </dl>
+    <% if @order.delivery_commitment.present? %>
+      <% commitment, details = @order.delivery_commitment.split(". ", 2) %>
+      <p class="svl-checkout-delivery-commitment" id="order-delivery-commitment"><strong><%= commitment %></strong><% if details %><br><small><%= details %></small><% end %></p>
+    <% end %>
+    <% if state == :cancelled %>
+      <%= link_to "Retour à la boutique", shop_path %>
+    <% elsif state != :confirmed && !resumable_return %>
+      <%= link_to "Actualiser le suivi", status_commercial_checkout_path(attempt_token: @attempt.token, return: ("success" if stripe_success_return)), data: { turbo: false } %>
+    <% end %>
+    <% if checkout_open? && @order.pending? && !%i[review_required awaiting_confirmation].include?(state) %>
+      <div class="svl-checkout-actions mt-3">
+        <% if !resumable_return && stripe_redirect_enabled? && (@generation&.prepared? || @generation&.creating? || @generation&.open?) %>
+          <%= button_to @generation.configuration_snapshot["livemode"] ? "Continuer vers le paiement" : "Continuer vers le paiement de test", payment_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn svl-shop-button", form: { data: { turbo: false } } %>
+        <% end %>
+        <% if @generation.nil? || @generation.prepared? || @generation.creating? %>
+          <%= button_to "Reprendre la préparation du paiement", prepare_payment_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn btn-outline-primary", form: { data: { turbo: false } } %>
+        <% end %>
+        <%= button_to "Vérifier et annuler la commande", cancel_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn btn-outline-primary", form: { data: { turbo: false } } %>
+      </div>
+      <p class="small mt-3">Un retour du navigateur ou une demande d’annulation ne confirme jamais l’absence de paiement. Une vérification financière est nécessaire avant de confirmer l’annulation.</p>
+    <% end %>
+    <% if @order.delivery_snapshot.dig("selection", "test_data") == true %>
+      <button type="button" class="btn svl-shop-button" disabled>Paiement Stripe bientôt disponible</button>
+    <% end %>
+  </section>
+  <% if state == :confirmed %>
+    <section id="newsletter" class="svl-checkout-section" aria-labelledby="newsletter-heading">
+      <h2 id="newsletter-heading" class="h4">Newsletter</h2>
+      <%= form_with url: subscribe_newsletter_commercial_checkout_path, data: { turbo: false } do %>
+        <%= hidden_field_tag :attempt_token, @attempt.token %>
+        <div class="form-check mb-3">
+          <%= check_box_tag :newsletter_consent, "1", false, required: true, class: "form-check-input" %>
+          <%= label_tag :newsletter_consent, NewsletterSubscription::ORDER_CONFIRMATION_TEXT, class: "form-check-label" %>
+        </div>
+        <%= submit_tag "M’inscrire", class: "btn btn-primary svl-shop-button" %>
+      <% end %>
+    </section>
+  <% end %>
+</div>

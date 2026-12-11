@@ -13,7 +13,7 @@ class FarmTest < ActionDispatch::IntegrationTest
     assert_select ".svl-farm .svl-composition-subtitle", text: "100 % locale, pour une qualité optimale"
     assert_equal [ "Description", "Philosophie", "Médias" ], css_select(".svl-farm h2").map(&:text)
     assert_select ".svl-farm .svl-composition-card__body p", count: 3
-    assert_select ".svl-farm strong", text: "dix ans d’amélioration continue, d’expérimentations, d’innovation"
+    assert_select ".svl-farm strong", text: "quinze ans d’amélioration continue, d’expérimentations, d’innovation"
     assert_select ".svl-farm strong", text: "une priorité absolue à la qualité sur la quantité"
     assert_no_match(/fruit de de|\[\/?et_pb_|<o:p/, response.body)
     assert_select ".svl-farm a[href=?]", blog_path, text: "Les reportages média"
@@ -41,7 +41,7 @@ class FarmTest < ActionDispatch::IntegrationTest
   test "composition links to the farm and canonical tags stay specific to each page" do
     get composition_path
     assert_response :success
-    assert_select ".svl-composition-actions a[href=?]", farm_path, text: "le site de production"
+    assert_select ".svl-composition-actions a[href=?]", farm_path, text: "Découvrir la ferme"
     assert_select "link[rel=canonical][href='https://www.spiruline-ventoux-luberon.fr/composition/']", count: 1
     get "/ferme-local"
     assert_response :success

@@ -1,0 +1,18 @@
+<%= simple_form_for [:admin, stockist] do |form| %>
+  <%= form.error_notification message: stockist.errors.full_messages.to_sentence %>
+  <%= form.input :name, label: "Nom" %>
+  <%= form.input :address, label: "Adresse et code postal" %>
+  <%= form.input :city, label: "Commune" %>
+  <%= form.input :website_url, as: :url, label: "Site web" %>
+  <fieldset class="border rounded p-3 mb-3">
+    <legend class="float-none w-auto px-2 fs-5">Coordonnées facultatives</legend>
+    <p class="form-text">Saisissez les deux valeurs en degrés décimaux ou laissez les deux champs vides.</p>
+    <div class="row">
+      <div class="col-sm-6"><%= form.input :latitude, label: "Latitude", input_html: { min: -90, max: 90, step: "any" } %></div>
+      <div class="col-sm-6"><%= form.input :longitude, label: "Longitude", input_html: { min: -180, max: 180, step: "any" } %></div>
+    </div>
+  </fieldset>
+  <%= form.input :visible, label: "Adresse confirmée, visible sur le site" %>
+  <%= form.button :submit, "Enregistrer", class: "btn btn-primary" %>
+  <%= link_to "Retour aux points de vente", admin_stockists_path, class: "btn btn-outline-secondary" %>
+<% end %>

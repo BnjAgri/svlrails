@@ -1,0 +1,39 @@
+<% holds = order.shipping_holds.includes(:blocked_by, :released_by).order(created_at: :desc, id: :desc).to_a %>
+<% active_hold = holds.find(&:active?) %>
+<% released_holds = holds.reject(&:active?) %>
+<% if order.payment_recorded? || holds.any? || @shipping_hold_error %>
+  <section id="shipping-hold" class="border p-3 my-3" aria-labelledby="shipping-hold-title">
+    <h2 class="h4" id="shipping-hold-title">Blocage d’expédition</h2>
+    <% if @shipping_hold_error %>
+      <p class="alert alert-danger" role="alert"><%= @shipping_hold_error %></p>
+    <% end %>
+    <% if active_hold %>
+      <div class="alert alert-warning">
+        <p><strong>Expédition bloquée</strong></p>
+        <p class="mb-0">Blocage posé le <%= time_tag active_hold.created_at.in_time_zone("Europe/Paris"), format: :long %> par <%= active_hold.blocked_by.email %>. Les transmissions depuis Rails sont suspendues.</p>
+      </div>
+      <% if order.sendcloud_order_id %>
+        <p>Cette commande est déjà importée dans Sendcloud.</p>
+      <% elsif order.sendcloud_integration_id %>
+        <p>Une transmission a pu atteindre Sendcloud. Recherchez la commande n° <%= order.id %> dans les commandes entrantes.</p>
+      <% end %>
+      <% if order.sendcloud_integration_id %>
+        <p>Avant de rembourser, vérifiez l’état du colis et de son étiquette dans Sendcloud. Si le colis est encore à la ferme, mettez-le de côté et annulez l’étiquette si nécessaire.</p>
+        <p><%= link_to "Ouvrir Sendcloud", Delivery::SendcloudOrders::INCOMING_URL, rel: "noopener noreferrer" %></p>
+      <% end %>
+      <%= button_to "Lever le blocage", release_shipping_hold_admin_order_path(order), method: :patch,
+        params: { shipping_hold_id: active_hold.id }, class: "btn btn-outline-secondary" %>
+    <% elsif order.payment_recorded? %>
+      <p>Bloquez l’expédition avant de rembourser la commande dans Stripe.</p>
+      <%= button_to "Bloquer l’expédition", block_shipping_admin_order_path(order), method: :patch, class: "btn btn-outline-danger" %>
+    <% end %>
+    <% if released_holds.any? %>
+      <h3 class="h6 mt-3">Blocages levés</h3>
+      <ul class="mb-0">
+        <% released_holds.each do |hold| %>
+          <li>Blocage posé le <%= time_tag hold.created_at.in_time_zone("Europe/Paris"), format: :long %> par <%= hold.blocked_by.email %>. Levé le <%= time_tag hold.released_at.in_time_zone("Europe/Paris"), format: :long %> par <%= hold.released_by.email %>.</li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+<% end %>

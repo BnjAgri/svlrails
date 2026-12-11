@@ -1,0 +1,29 @@
+<div class="modal fade svl-account-modal" id="customer-account" tabindex="-1" aria-labelledby="customer-account-title"
+    data-client-auth-target="dialog" data-action="shown.bs.modal->client-auth#focus hidden.bs.modal->client-auth#restoreFocus submit->client-auth#submit">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header border-0 align-items-start">
+        <h2 class="modal-title svl-editorial-heading h4" id="customer-account-title">Votre espace client</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <div class="modal-body pt-0">
+        <div class="row g-2 mb-3" role="group" aria-label="Accès à votre compte">
+          <div class="col-6"><button type="button" class="btn w-100 svl-account-choice" aria-pressed="true" data-client-auth-target="choice" data-kind="login" data-action="client-auth#switch">Se connecter</button></div>
+          <div class="col-6"><button type="button" class="btn w-100 svl-account-choice" aria-pressed="false" data-client-auth-target="choice" data-kind="signup" data-action="client-auth#switch">Créer un compte</button></div>
+        </div>
+        <p class="alert alert-danger" role="alert" data-client-auth-target="error" hidden></p>
+        <div data-client-auth-target="panel" data-kind="login">
+          <%= render "devise/shared/credentials", record: nil, kind: :login, in_modal: true %>
+          <div class="svl-account-links mt-3">
+            <%= link_to "Mot de passe oublié ?", new_user_password_path, data: { turbo: false } %>
+            <%= link_to "Renvoyer le lien de confirmation", new_user_confirmation_path, data: { turbo: false } %>
+          </div>
+        </div>
+        <div data-client-auth-target="panel" data-kind="signup" hidden>
+          <p>Un lien de confirmation vous sera envoyé par e-mail pour accéder à vos commandes.</p>
+          <%= render "devise/shared/credentials", record: nil, kind: :signup, in_modal: true %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

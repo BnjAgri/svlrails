@@ -3,13 +3,16 @@ require "application_system_test_case"
 class FrontendTest < ApplicationSystemTestCase
   test "admin keeps Bootstrap presentation after navigating from the storefront" do
     visit root_url
-    click_link "Connexion"
-    find("#user_email").set(users(:admin).email)
-    find("#user_password").set("password123")
-    find("input[type=submit]").click
+    click_link "Mes commandes"
+    within "#customer-account.show form[data-client-auth-form='login']" do
+      fill_in "Adresse e-mail", with: users(:admin).email
+      fill_in "Mot de passe", with: "password123"
+      click_button "Se connecter"
+    end
+    assert_current_path order_history_path
     assert_selector "body.svl-public"
     visit admin_root_url
-    assert_selector "h1", text: "Admin dashboard"
+    assert_selector "h1", text: "Tableau de bord"
     assert_selector "main.container.py-5"
     assert_no_selector "body.svl-public"
     assert_no_selector ".svl-header, .svl-footer"
@@ -26,13 +29,10 @@ class FrontendTest < ApplicationSystemTestCase
     find("button[aria-label='Afficher le menu']").click
     assert_selector "#public-navigation.show"
     assert_selector "button[aria-expanded='true']"
-    within "#public-navigation" do
-      click_link "Panier"
-    end
-    assert_selector "h1", text: "Shopping cart"
+    find(".svl-navbar-basket").click
+    assert_selector "h1", text: "Votre panier"
     assert_selector "#public-navigation", visible: :hidden
-    find("footer").scroll_to(:bottom)
-    assert_selector "footer img"
+    assert_selector ".svl-navbar-logo"
     page.document.synchronize do
       assert_equal 0, page.evaluate_script("Array.from(document.images).filter(image => !image.complete || image.naturalWidth === 0).length")
     end
@@ -46,7 +46,7 @@ class FrontendTest < ApplicationSystemTestCase
 
   test "Bootstrap and Stimulus work on the public homepage" do
     visit root_url
-    assert_selector "h1", text: "Source naturelle de protéines pour votre vitalité"
+    assert_selector "h1", text: "Spiruline artisanale à Pernes-les-Fontaines"
 
     # Exercise the real ES modules without adding demo controls to the homepage.
     page.execute_script <<~JS

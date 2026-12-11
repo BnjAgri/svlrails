@@ -1,0 +1,31 @@
+<%= @message %>
+
+Commande n°<%= @order.id %>
+<% @items.each do |item| %>
+- <%= item.display_product_name %> : <%= item.quantity %> × <%= order_mail_amount(item.unit_price_cents) %> TTC
+<% end %>
+Total TTC encaissé : <%= order_mail_amount(@order.total_cents) %>
+
+Client : <%= @order.shipping_first_name %> <%= @order.shipping_last_name %>
+E-mail : <%= @order.customer_email %>
+<% if @selection.dig("recipient", "phone").present? %>
+Téléphone : <%= @selection.dig("recipient", "phone") %>
+<% end %>
+
+<% if @delivery["mode"] == "relay" %>
+Livraison : <%= @service["kind"] == "locker" ? "Locker" : "Point Relais" %>
+<%= @service["name"] %> — Référence <%= @delivery["relay_reference"] || @service["reference"] %>
+<%= @service["street"] %>
+<%= @service["postcode"] %> <%= @service["city"] %>
+<% elsif @delivery["mode"] == "home" %>
+Livraison : À domicile
+<% else %>
+Mode de livraison non renseigné.
+<% end %>
+Adresse du destinataire :
+<%= @order.shipping_address %>
+<%= @order.shipping_postcode %> <%= @order.shipping_city %>
+<% if @admin_order_url %>
+
+Ouvrir la commande dans le back-office : <%= @admin_order_url %>
+<% end %>

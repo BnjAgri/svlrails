@@ -1,0 +1,17 @@
+<%= simple_form_for [:admin, promotion_code] do |form| %>
+  <%= form.error_notification message: promotion_code.errors.full_messages.to_sentence %>
+  <%= form.input :code, label: "Code", hint: "Unique sans distinction de casse. Lettres, chiffres, tirets et underscores ; 64 caractères maximum." %>
+  <fieldset class="border rounded p-3 mb-3">
+    <legend class="float-none w-auto px-2 fs-5">Réduction : un seul des deux champs</legend>
+    <%= form.input :discount_percent, label: "Réduction en pourcentage", input_html: { min: "0.01", max: 100, step: "any" }, hint: "Exemple : 12.5 = 12,5 %. Laisser vide pour une remise fixe." %>
+    <%= form.input :fixed_amount_cents, label: "Réduction fixe en centimes", input_html: { min: 1, max: 2_147_483_647, step: 1 }, hint: "Exemple : 500 = 5 €. Laisser vide pour une remise en pourcentage." %>
+  </fieldset>
+  <%= form.input :starts_at, as: :datetime, html5: true, label: "Début de validité", hint: "Facultatif, inclus. Fuseau : #{Time.zone.name}." %>
+  <%= form.input :ends_at, as: :datetime, html5: true, label: "Fin de validité", hint: "Facultatif, exclue : le code cesse d’être valide à cet instant. Fuseau : #{Time.zone.name}." %>
+  <%= form.input :minimum_subtotal_cents, label: "Minimum de produits TTC en centimes", input_html: { min: 0, max: 2_147_483_647, step: 1 }, hint: "Facultatif, avant remise et hors frais de livraison." %>
+  <%= form.input :max_uses, label: "Nombre maximal d’utilisations", input_html: { min: 1, max: 2_147_483_647, step: 1 }, hint: "Facultatif : quota global. Aucun quota n’est consommé par une simple validation." %>
+  <%= form.input :once_per_customer, label: "Une utilisation par adresse email", hint: "Email normalisé ; une adresse email ne prouve pas l’identité d’une personne." %>
+  <%= form.input :active, label: "Code actif" %>
+  <%= form.button :submit, "Enregistrer", class: "btn btn-primary" %>
+  <%= link_to "Retour aux codes", admin_promotion_codes_path, class: "btn btn-outline-secondary" %>
+<% end %>

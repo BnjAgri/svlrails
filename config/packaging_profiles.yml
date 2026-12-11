@@ -1,0 +1,59 @@
+# Owner-confirmed physical measurements, ticket 21P-B, 2026-10-21.
+# Physical capacity never certifies carrier acceptance. No operational registration.
+E/5:
+  name: Enveloppe à bulles E/5
+  validation_state: validated
+  validation_reference: OWNER-21PB-E5
+  exterior_dimensions_mm: [240, 280, 50]
+  packaging_weight_grams: 10
+  reference_trial:
+    description: Deux pots de 250 g
+    observed_weight_grams: 620
+    contents: {SVL-PAIL-P250: 2}
+    unit_shipping_weights_grams: {SVL-PAIL-P250: 300}
+  family_capacity:
+    kind: pot
+    maximum_units: 2
+    validation_reference: OWNER-21PB-E5-TWO-POTS
+    unit_shipping_weights_grams: {SVL-PAIL-P250: 300}
+G/7:
+  name: Enveloppe à bulles G/7
+  validation_state: validated
+  validation_reference: OWNER-21PB-G7
+  exterior_dimensions_mm: [350, 260, 100]
+  packaging_weight_grams: 20
+  reference_trial:
+    description: Six sachets souples, références non précisées
+    observed_weight_grams: 700
+  # Same flexible product family, at most the six units physically tried.
+  # This validates fit only, never an exact gross weight for every composition.
+  family_capacity:
+    kind: soft
+    maximum_units: 6
+    validation_reference: OWNER-21PB-G7-SIX-SOFT
+    unit_shipping_weights_grams: {SVL-PAIL-S100: 110, SVL-COMP-100: 110, SVL-SPIRATHLON-110: 120}
+CARTON_M:
+  name: Carton M
+  validation_state: validated
+  validation_reference: OWNER-21PB-CARTON-M
+  exterior_dimensions_mm: [280, 130, 150]
+  packaging_weight_grams: 145
+  reference_trial:
+    description: Trois pots de 250 g
+    observed_weight_grams: 1350
+    contents: {SVL-PAIL-P250: 3}
+    unit_shipping_weights_grams: {SVL-PAIL-P250: 300}
+  # B10-B: owner confirmed ten paillettes sachets fit in the closed carton.
+  # Owner's ~1200 g is an estimate, not an observed weighing. Conditioned
+  # products plus tare remain 10 * 110 + 145 = 1245 g (proposal: 1250 g).
+  capacity_checks:
+    - contents: {SVL-PAIL-S100: 10}
+      unit_shipping_weights_grams: {SVL-PAIL-S100: 110}
+      fits: true
+      validation_state: validated
+      validation_reference: OWNER-B10B-TEN-PAILLETTES-CARTON-M
+  family_capacity:
+    kind: pot
+    maximum_units: 3
+    validation_reference: OWNER-21PB-CARTON-M-THREE-POTS
+    unit_shipping_weights_grams: {SVL-PAIL-P250: 300}

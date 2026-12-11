@@ -1,18 +1,35 @@
-<h1>Order #<%= @order.id %></h1>
-<p>Status: <%= @order.status %></p>
+<h1 class="svl-editorial-heading">Commande n°<%= @order.id %></h1>
+<p>Statut : <%= @order.payment_review_required? ? "Paiement en cours de vérification" : order_status_label(@order.status) %></p>
 <% if @order.pending? %>
-  <p>Payment confirmation is pending. Returning from Stripe does not confirm payment.</p>
+  <p>Le paiement est en attente de confirmation par Stripe.</p>
 <% end %>
-<table class="table">
-  <thead><tr><th>Product</th><th>Quantity</th><th>Unit price (EUR)</th><th>Line total (EUR)</th></tr></thead>
-  <tbody>
-    <% @items.each do |item| %>
-      <tr><td><%= item.product.name %></td><td><%= item.quantity %></td><td><%= cart_price(item.unit_price_cents) %></td><td><%= cart_price(item.unit_price_cents * item.quantity) %></td></tr>
-    <% end %>
-  </tbody>
-</table>
-<p class="fw-bold">Total: <%= cart_price(@order.total_cents) %> EUR</p>
-<% if @order.pending? %>
-  <%= button_to "Pay with Stripe", order_payment_path(@order), class: "btn btn-primary", form: { data: { turbo: false } } %>
+<div class="table-responsive">
+  <table class="table">
+    <thead><tr><th>Produit</th><th>Quantité</th><th>Prix unitaire (€)</th><th>Total après remise (€)</th></tr></thead>
+    <tbody>
+      <% @items.each do |item| %>
+        <tr><td><%= item.display_product_name %></td><td><%= item.quantity %></td><td><%= cart_price(item.unit_price_cents) %></td><td><%= cart_price(item.unit_price_cents * item.quantity - item.discount_cents.to_i) %></td></tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<% if @order.commercial_version.present? %>
+  <% if @order.delivery_snapshot["mode"] == "relay" %>
+    <% point = @order.delivery_snapshot.dig("selection", "service") || {} %>
+    <p><strong><%= point["kind"] == "locker" ? "Locker" : "Point Relais" %></strong><br>
+      <%= point["name"] %><br><%= point["street"] %>, <%= point["postcode"] %> <%= point["city"] %></p>
+  <% else %>
+    <p><strong>Livraison à domicile</strong><br>
+      <%= @order.shipping_address %>, <%= @order.shipping_postcode %> <%= @order.shipping_city %></p>
+  <% end %>
+  <p>Frais de livraison : <%= shop_price(@order.shipping_cents) %></p>
 <% end %>
-<%= link_to "Back to cart", cart_path, class: "btn btn-outline-secondary" %>
+<p class="fw-bold">Total : <%= shop_price(@order.total_cents) %></p>
+<% if @renewable_order %>
+  <%= button_to "Renouveler cette commande", renew_order_path(@order), class: "btn btn-primary svl-shop-button",
+    form: { class: "d-inline-block", data: { turbo: false } } %>
+<% end %>
+<%= link_to "Retour au panier", cart_path, class: "btn btn-outline-secondary" %>
+<% if current_user && current_user.id == @order.user_id %>
+  <%= link_to "Mes commandes", order_history_path, class: "btn btn-link" %>
+<% end %>

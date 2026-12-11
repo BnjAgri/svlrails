@@ -1,0 +1,151 @@
+# Feuille de route de SVL Rails
+
+L’objectif immédiat est l’ouverture de la boutique après vérification de la cible et recette de la chaîne de commande. L’[état de reprise](HANDOVER.md) porte les constats et leurs dates. Les [décisions](DECISIONS.md) cadrent les changements.
+
+## Chantiers de contenu
+
+### Page Composition — réorganisation validée en local
+
+La page présente l’introduction, la composition nutritionnelle, la production à la ferme puis Spirathlon®. Les actions de production mènent à la boutique, à la page Consommation et à la ferme. L’encart Spirathlon® reçoit les liens de l’accueil et de Consommation et reprend la recette de la fiche. [Recette et captures](HANDOVER.md#réorganisation-de-la-page-composition)
+
+### Présentation de Spirathlon® — recette locale des trois emplacements
+
+L’accueil mène à l’encart Composition, qui explique l’association, affiche le format et le prix du catalogue et mène à la fiche produit. La boutique montre le repère de vitamine C et conserve l’ajout au panier. Rapprocher la teneur de vitamine C de l’étiquetage avant publication. [Recette et captures](HANDOVER.md#présentation-de-spirathlon)
+
+### « Mes commandes » — recette locale terminée le 9 décembre
+
+L’audit `6d024f7` a relevé les limites de rattachement et de reprise. `d265710` implémente ces parcours et `60a128e` corrige l’accès depuis la navbar. La recette du 9 décembre confirme le rattachement d’une seule commande après achat invité Stripe test, depuis un autre navigateur et après vérification de l’e-mail. Le panier, la saisie et le choix de livraison reprennent après connexion. Le banc confirme le dernier domicile proposé, la vérification et la confirmation de l’ancien point, l’enregistrement de l’adresse sur accord et le libellé corrigé de la première vérification du domicile. [Résultats de recette](HANDOVER.md#recette-du-9-décembre--mes-commandes-validé-en-local)
+
+Rejouer après déploiement autorisé la vérification de l’ancien point auprès de Sendcloud, la remise des messages Devise et du reçu et l’hôte de leurs liens. La revue du 11 décembre confirme la fermeture du checkout Heroku.
+
+### Renouveler une commande depuis l’historique — validé en local
+
+« Renouveler cette commande » ajoute au panier en cours les articles disponibles d’une commande payée du compte. Les références communes cumulent leurs quantités dans la limite habituelle. Le panier affiche les prix et offres du jour, les changements de prix unitaire et les quantités écartées. Le client peut ajuster le panier avant de poursuivre le checkout. [Recette](HANDOVER.md#renouveler-une-commande-depuis-lhistorique)
+
+### Consentement newsletter et export des abonnements actifs — validés en local
+
+Le suivi de paiement confirmé propose l’inscription facultative en invité et avec un compte. L’accord est conservé par adresse, le retrait demande une confirmation sans compte, et le back-office exporte les abonnements actifs avec leur lien individuel. Prévoir la migration et vérifier l’hôte des liens de l’export lors de la recette de préouverture autorisée. [Recette](HANDOVER.md#newsletter-après-paiement-et-export-administratif)
+
+### Blog historique — publications et redirections vérifiées en local
+
+`f7fab77` publie Trail et Cyclisme à leur date historique avec les attributions validées. Leurs anciennes URL redirigent en 301 vers leurs fiches, et « Dans les médias... » garde son URL historique. Les deux anciennes entrées des revendeurs mènent à `/points-de-vente/`. **Publier « Protéines, que vous apporte vraiment la spiruline ? » avec son texte historique intégral et la date du 21 janvier 2022.** Le 11 décembre, la recette locale du candidat confirme sa présence dans le blog et le sitemap, sa fiche en 200 et les 301 directes depuis le permalien WordPress et `/?p=2107`. Rejouer ces contrôles après déploiement. [Verdicts et relevé HTTP](HANDOVER.md#bouclage-du-blog-historique) · [Migration](../db/migrate/20261208181000_publish_wordpress_protein_article.rb) · [Snapshot](../db/blog_wordpress_2026_10_08.json)
+
+### Valider les points de vente et la carte Mapbox
+
+Le 11 décembre, `/points-de-vente/` affiche les sept revendeurs confirmés. Les données de la carte contiennent huit repères, marché compris. [Page Rails](../app/views/stockists/index.html.erb) · [Liste confirmée](../db/stockists_confirmed.yml) · [Revue Heroku](HANDOVER.md#revue-de-préouverture-heroku-du-11-décembre)
+
+Faire confirmer avec le propriétaire les points toujours actifs, les adresses et les coordonnées. Vérifier sur mobile et ordinateur que chaque repère correspond à la bonne fiche et que les itinéraires sont utilisables. Tester la carte chargée, absente et en échec de chargement, avec la liste et ses liens toujours consultables. Rejouer les deux redirections historiques sur le candidat. Sur `v54`, `/2420-2/` redirige vers les points de vente et `/?p=2420` sert encore l’accueil. [Comportement prévu](ARCHITECTURE.md#vitrine-blog-et-continuité-wordpress)
+
+## 1. Revue de préouverture Heroku en lecture seule
+
+La revue confirme `v54` sur `6bf7f817e2659091c06e03df6c70097fc4093f2e`, la vitrine accessible, les quatre SKU visibles et `/commande` en HTTP 403. Le candidat local `preproduction` à `c53f22b2ccbc04a5ff0e20f2cb18d776065db2e7` contient les corrections A à D. Six migrations restent à appliquer. Le rôle administrateur de Benjamin est vérifié et sa confirmation par e-mail attend Devise sur la cible. La dernière sauvegarde réussie est `a044` et la release de repli du prochain déploiement est `v54`. [Constats et migrations](HANDOVER.md#revue-de-préouverture-heroku-du-11-décembre)
+
+La configuration Heroku est relevée pour Stripe, Sendcloud, Gmail, Solid Queue et les hôtes. Le routeur a masqué la requête fictive sur la release active. Les preuves de remise des emails, du parcours de paiement, de livraison et d’expédition restent à produire sur le candidat. Le verdict d’ouverture reste **NO-GO**. [Recette du candidat](HANDOVER.md#recette-du-candidat-après-autorisation)
+
+## 2. Régler les points d’ouverture confirmés
+
+**Terminé — Mise à niveau et recette de la vitrine Heroku.** La dernière release déployée et vérifiée au 4 décembre est `v54` sur `6bf7f81`. Les quatre migrations éditoriales, les fiches et le lot fidélité ont été vérifiés. Le checkout reste fermé. [Compte rendu du déploiement](HANDOVER.md#déploiement-heroku-et-recette-de-la-vitrine-du-4-décembre)
+
+1. **Terminé en local —** Aperçu livraison vérifié pour le domicile, le Point Relais et le Locker avec intégrations simulées. L’éligibilité a ensuite été vérifiée avec Sendcloud réel. La préparation de l’expédition reste dans la recette commerciale. [Recette locale](HANDOVER.md#aperçu-livraison-local)
+2. **Terminé en local —** Panier refait pour mobile et ordinateur. La redirection après ajout est conservée, « Ajouter d’autres produits » rejoint le bloc « Commander » et le badge Panier affiche le total des unités, visible sur mobile et masqué à zéro. [Recette du panier](HANDOVER.md#panier)
+3. **Terminé en local —** Les coordonnées, la livraison, le total et les CGV tiennent sur une seule page avant Stripe. Benjamin a validé le widget officiel Sendcloud. Le Locker, le Point Relais et le domicile ont passé les contrôles d’éligibilité Sendcloud avec l’expéditeur SVL, et Rails a affiché les récapitulatifs et les montants attendus. [Passation](HANDOVER.md#checkout-sur-une-page)
+4. **Finaliser les CGV et vérifier la rétractation.** Préparer des CGV courtes en français courant, le formulaire type en annexe et l’encadré officiel des garanties. Vérifier la version acceptée et jointe au mail de confirmation, le lien et le parcours de rétractation en ligne ainsi que son accusé de réception. Reprendre la clause de non-retrait déjà validée. La réexpédition se fait à la demande du client et au coût réel du nouvel envoi, sans supplément si l’erreur vient de SVL ou du transporteur. Valider aussi les coordonnées du vendeur, la médiation, le traitement fiscal et la cohérence du texte avec le port compris du lot fidélité. [CGV v5, article 4](../config/sales_terms/b10-e2-2026-11-18-v5.txt)
+5. Vérifier avec le propriétaire les références et textes à publier. Reprendre les preuves datées disponibles pour Stripe, Sendcloud, les emails et les sauvegardes et compléter les vérifications manquantes.
+6. Valider le candidat et les prérequis du déploiement, puis reprendre sous autorisation le schéma, la confirmation administrateur, Solid Cache et le routeur avant la commande contrôlée. Rejouer Consommation, FAQ et CGV sur mobile et ordinateur avec les textes et liens validés. [Ordre de recette](HANDOVER.md#recette-du-candidat-après-autorisation)
+
+**Résultat attendu** — Cible de recette prête, catalogue et conditions validés, parcours de paiement, notifications et expédition configurés pour le périmètre autorisé. [Règles de livraison et de TVA](DECISIONS.md#livraison-et-calcul-commercial) · [Contrat et demandes clients](ARCHITECTURE.md#emails-demandes-clients-et-administration)
+
+### Back-office — recette locale du 11 décembre
+
+Pagination et statuts des commandes, suppression des points de vente et intertitres des articles prêts pour relecture avant commit. Rejouer ces trois parcours sur le candidat lors de la recette autorisée. [Passation](HANDOVER.md#améliorations-du-back-office-du-11-décembre)
+
+### Audit de sécurité avant ouverture
+
+Ruby 3.3.14 est verrouillé et Brakeman 8.1.1 ne signale plus la CVE-2026-132825 en local. Obtenir une CI verte sur le commit candidat avant fusion et vérifier la version Ruby du build Heroku au déploiement autorisé. [Mise à jour de Ruby](HANDOVER.md#mise-à-jour-de-ruby-du-11-décembre) · [Avis Ruby](https://www.ruby-lang.org/en/news/2026/11/18/multiple-vulnerabilities-in-regexp-and-string/)
+
+Bundler Audit passe en local avec la base d’avis actualisée après les mises à jour ciblées de Rails et des dépendances concernées. Rejouer l’audit dans GitHub Actions sur le candidat publié avant fusion et déploiement. [Mises à jour de sécurité de la PR 30](HANDOVER.md#mises-à-jour-de-sécurité-de-la-pr-30-du-11-décembre)
+
+L’audit local du 9 décembre 2026 a couvert les soumissions publiques, Turbo et Stimulus, « Mes commandes », le checkout, le webhook Stripe, la newsletter et le back-office sur `59a1d13f8df22655c8f20c58713d0059ed867eb2`. Le verdict d’ouverture reste **NO-GO** tant que les écarts bloquants et les contrôles de la cible attendent leur validation.
+
+1. **Accès et checkout, écarts A, B et C.** Recette locale validée dans `251cff8`. Après déploiement, vérifier la confirmation Devise, la reprise de livraison, le cache PostgreSQL et un seuil HTTP 429. La preuve du cumul entre dynos attend une recette avec deux dynos web. Rejouer le masquage du routeur sur le retour Stripe et vérifier le filtrage Rails. [Seuils et preuve locale](HANDOVER.md#sécuriser-les-accès-et-le-checkout)
+2. **Blocage d’expédition avant remboursement, écart D.** Recette locale validée dans `c53f22b`. Vérifier sur la cible la migration et le refus de transmission Sendcloud sur une commande payée bloquée. Bloquer dans Rails, vérifier Sendcloud si nécessaire et rembourser manuellement dans Stripe. [Procédure opérateur](HANDOVER.md#bloquer-lexpédition-avant-un-remboursement-manuel)
+3. **Réservations promotionnelles abandonnées, écart E.** Garder les codes à quota ou à usage unique hors de ce lot. Recetter la libération après rapprochement du paiement avant de mettre ces codes en service.
+
+## 3. Recetter la commande de bout en bout
+
+Les jalons locaux servent de référence pour la recette réelle.
+
+- **Stripe Checkout test (`c43d6b9`).** Le total de 37,90 € TTC concorde dans Rails et Stripe. Paiement direct, retour et reprise après abandon validés. Webhook signé traité et rejeu couvert sans doublon. Les notifications ont été simulées. [Recette Stripe](HANDOVER.md#recette-stripe-checkout-en-mode-test)
+- **Sendcloud Orders API v3 (`d0ea037`).** Deux commandes fictives payées via Stripe test ont été importées depuis le back-office local. Le détail Sendcloud confirme les identifiants du Point Relais et du Locker choisis dans Rails, et la recherche d’expéditions retourne zéro colis rattaché. [Recette Sendcloud Orders](HANDOVER.md#recette-sendcloud-orders-api-v3)
+- **Interfaces françaises (`272ddf6`, `a7b4e94`).** Rails et Stripe Checkout test ont été vérifiés en français dans Chrome réglé en anglais. Le widget Point Relais et Locker fonctionne sur mobile et ordinateur. Les limites de traduction et de contrôle vendeur restent suivies ci-dessous. [Recette Rails et Stripe](HANDOVER.md#recette-des-interfaces-en-français) · [Recette du widget](HANDOVER.md#traduction-du-sélecteur-point-relais-et-locker)
+
+Après le déploiement de recette et la préparation de la PWA, recetter le parcours dans le navigateur et dans la PWA installée, avant la bascule du domaine. Obtenir l’accord explicite sur la cible et le mode de paiement, le montant, les destinataires, l’accès de recette au checkout, le critère d’arrêt et le traitement convenu d’un remboursement éventuel. Garder le checkout fermé au public pendant l’essai. Rapprocher le panier, le devis et ses remises, la livraison et les CGV, puis vérifier le paiement, le webhook signé, le retour Stripe, le suivi client, les emails client et vendeur réellement reçus et la commande dans le back-office. Dans Sendcloud, vérifier l’import, le point de retrait repris et la préparation manuelle du colis. Préciser séparément si l’achat ou l’impression d’une étiquette, l’annonce au transporteur et le suivi sont autorisés. Couvrir les variantes domicile, Point Relais et Locker au niveau requis par les écarts de la revue.
+
+**Résultat attendu** — Parcours d’achat validé dans les deux modes sur la recette Heroku et périmètre d’expédition vérifié. Consigner le mode de paiement et les preuves avant la bascule. Refaire les contrôles d’hôte sur le domaine final avant ouverture. [Parcours](ARCHITECTURE.md#checkout-invité-commande-et-stripe) · [Expédition](ARCHITECTURE.md#livraison-et-expédition)
+
+## 4. Préparer la bascule du domaine et l’ouverture du checkout
+
+**Ordre des opérations** — Push GitHub → fusion dans la branche principale → déploiement Heroku du commit fusionné et publié, checkout fermé → recette d’achat dans le navigateur et la PWA → bascule Ionos et contrôle des URL historiques et de l’indexation → ouverture des ventes après accord.
+
+### Passage en PWA
+
+La PWA est prête pour la recette sur Heroku. Le manifeste Rails ouvre l’accueil en mode autonome sous le nom « Spiruline Ventoux Luberon ». Le favicon et les icônes proviennent du JPEG fourni. La recette locale a confirmé l’installation et le lancement sous Chrome de bureau à largeur mobile. Sur Android, installer depuis le menu Chrome et ouvrir depuis l’icône. Sur iPhone, utiliser Safari, ajouter à l’écran d’accueil et activer « Ouvrir comme app web ». Vérifier le lancement autonome et le parcours d’achat sur les deux appareils pendant la recette autorisée. [Recette de commande](#3-recetter-la-commande-de-bout-en-bout) · [Chrome Android](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid) · [Safari iPhone](https://support.apple.com/en-az/guide/iphone/iphea86e5236/26/ios/26)
+
+Le service worker utilise le réseau et ne crée aucun cache applicatif. Pendant la recette, couper la connexion sur le panier et le suivi, puis soumettre un formulaire de test. Vérifier le message d’indisponibilité et l’indication que le résultat d’un envoi doit être vérifié avant de recommencer. Se déconnecter, fermer l’application et la rouvrir. Vérifier que les pages de compte et de suivi exigent toujours les droits prévus. Après la bascule, installer la PWA depuis le domaine final et vérifier que l’icône ouvre `www`.
+
+### Bascule du domaine et ouverture du checkout
+
+Rails sur Heroku reprend le site WordPress hébergé chez Ionos. L’origine publique canonique est `https://www.spiruline-ventoux-luberon.fr`.
+
+**Domaine, messagerie et repli**
+
+1. Avant l’accord de bascule, consigner dans le dossier d’exploitation la zone Ionos et les serveurs DNS, les enregistrements web de `@` et `www` (type, valeur, TTL), leurs réglages d’affectation ou de redirection, la destination WordPress et l’état HTTPS. Conserver l’hébergement WordPress, sa base, ses fichiers et ses médias pendant la période de repli. Préserver les MX, SPF, DKIM, DMARC, les sous-domaines de messagerie et la validation Search Console. [Gestion DNS Ionos](https://www.ionos.fr/assistance/domaines/)
+2. À la bascule autorisée, configurer `www` avec le CNAME indiqué pour ce domaine dans Heroku. Pour `spiruline-ventoux-luberon.fr`, qualifier la redirection HTTP permanente vers `https://www.spiruline-ventoux-luberon.fr` avec certificat valide et conservation du chemin et des paramètres utiles. Vérifier que le service Ionos le permet sur le contrat en place. Si besoin, faire valider une autre solution compatible avec Heroku, par exemple un ALIAS/ANAME à la racine avec redirection sur la cible. Relever les réponses DNS publiques et vérifier la chaîne, le nom et la validité du certificat sur les deux hôtes, ainsi que les variantes HTTP et HTTPS. Contrôler que les enregistrements mail approuvés restent présents. [Domaines Heroku](https://devcenter.heroku.com/articles/custom-domains) · [Domaine nu sur Heroku](https://devcenter.heroku.com/articles/apex-domains) · [Certificats Heroku](https://devcenter.heroku.com/articles/automated-certificate-management) · [Redirection chez Ionos](https://www.ionos.fr/assistance/domaines/configurer-une-redirection-de-domaine/rediriger-un-domaine-vers-un-autre/)
+3. Vérifier `APP_HOST` et les hôtes acceptés par Rails. Le réglage actuel autorise seulement `APP_HOST` hors route de santé. Si le même déploiement doit continuer à servir l’hôte de recette, valider sa coexistence avec `www` et le `noindex` propre à la recette. Vérifier la destination et la signature du webhook Stripe sur `https://www.spiruline-ventoux-luberon.fr/webhooks/stripe` et les retours succès et annulation sur le domaine final. Contrôler les liens HTTPS des messages de confirmation Devise, de récupération et des reçus, ainsi que les liens de désinscription générés par l’export newsletter. Confirmer la remise réelle dans le périmètre autorisé. Prévoir le traitement des retours et des événements des sessions live déjà émises sur l’ancien hôte. [Préparation B10](TICKET_22E2_B10_PREPARATION_OUVERTURE.md) · [Hébergement](ARCHITECTURE.md#hébergement-et-configuration)
+4. Suspendre l’ouverture en cas de défaut DNS ou HTTPS, de rupture des liens ou du webhook, de page prioritaire indisponible ou de blocage de l’indexation. Si le propriétaire décide le repli, fermer les nouvelles ventes Rails, restaurer les réglages web Ionos de `@` et `www` et leur affectation WordPress. Vérifier DNS, HTTPS, pages publiques et messagerie après propagation. Conserver les commandes, paiements et événements déjà reçus dans Rails, avec un chemin de traitement des sessions Stripe en cours. [Repli du code et des données](HANDOVER.md#repli-du-code-et-des-données)
+
+Le 11 décembre, **avant bascule**, le certificat du domaine nu a été vérifié séparément de la redirection. Le GET HTTPS sur `/composition/?utm_source=recette-bascule&controle=svl` a été redirigé en 301 directe vers `www`, chemin et paramètres conservés. La destination répond 200. Après bascule, reprendre exactement cette URL et vérifier le certificat, le statut initial, le `Location` et le 200 final servi par Rails. [Relevé de recette](HANDOVER.md#état-vérifié-avant-la-mise-en-ligne)
+
+**Correspondance des URL historiques**
+
+Les résultats attendus ci-dessous s’appliquent en HTTPS sur `www`. Pour chaque chemin conservé, attendre un 200 à la même adresse. Pour chaque changement d’adresse, vérifier le premier statut et le `Location`, puis le 200 de la destination équivalente, en un seul saut. Les écarts marqués à qualifier demandent une décision avant de figer la liste de recette. [Inventaire WordPress](HANDOVER.md#inventaire-du-blog-wordpress-et-des-url-historiques) · [Routes Rails](../config/routes.rb) · [Tests de continuité](../test/integration/seo_continuity_test.rb)
+
+| Ancienne URL ou chemin de référence | Destination Rails | Résultat attendu ou décision |
+| --- | --- | --- |
+| `/`, `/composition/`, `/comment-la-consommer/`, `/ferme-local/`, `/questions/` | Même chemin pour chaque page | 200 |
+| `/?page_id=77`, `/?page_id=119`, `/?page_id=133`, `/?page_id=162` | Respectivement `/composition/`, `/comment-la-consommer/`, `/ferme-local/`, `/questions/` | Qualifier les usages entrants de ces identifiants WordPress. Prévoir une 301 directe pour les alias à reprendre. Rails sert actuellement l’accueil pour ces paramètres. [Composition](screenshots/ticket-17b/README.md) · [Consommation](screenshots/ticket-18b/README.md) · [Ferme](screenshots/ticket-19b/README.md) · [FAQ](screenshots/ticket-20b/README.md) |
+| `/points-de-vente/` et ses entrées historiques `/2420-2/`, `/?p=2420` | `/points-de-vente/` | 200 sur la liste, 301 pour les deux entrées historiques |
+| `/boutique/` et `/categorie-produit/non-classe/` | `/boutique/` | 200 sur la boutique, 301 pour la catégorie |
+| `/produit/spiruline-pure/`, `/etiquette-produit/100g-de-spiruline-pure/` | `/boutique/spiruline-paillettes-sachet-100g/` | 301 sur chaque alias, fiche en 200 |
+| `/produit/spiruline-comprimes/` | `/boutique/spiruline-comprimes-100g/` | 301, fiche en 200 |
+| `/produit/spirathlon/`, `/etiquette-produit/100g-de-spiruline-pure-10g-dacerola-vitamine-c/` | `/boutique/spirathlon-sachet-110g/` | 301 sur chaque alias, fiche en 200 |
+| `/boutique/spiruline-paillettes-pot-250g/` | Même chemin | Fiche en 200. Aucun alias WordPress distinct relevé. |
+| `/blog/`, `/blog`, `/?page_id=1776` | `/blog/` | 200 sur l’index, 301 pour les alias |
+| `/dans-les-medias/`, `/dans-les-medias`, `/?p=1782`, `/category/media/`, `/blog/dans-les-medias`, `/blog/dans-les-medias/` | `/dans-les-medias/` | 200 sur le chemin historique, 301 pour les alias |
+| `/spiruline-et-trail/`, `/?p=2026`, `/blog/spiruline-et-trail/` | `/blog/spiruline-et-trail` | 301 pour les alias, article en 200 |
+| `/spiruline-et-cyclisme/`, `/?p=2037`, `/blog/spiruline-et-cyclisme/` | `/blog/spiruline-et-cyclisme` | 301 pour les alias, article en 200 |
+| `/proteines-que-vous-apporte-vraiment-la-spiruline/`, `/?p=2107` | `/blog/proteines-que-vous-apporte-vraiment-la-spiruline` | 301 directe pour les deux alias, article en 200 à la date du 21 janvier 2022 |
+| `/category/alimentation/` | Rails redirige actuellement vers la fiche « Protéines » | Destination de la catégorie à arbitrer indépendamment de la publication de l’article. |
+| `/spiruline-proteine/` | Rails redirige actuellement vers `/` | Équivalent à valider. Sans équivalent utile, prévoir 404 ou 410. |
+| `/wp-sitemap.xml` | `/sitemap.xml` | 301 directe, sitemap XML en 200 |
+| `/wp-content/uploads/` suivi de `2021/11/Blog-media.jpg`, `2021/12/stefnoel.jpg`, `2021/12/polilook.jpg`, `2022/01/steak.jpg` ou `2023/01/carte-distributeurs.jpg` | Même chemin pour chacun des cinq JPEG | 200 et contenu image attendu, vérifiés en local lors de l’inventaire. Les backlinks et variantes dimensionnées restent à qualifier. |
+
+Compléter la liste avec les liens entrants de Search Console, les accès WordPress et les URL de l’export ou du sitemap historiques disponibles avant la bascule, en particulier pour les médias et les anciens chemins sans barre finale. Inclure les pages secondaires et alias commerciaux supplémentaires lorsqu’une source les confirme. Pour chaque URL sans équivalent, décider de son maintien, d’un remplacement réellement équivalent, ou d’un 404/410 pour un contenu retiré. [Migration avec changements d’URL](https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes)
+
+**Indexation et ouverture**
+
+- Garder `noindex` sur l’hôte de recette et vérifier la réponse effectivement servie. Sur le domaine commercial après la bascule, contrôler les réponses publiques en 200, les règles de `robots.txt`, la balise robots et l’en-tête `X-Robots-Tag`. L’accueil, les pages éditoriales, les fiches visibles et les articles publiés doivent être explorables et indexables. Le panier, les comptes et les suivis de commande gardent leurs protections.
+- Vérifier sur chaque type de page un canonical unique vers son URL HTTPS sur `www`. Les liens internes de navigation, de contenu et de fiche doivent viser directement les destinations canoniques, avec des ancres valides. Vérifier que `robots.txt` annonce `https://www.spiruline-ventoux-luberon.fr/sitemap.xml` et que chaque entrée du sitemap est une URL publique indexable qui répond directement 200. Écarter les brouillons, les URL de recette, les doublons, les redirections et les pages privées. [Sitemaps Google](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)
+- Vérifier l’accès à la propriété Search Console du domaine, soumettre le sitemap final et inspecter quelques URL représentatives. Suivre le rapport d’indexation et les réponses 404/301 dans les premières semaines, avec une attention aux liens entrants perdus, aux chaînes et aux mauvaises destinations. L’ouverture dépend de la validation des contrôles et de l’accord explicite du propriétaire. [Changement d’hébergement](https://developers.google.com/search/docs/crawling-indexing/site-move-no-url-changes) · [Suivi d’une migration d’URL](https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes)
+
+### Suivi fournisseur en parallèle
+
+Préparer le signalement à Sendcloud de la faute « Essayez une autre endroit » et des textes « Opening hours unknown », « Please check with the location directly » et « Service point picker » malgré `fr-fr`. Consigner les libellés Mapbox « Improve this map » et « Popes’ Palace », dont le réglage de langue est inaccessible depuis le widget. Avec une session vendeur authentifiée et l’autorisation requise, vérifier les écrans de traitement dans Stripe et Sendcloud et ouvrir les deux commandes de recette déjà importées. [Libellés, captures et références](HANDOVER.md#traduction-du-sélecteur-point-relais-et-locker)
+
+Les écarts de traduction du widget ne bloquent pas à eux seuls l’ouverture au vu des sélections validées. La langue des tableaux de bord reste un suivi distinct. Un défaut d’accès ou de traitement vendeur qui empêche le paiement, l’expédition ou le suivi doit être levé avant ouverture.
+
+## 5. Travaux ultérieurs
+
+- Améliorer la lisibilité et l’exploitation du back-office à partir des besoins observés pendant les premières commandes.
+- Préparer le bilan annuel avec un export simple des commandes, de la TVA et une trace exploitable des remboursements manuels Stripe.
+- Remplacer les visuels provisoires des lots lorsque les photos de conditionnement sont disponibles. [Note du 3 décembre](passation/SVL-rails_PASSATION.md)

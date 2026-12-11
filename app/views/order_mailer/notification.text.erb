@@ -1,17 +1,69 @@
 <%= @message %>
 
-Order #<%= @order.id %>
-Current status: <%= @order.status %>
-Customer: <%= @order.shipping_first_name %> <%= @order.shipping_last_name %>
-Email: <%= @order.customer_email %>
-
-Ordered items:
-<% @items.each do |item| %>
-- <%= item.product.name %>: <%= item.quantity %> x <%= number_with_precision(item.unit_price_cents / 100.0, precision: 2, separator: ".") %> EUR = <%= number_with_precision(item.unit_price_cents * item.quantity / 100.0, precision: 2, separator: ".") %> EUR
+Commande n°<%= @order.id %>
+<% if @order.terms_version.present? %>
+Conditions acceptées : version <%= @order.terms_version %>
+<%= @order.delivery_commitment %>
 <% end %>
-Total: <%= number_with_precision(@order.total_cents / 100.0, precision: 2, separator: ".") %> EUR
+État actuel : <%= order_mail_status(@order) %>
+Client : <%= @order.shipping_first_name %> <%= @order.shipping_last_name %>
+E-mail : <%= @order.customer_email %>
+<% if @selection.dig("recipient", "phone").present? %>
+Téléphone : <%= @selection.dig("recipient", "phone") %>
+<% end %>
 
-Shipping address:
+Articles commandés :
+<% @items.each do |item| %>
+- <%= item.display_product_name %><%= " (#{item.product_sku})" if item.product_sku.present? %> : <%= item.quantity %> × <%= order_mail_amount(item.unit_price_cents) %> TTC
+  Total de la ligne après remise : <%= order_mail_amount(item.unit_price_cents * item.quantity - item.discount_cents.to_i) %><%= " (remise de #{order_mail_amount(item.discount_cents)})" if item.discount_cents.to_i.positive? %>
+<% end %>
+Sous-total des articles TTC : <%= order_mail_amount(@order.subtotal_cents) %>
+<% if @order.discount_cents.positive? %>
+Remise totale<% if @order.promotion_snapshot&.fetch("code", nil).present? %> (<%= "lots et code " if @order.promotion_snapshot.fetch("quantity_discount_cents", 0).positive? %><%= @order.promotion_snapshot['code'] %>)<% end %> : −<%= order_mail_amount(@order.discount_cents) %>
+<% end %>
+Frais de livraison TTC : <%= @order.shipping_cents.zero? ? "Offerts (0,00 €)" : order_mail_amount(@order.shipping_cents) %>
+<%= @payment_confirmation ? "Total TTC encaissé" : "Total de la commande TTC" %> : <%= order_mail_amount(@order.total_cents) %>
+<% if @order.tax_breakdown.present? %>
+Total HT : <%= order_mail_amount(@order.tax_breakdown.sum { |group| group.fetch("total_excl_tax_cents") }) %>
+Dont TVA : <%= order_mail_amount(@order.tax_breakdown.sum { |group| group.fetch("tax_cents") }) %>
+<% end %>
+
+<% if @delivery["mode"] == "relay" %>
+Livraison : Point Relais / Locker
+Référence du point : <%= @delivery["relay_reference"] || @service["reference"] %>
+<% if @service["name"].present? %>
+Point choisi : <%= @service["name"] %>
+<%= @service["street"] %>
+<%= @service["postcode"] %> <%= @service["city"] %>
+<% else %>
+Pour les coordonnées du point choisi, contactez-nous en rappelant votre référence de commande.
+<% end %>
+Adresse du destinataire :
+<% elsif @delivery["mode"] == "home" %>
+Livraison : À domicile
+Adresse de livraison :
+<% else %>
+Mode de livraison non renseigné pour cette commande.
+Adresse enregistrée :
+<% end %>
 <%= @order.shipping_first_name %> <%= @order.shipping_last_name %>
 <%= @order.shipping_address %>
 <%= @order.shipping_postcode %> <%= @order.shipping_city %>
+<%= @delivery["country_code"] if @delivery["country_code"].present? %>
+<% if @payment_confirmation && @order.paid? %>
+
+Nous allons préparer votre commande pour sa remise au transporteur. Les informations d’acheminement seront communiquées lorsqu’elles seront disponibles.
+<% end %>
+<% if @payment_confirmation && @order.terms_version.present? %>
+
+Les conditions générales de vente acceptées et le formulaire de rétractation sont joints à cet e-mail.
+Pour exercer votre droit de rétractation : <%= @withdrawal_url %>
+<% end %>
+
+Spiruline Ventoux Luberon
+Pour toute question, répondez à ce message ou écrivez à <%= Rails.application.config.x.order_email.from %> en indiquant votre référence de commande.
+
+<% if @claim_order_url %>
+Ajouter cette commande à votre historique : <%= @claim_order_url %>
+Utilisez un compte dont l’adresse e-mail vérifiée correspond à celle de cet achat.
+<% end %>

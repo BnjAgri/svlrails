@@ -65,13 +65,13 @@ class AdminArticlesTest < ActionDispatch::IntegrationTest
       post admin_articles_path, params: { article: { title: "", slug: "draft-article" } }
     end
     assert_response :unprocessable_entity
-    assert_select ".invalid-feedback", text: /can't be blank/
-    assert_select ".invalid-feedback", text: /has already been taken/
+    assert_select ".invalid-feedback", text: /doit être rempli/
+    assert_select ".invalid-feedback", text: /est déjà utilisé/
     other = Article.create!(user: users(:admin), title: "Other", slug: "other")
     original = other.attributes
     patch admin_article_path(other), params: { article: { slug: @article.slug } }
     assert_response :unprocessable_entity
-    assert_select ".invalid-feedback", text: /has already been taken/
+    assert_select ".invalid-feedback", text: /est déjà utilisé/
     assert_equal original, other.reload.attributes
   end
 

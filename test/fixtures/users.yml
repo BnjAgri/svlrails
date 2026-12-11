@@ -1,11 +1,13 @@
 customer:
   email: customer@example.com
   encrypted_password: <%= Devise::Encryptor.digest(User, "password123") %>
+  confirmed_at: 2026-01-01 10:00:00
   first_name: Customer
   admin: false
 
 admin:
   email: admin@example.com
   encrypted_password: <%= Devise::Encryptor.digest(User, "password123") %>
+  confirmed_at: 2026-01-01 10:00:00
   first_name: Admin
   admin: true

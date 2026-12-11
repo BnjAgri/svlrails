@@ -9,26 +9,29 @@ class PublicLayoutTest < ActionDispatch::IntegrationTest
     assert_select "link[rel=canonical]", count: 1
     assert_select "link[rel=canonical][href='https://www.spiruline-ventoux-luberon.fr/']", count: 1
     assert_select "meta[name=description]", count: 1
-    assert_select "meta[name=description][content=?]", "Spiruline Ventoux Luberon : production artisanale de spiruline à Pernes-les-Fontaines et vente directe en ligne."
+    assert_select "meta[name=description][content=?]", "Spiruline Ventoux Luberon : production artisanale de spiruline à Pernes-les-Fontaines et vente directe au marché."
 
     assert_equal [
-      "Fatigue et alimentation",
-      "Antioxydants et inflammation",
-      "Sportifs : protéines, fer et vitamine C"
+      "Pour lutter contre les fatigues et les carences",
+      "Pour les douleurs chroniques",
+      "Pour les sportifs"
     ], css_select(".svl-editorial-card__heading").map(&:text)
     assert_equal %w[fatigue.gif douleur.gif sport.gif].map { |image| ActionController::Base.helpers.asset_path("legacy/#{image}") },
       css_select(".svl-editorial-card__image").map { |image| image["src"] }
-    assert_select ".svl-editorial-card__body p", count: 6
-    assert_select ".svl-editorial-card__body", text: /ne permettent pas d'affirmer qu'elle soulage les douleurs chroniques/
-    assert_select ".svl-editorial-card__body", text: /les neuf acides aminés essentiels/
-    assert_select ".svl-editorial-card__body", text: /ma spiruline associée à 10 % d'acérola/
+    assert_select "main h1", text: "Spiruline artisanale à Pernes-les-Fontaines", count: 1
+    assert_select "h1 + .svl-home-hero__tagline", text: "Cultivée à ma ferme. Récoltée par mes soins. Vendue directement chez vous."
+    assert_select ".svl-home-hero__promise", text: /Une spiruline locale, une origine connue/
+    assert_select ".svl-home-cta[href='#boutique']", text: "Voir la boutique"
+    assert_select ".svl-home-hero__farm[href=?]", farm_path, text: "Découvrir ma ferme"
+    assert_select ".svl-home-hero + .svl-editorial-section + #boutique"
+    assert_select ".svl-editorial-card__body p", count: 5
 
     destinations = [
       [ "Découvrir sa composition →", composition_path ],
       [ "Découvrir la spiruline →", composition_path ],
-      [ "Découvrir le Spirathlon® →", composition_path(anchor: "cible-spirathlon") ]
+      [ "Particularités du Spirathlon →", composition_path(anchor: "cible-spirathlon") ]
     ]
-    assert_select ".svl-editorial-card__caption a", count: 3
+    assert_select ".svl-editorial-card .svl-editorial-card__caption a", count: 3
     destinations.each do |label, path|
       assert_select ".svl-editorial-card__caption a[href=?]", path, text: label
     end
@@ -46,7 +49,19 @@ class PublicLayoutTest < ActionDispatch::IntegrationTest
       assert_select "body.svl-public"
       assert_select "main#main-content:not(.container)"
       assert_select "nav[aria-label='Navigation principale'] a[href=?]", cart_path
-      assert_select "footer.svl-footer"
+      assert_select "nav a[aria-label*='Accueil'][href=?]", root_path
+      assert_select "nav a[data-account-open=orders]", "Mes commandes"
+      assert_select "nav a[data-account-open=orders]", "Compte"
+      assert_select "footer.svl-footer" do
+        assert_select "img", count: 0
+        assert_select "address", text: /287 quai de Verdun, 84210 Pernes-les-Fontaines/
+        assert_select "a[href=?]", stockists_path, text: "Points de vente"
+        assert_select "a[href^='/users']", count: 0
+        assert_select "a[href=?]", terms_path, text: "Conditions générales de vente"
+        assert_select "a[href=?]", withdrawal_path, text: "Renoncer au contrat ici"
+        assert_select "a[href=?]", "mailto:spirulineventoux@gmail.com"
+        assert_select ".svl-footer-credit a[href='https://silicon-vallis.fr/']", text: "Silicon Vallis"
+      end
     end
 
     get root_path
@@ -61,9 +76,9 @@ class PublicLayoutTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "admin and authentication keep the original layout" do
+  test "admin keeps the original layout and authentication uses the storefront" do
     sign_in users(:admin)
-    [ admin_root_path, admin_orders_path, admin_articles_path, edit_user_registration_path ].each do |path|
+    [ admin_root_path, admin_orders_path, admin_articles_path ].each do |path|
       get path
       assert_response :success
       assert_select "main.container.py-5"
@@ -72,10 +87,14 @@ class PublicLayoutTest < ActionDispatch::IntegrationTest
       assert_select "link[href*='fonts.googleapis.com']", count: 0
       assert_select "header.svl-header, footer.svl-footer", count: 0
     end
-    sign_out users(:admin)
-    get new_user_session_path
+    get edit_user_registration_path
     assert_response :success
-    assert_select "main.container.py-5"
-    assert_select "body.svl-public", count: 0
+    assert_select ".svl-account-card h1", "Mes coordonnées"
+    sign_out users(:admin)
+    [ new_user_session_path, new_user_registration_path, new_user_password_path, new_user_confirmation_path ].each do |path|
+      get path
+      assert_response :success
+      assert_select "body.svl-public main .svl-account-card"
+    end
   end
 end

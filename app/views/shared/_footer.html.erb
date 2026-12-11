@@ -2,22 +2,33 @@
   <div class="container">
     <div class="svl-footer-columns">
       <section aria-labelledby="market-heading">
-        <h2 id="market-heading" class="svl-decorative-heading mb-4">Vente en direct</h2>
-        <h3 class="svl-footer-heading">Sur le marché</h3>
-        <p>Chaque samedi de 8h à 12h30, sur le marché de Pernes-les-Fontaines, devant le 277 quai de Verdun, 84210.</p>
-        <%= link_to "Pour y aller", "https://www.google.com/maps/search/?api=1&query=277+quai+de+Verdun+84210+Pernes-les-Fontaines" %>
+        <h2 id="market-heading" class="svl-footer-heading">Retrouvez-moi</h2>
+        <address>
+          <strong>Marché de Pernes-les-Fontaines</strong><br>
+          Samedi, de 8 h à 12 h 30<br>
+          287 quai de Verdun, 84210 Pernes-les-Fontaines
+        </address>
+        <div class="svl-footer-links">
+          <%= link_to "Itinéraire", "https://www.google.com/maps/search/?api=1&query=287+quai+de+Verdun+84210+Pernes-les-Fontaines" %>
+          <%= link_to "Points de vente", stockists_path %>
+        </div>
       </section>
-      <section class="svl-footer-contact" aria-labelledby="contact-heading">
-        <p><%= link_to "Commande en ligne", root_path(anchor: "boutique") %></p>
-        <h2 id="contact-heading" class="svl-footer-heading mt-4">Des questions ?</h2>
-        <p>Nous vous répondons par mail :<br><%= mail_to "spirulineventoux@gmail.com" %></p>
-        <p>Ou bien sur notre <%= link_to "Facebook", "https://www.facebook.com/spiruline.ventouxluberon" %>.</p>
+      <section aria-labelledby="contact-heading">
+        <h2 id="contact-heading" class="svl-footer-heading">Une question ?</h2>
+        <div class="svl-footer-links"><%= mail_to "spirulineventoux@gmail.com" %></div>
+        <div class="svl-footer-links">
+          <%= link_to "Nous contacter", contact_path %>
+          <%= link_to "Facebook", "https://www.facebook.com/spiruline.ventouxluberon" %>
+        </div>
       </section>
-      <div class="svl-footer-brand">
-        <%= image_tag "legacy/Logo_footer.png", alt: "Spiruline Ventoux Luberon", width: 190, height: 124, class: "svl-footer-logo", loading: "lazy" %>
-        <p>Aidez-nous à diffuser les bienfaits de la spiruline…</p>
-        <p><%= link_to "… en partageant sur votre Facebook !", "https://www.facebook.com/sharer/sharer.php?u=#{ERB::Util.url_encode(root_url)}" %></p>
+    </div>
+    <div class="svl-footer-bottom">
+      <div class="svl-footer-links">
+        <%= link_to "Boutique", shop_path %>
+        <%= link_to "Conditions générales de vente", terms_path, target: "_blank", rel: "noopener", aria: { label: "Conditions générales de vente (nouvel onglet)" } %>
+        <%= link_to "Renoncer au contrat ici", withdrawal_path %>
       </div>
+      <p class="svl-footer-credit">Site conçu et développé par <%= link_to "Silicon Vallis", "https://silicon-vallis.fr/" %></p>
     </div>
   </div>
 </footer>

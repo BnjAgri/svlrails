@@ -1,0 +1,41 @@
+<section class="svl-account-card mx-auto">
+  <h1 class="svl-editorial-heading h2">Mes coordonnées</h1>
+  <%= form_with model: resource, scope: :user, url: user_registration_path, method: :put, data: { turbo: false } do |form| %>
+    <%= render "devise/shared/errors", record: resource, message: nil %>
+    <div class="mb-3">
+      <%= form.label :email, "Adresse e-mail", class: "form-label" %>
+      <%= form.email_field :email, required: true, autocomplete: "email", maxlength: 254, class: "form-control" %>
+      <% if resource.pending_reconfirmation? %>
+        <p class="form-text">Confirmez votre nouvelle adresse e-mail à l’aide du lien qui vous a été envoyé.</p>
+      <% end %>
+    </div>
+    <div class="row g-3">
+      <% { first_name: ["Prénom", "given-name", 100], last_name: ["Nom", "family-name", 100],
+        address: ["Adresse habituelle", "street-address", 200], postcode: ["Code postal", "postal-code", 5],
+        city: ["Commune", "address-level2", 100] }.each do |field, (label, autocomplete, length)| %>
+        <div class="<%= field == :address ? 'col-12' : 'col-sm-6' %>">
+          <%= form.label field, label, class: "form-label" %>
+          <%= form.text_field field, autocomplete: autocomplete, maxlength: length, class: "form-control" %>
+        </div>
+      <% end %>
+    </div>
+    <div class="mt-4">
+      <%= form.label :password, "Nouveau mot de passe (facultatif)", class: "form-label" %>
+      <%= form.password_field :password, autocomplete: "new-password", class: "form-control" %>
+    </div>
+    <div class="mt-3">
+      <%= form.label :password_confirmation, "Confirmer le nouveau mot de passe", class: "form-label" %>
+      <%= form.password_field :password_confirmation, autocomplete: "new-password", class: "form-control" %>
+    </div>
+    <div class="mt-3">
+      <%= form.label :current_password, "Mot de passe actuel", class: "form-label" %>
+      <%= form.password_field :current_password, required: true, autocomplete: "current-password", class: "form-control" %>
+    </div>
+    <%= form.submit "Enregistrer mes coordonnées", class: "btn svl-shop-button mt-4" %>
+  <% end %>
+  <div class="svl-account-links mt-3">
+    <%= link_to "Retour à Mes commandes", order_history_path %>
+    <%= button_to "Supprimer mon compte", user_registration_path, method: :delete,
+      form: { data: { turbo_confirm: "Voulez-vous vraiment supprimer votre compte ?" } }, class: "btn btn-outline-secondary" %>
+  </div>
+</section>

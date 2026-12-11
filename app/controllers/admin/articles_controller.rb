@@ -40,8 +40,12 @@ module Admin
     end
 
     def publish
+      if @article.stockists_archive?
+        return redirect_to admin_article_path(@article), alert: "L’ancien billet des revendeurs reste en brouillon.", status: :see_other
+      end
+
       @article.with_lock do
-        @article.update!(published_at: Time.current) unless @article.published?
+        @article.update!(published_at: @article.wordpress_published_at || Time.current) unless @article.published?
       end
       redirect_to admin_article_path(@article), notice: "Article published.", status: :see_other
     end
@@ -58,7 +62,7 @@ module Admin
     end
 
     def article_params
-      params.require(:article).permit(:title, :slug, :content, :image_url, :published_at)
+      params.require(:article).permit(:title, :slug, :content, :image_url, :published_at, :html_content)
     end
   end
 end

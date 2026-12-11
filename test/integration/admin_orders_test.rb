@@ -18,12 +18,15 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
 
   test "admin can access index with order details and link" do
     sign_in users(:admin)
-    get admin_orders_path
+    get admin_orders_path, headers: { "Accept-Language" => "en-US,en;q=0.9" }
     assert_response :success
+    assert_select "html[lang=fr]"
+    assert_select "h1", "Commandes"
     assert_select "tbody tr", count: 1 do
       assert_select "a[href=?]", admin_order_path(@order), text: @order.id.to_s
-      [ @order.customer_email, "Guest Customer", "26.90", "done",
-        @order.created_at.to_fs(:long), @order.paid_at.to_fs(:long) ].each do |value|
+      assert_select "td", text: /Guest Customer\s+#{Regexp.escape(@order.customer_email)}/
+      [ "26,90", "Terminée",
+        I18n.l(@order.created_at, format: :long), I18n.l(@order.paid_at, format: :long) ].each do |value|
         assert_select "td", text: value
       end
     end
@@ -33,24 +36,26 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     sign_in users(:admin)
     get admin_order_path(@order)
     assert_response :success
-    assert_select "h1", "Order ##{@order.id}"
-    assert_select "p", "Current status: done"
+    assert_select "h1", "Commande n°#{@order.id}"
+    assert_select "p", "Statut actuel : Terminée"
     assert_select "p", @order.customer_email
     assert_select "address", text: /Guest Customer\s+1 Example Street\s+75001 Paris/
     assert_select "tbody tr", count: 1 do
-      [ "Admin sample", "2", "12.34", "24.68" ].each { |value| assert_select "td", text: value }
+      [ "Admin sample", "2", "12,34", "24,68" ].each { |value| assert_select "td", text: value }
     end
-    { "Subtotal" => "24.68 EUR", "Discount" => "3.45 EUR", "Shipping" => "5.67 EUR",
-      "Total" => "26.90 EUR", "Stripe checkout session ID" => "cs_admin_order",
-      "Stripe payment intent ID" => "pi_admin_order", "Created at" => @order.created_at.to_fs(:long),
-      "Paid at" => @order.paid_at.to_fs(:long), "Sent at" => @order.sent_at.to_fs(:long),
-      "Completed at" => @order.completed_at.to_fs(:long) }.each do |label, value|
+    { "Sous-total" => "24,68 EUR", "Remise" => "3,45 EUR", "Livraison" => "5,67 EUR",
+      "Total" => "26,90 EUR", "Identifiant de la session Stripe" => "cs_admin_order",
+      "Identifiant de l’intention de paiement Stripe" => "pi_admin_order", "Créée le" => I18n.l(@order.created_at, format: :long),
+      "Payée le" => I18n.l(@order.paid_at, format: :long), "Expédiée le" => I18n.l(@order.sent_at, format: :long),
+      "Terminée le" => I18n.l(@order.completed_at, format: :long) }.each do |label, value|
       assert_select "dt", text: label do |elements|
         assert_equal value, elements.first.next_element.text.strip
       end
     end
-    assert_select "form", count: 0
-    assert_select "input, textarea, select", count: 0
+    assert_select "form[action=?]", transmit_to_sendcloud_admin_order_path(@order), count: 1
+    assert_select "form[action=?]", block_shipping_admin_order_path(@order), count: 1
+    assert_select "form", count: 2
+    assert_select "input:not([type=hidden]), textarea, select", count: 0
   end
 
   test "non-admin cannot access either order page" do
@@ -92,12 +97,12 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_select "tbody tr", count: 1
     assert_select "a[href=?]", admin_order_path(pending_order)
     assert_select "a[href=?]", admin_order_path(@order), count: 0
-    assert_select "option[selected]", text: "Pending"
+    assert_select "option[selected]", text: "En attente de paiement"
 
     get admin_orders_path, params: { status: "paid" }
     assert_response :success
     assert_select "tbody tr", count: 0
-    assert_select "p", "No orders found."
+    assert_select "p", "Aucune commande trouvée."
   end
 
   test "unknown status filter safely shows all orders" do
@@ -127,9 +132,14 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
 
   test "admin order routes allow only reads and explicit transitions" do
     routes = Rails.application.routes.routes.select { |route| route.defaults[:controller] == "admin/orders" }
-    assert_equal %w[cancel index mark_done mark_sent show], routes.map { |route| route.defaults[:action] }.sort
+    assert_equal %w[block_shipping cancel index mark_done mark_sent prepare_parcel refresh_sendcloud_status release_shipping_hold show transmit_to_sendcloud],
+      routes.map { |route| route.defaults[:action] }.sort
     routes.each do |route|
-      expected_verb = %w[index show].include?(route.defaults[:action]) ? "GET" : "PATCH"
+      expected_verb = if %w[prepare_parcel transmit_to_sendcloud refresh_sendcloud_status].include?(route.defaults[:action])
+        "POST"
+      else
+        %w[index show].include?(route.defaults[:action]) ? "GET" : "PATCH"
+      end
       assert_equal expected_verb, route.verb
     end
     [ :post, :patch, :put, :delete ].each do |method|
@@ -142,5 +152,23 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_raises(ActionController::RoutingError) do
       Rails.application.routes.recognize_path("#{admin_order_path(@order)}/edit", method: :get)
     end
+    { create_label: :post, label: :get }.each do |action, method|
+      assert_raises(ActionController::RoutingError) do
+        Rails.application.routes.recognize_path("#{admin_order_path(@order)}/#{action}", method: method)
+      end
+    end
+  end
+
+  test "admin displays stored designations and labels legacy fallback names" do
+    item = @order.order_items.sole
+    item.product.update!(name: "Current catalogue name", active: false, price_cents: 100)
+    sign_in users(:admin)
+    get admin_order_path(@order)
+    assert_select "tbody td", text: "Admin sample"
+    assert_select "tbody td", text: "12,34"
+    OrderItem.where(id: item.id).update_all(product_name: nil)
+    get admin_order_path(@order)
+    assert_select "tbody td", text: /Current catalogue name.*désignation historique non enregistrée/
+    assert_nil item.reload.product_name
   end
 end

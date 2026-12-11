@@ -82,4 +82,18 @@ class OrderWorkflowTest < ActiveSupport::TestCase
       other.update!(status: :paid)
     end
   end
+
+  test "normal paid sent done flow still sends exactly its existing notifications" do
+    assert @order.pending?
+    assert_enqueued_emails 4 do
+      assert @workflow.mark_paid!(payment_intent_id: "pi_normal")
+      assert @workflow.mark_sent!
+      assert @workflow.mark_done!
+    end
+    assert @order.reload.done?
+    assert @order.paid_at.present?
+    assert @order.sent_at.present?
+    assert @order.completed_at.present?
+    assert_not @order.payment_review_required?
+  end
 end

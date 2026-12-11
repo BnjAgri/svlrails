@@ -1,0 +1,24 @@
+<h1>Newsletter</h1>
+<p>Abonnements actifs (<%= @subscriptions.size %>)</p>
+<%= link_to "Exporter les abonnés en CSV", export_admin_newsletter_subscriptions_path,
+  class: "btn btn-primary mb-3", data: { turbo: false } %>
+
+<% if @subscriptions.any? %>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr><th scope="col">Adresse e-mail</th><th scope="col">Date de l’accord</th><th scope="col">Source</th></tr>
+      </thead>
+      <tbody>
+        <% @subscriptions.each do |subscription| %>
+          <tr>
+            <th scope="row"><%= subscription.email %></th>
+            <td><%= l(subscription.consented_at, format: :short) %></td>
+            <td><%= subscription.consent_source %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
+<%= link_to "Retour au tableau de bord", admin_root_path %>

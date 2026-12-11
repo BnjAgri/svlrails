@@ -10,13 +10,11 @@ class ConsumptionTest < ActionDispatch::IntegrationTest
     assert_select "footer.svl-footer"
     assert_select "h1", count: 1, text: "Comment la consommer ?"
     assert_select ".svl-consumption h3", count: 0
-    assert_select ".svl-consumption-subtitle", text: "N'oubliez pas, une cuillère par jour"
+    assert_select ".svl-consumption-subtitle", text: "N’oubliez pas, une cuillère par jour"
     assert_select ".svl-consumption h2", count: 2
     assert_select ".svl-consumption-recommendations li", count: 5
-    assert_select ".svl-consumption-recommendations li strong", count: 5
-    assert_select ".svl-consumption .svl-composition-card__body strong", text: "une cuillère à café bien remplie"
-    assert_select ".svl-consumption .svl-composition-card__body strong", text: "démarrer sa cure à demi dose,"
-    assert_select ".svl-consumption a[href=?]", composition_path(anchor: "cible-spirathlon")
+    assert_select ".svl-consumption-recommendations li", text: /POUR LES SPORTIFS.*Spirathlon/
+    assert_select ".svl-consumption a[href=?]", composition_path(anchor: "cible-spirathlon"), text: "les particularités du spirathlon"
     assert_select ".svl-consumption a[href=?]", root_path(anchor: "boutique"), text: "Commander"
     assert_select ".svl-consumption a[href=?]", questions_path, text: "Des questions ?"
     assert_select "title", text: "Comment la consommer ? | Spiruline Ventoux Luberon"
@@ -40,7 +38,7 @@ class ConsumptionTest < ActionDispatch::IntegrationTest
   test "composition links to consumption and keeps its own canonical" do
     get composition_path
     assert_response :success
-    assert_select ".svl-composition-actions a[href=?]", consumption_path, text: "COMMENT LA CONSOMMER ?"
+    assert_select ".svl-composition-actions a[href=?]", consumption_path, text: "Comment la consommer ?"
     assert_select "link[rel=canonical]", count: 1
     assert_select "link[rel=canonical][href='https://www.spiruline-ventoux-luberon.fr/composition/']"
     get "/comment-la-consommer"

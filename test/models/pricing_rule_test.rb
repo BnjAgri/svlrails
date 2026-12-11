@@ -35,7 +35,7 @@ class PricingRuleTest < ActiveSupport::TestCase
   test "fixed price cannot be negative" do
     rule = PricingRule.new(fixed_price_cents: -1)
     assert_not rule.valid?
-    assert_includes rule.errors[:fixed_price_cents], "must be greater than or equal to 0"
+    assert rule.errors.of_kind?(:fixed_price_cents, :greater_than_or_equal_to)
     assert PricingRule.new(fixed_price_cents: 0).valid?
   end
 
@@ -43,7 +43,7 @@ class PricingRuleTest < ActiveSupport::TestCase
     [ -1, 0 ].each do |value|
       rule = PricingRule.new(min_quantity: value)
       assert_not rule.valid?
-      assert_includes rule.errors[:min_quantity], "must be greater than 0"
+      assert rule.errors.of_kind?(:min_quantity, :greater_than)
     end
     assert PricingRule.new(min_quantity: 1).valid?
   end
@@ -51,7 +51,7 @@ class PricingRuleTest < ActiveSupport::TestCase
   test "minimum amount cannot be negative" do
     rule = PricingRule.new(min_amount_cents: -1)
     assert_not rule.valid?
-    assert_includes rule.errors[:min_amount_cents], "must be greater than or equal to 0"
+    assert rule.errors.of_kind?(:min_amount_cents, :greater_than_or_equal_to)
     assert PricingRule.new(min_amount_cents: 0).valid?
   end
 end

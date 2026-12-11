@@ -1,0 +1,8 @@
+<article class="card svl-blog-card mb-4 <%= "svl-blog-card--featured" if featured %>">
+  <div class="card-body">
+    <% if featured %><p class="svl-catalogue-eyebrow mb-2">Les reportages sur la ferme</p><% end %>
+    <h2 class="h4"><%= link_to article.title, public_article_path(article) %></h2>
+    <%= render "articles/byline", article: article %>
+    <% if article.content.present? %><p class="mb-0"><%= article_excerpt(article) %></p><% end %>
+  </div>
+</article>

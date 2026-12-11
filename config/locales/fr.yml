@@ -1,0 +1,17 @@
+fr:
+  orders:
+    statuses:
+      pending: "En attente de paiement"
+      paid: "Payée"
+      sent: "Expédiée"
+      done: "Terminée"
+      cancelled: "Annulée"
+    invalid_transition: "Impossible de passer du statut « %{from} » au statut « %{to} »."
+  simple_form:
+    "yes": "Oui"
+    "no": "Non"
+    required:
+      text: "obligatoire"
+      mark: "*"
+    error_notification:
+      default_message: "Vérifiez les champs signalés."

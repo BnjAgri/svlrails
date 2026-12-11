@@ -1,0 +1,69 @@
+<% content_for :title, "Comment la consommer ? | Spiruline Ventoux Luberon" %>
+<% content_for :meta_description, "Comment consommer la spiruline en paillettes : la mélanger dans un jus de fruits, un yaourt, une compote ou sur une salade, sans la chauffer." %>
+<% content_for :full_width, "true" %>
+<% content_for :head do %>
+  <%= tag.link rel: "canonical", href: "https://www.spiruline-ventoux-luberon.fr/comment-la-consommer/" %>
+<% end %>
+
+<div class="svl-composition svl-consumption">
+  <section class="svl-composition-banner" aria-labelledby="consumption-heading">
+    <div class="svl-home-width">
+      <div class="row svl-composition-row align-items-start">
+        <div class="col-lg-8">
+          <p class="svl-composition-subtitle svl-consumption-subtitle">Des idées pour le quotidien</p>
+          <h1 id="consumption-heading">Comment la consommer ?</h1>
+        </div>
+        <div class="col-lg-4">
+          <%= image_tag "legacy/morning.png", alt: "Illustration de deux personnes préparant le petit déjeuner dans une cuisine", width: 221, height: 140, class: "img-fluid svl-consumption-morning" %>
+        </div>
+      </div>
+    </div>
+    <svg class="svl-composition-divider" width="1280" height="100" viewBox="0 0 1280 140" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path d="M0 70.35l320-49.24 640 98.49 320-49.25V140H0V70.35z" />
+    </svg>
+  </section>
+
+  <div class="svl-composition-content">
+    <div class="svl-home-width">
+      <section class="row svl-composition-row svl-composition-feature" aria-labelledby="dissolve-heading">
+        <div class="col-lg-3">
+          <picture class="svl-consumption-compote">
+            <%= tag.source srcset: asset_path("legacy/spiru_conso_compote_tablet.jpg"), media: "(max-width: 991.98px)", width: 270, height: 158 %>
+            <%= image_tag "legacy/spiru_conso_compote.jpg", alt: "Spiruline en paillettes ajoutée à une compote de fruits", width: 270, height: 353, class: "img-fluid w-100" %>
+          </picture>
+        </div>
+        <div class="col-lg-9">
+          <div class="svl-composition-card">
+            <h2 id="dissolve-heading">Ajouter les paillettes à vos plats</h2>
+            <div class="svl-composition-card__body">
+              <p>Mélangez les paillettes à un jus de fruits, à un yaourt ou à une compote. Vous pouvez aussi en parsemer une salade. Ces préparations se font sans chauffer les paillettes.</p>
+            </div>
+          </div>
+          <p class="svl-composition-actions"><%= link_to "Des questions ?", questions_path, class: "svl-composition-link text-uppercase" %></p>
+        </div>
+      </section>
+
+      <section class="row svl-composition-row svl-composition-feature" aria-labelledby="cure-heading">
+        <div class="col-lg-9">
+          <div class="svl-composition-card">
+            <h2 id="cure-heading">Choisir un format</h2>
+            <div class="svl-composition-card__body">
+              <ul class="svl-consumption-recommendations">
+                <li><strong>Paillettes :</strong> à incorporer dans une boisson ou dans un plat.</li>
+                <li><strong>Comprimés :</strong> de la spiruline seule, dans un autre format.</li>
+                <li><strong>Spirathlon® :</strong> un mélange de spiruline en paillettes et d’acérola, au goût acidulé.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="svl-composition-actions">
+            <p class="mb-2"><%= link_to "les particularités du spirathlon", composition_path(anchor: "cible-spirathlon"), class: "svl-composition-link text-uppercase", data: { turbo: false } %></p>
+            <%= link_to "Commander", root_path(anchor: "boutique"), class: "svl-home-cta svl-composition-order", data: { turbo: false } %>
+          </div>
+        </div>
+        <div class="col-lg-3">
+          <%= image_tag "legacy/conso_verre.png", alt: "Illustration d’un verre avec une paille rempli de symboles de nutriments", width: 270, height: 325, class: "img-fluid w-100", loading: "lazy" %>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

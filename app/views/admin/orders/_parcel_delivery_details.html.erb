@@ -1,0 +1,28 @@
+<% details = order_delivery_details(order) %>
+<% service = details.fetch(:service) %>
+<% configuration = order_shipping_configuration %>
+<h3 class="h5">Informations d’expédition</h3>
+<dl>
+  <dt>Mode choisi par le client</dt><dd><%= details.fetch(:mode) %></dd>
+  <% if details.fetch(:mode) != "Non enregistré" %>
+    <dt>Destination enregistrée</dt>
+    <dd class="text-break"><%= service["name"].presence || "Nom non renseigné" %> — <%= parcel_address(service) %></dd>
+    <% if %w[Point\ Relais Locker].include?(details.fetch(:mode)) %>
+      <dt>Référence Point Relais / Locker</dt><dd><%= service["reference"].presence || "Non renseignée" %></dd>
+    <% end %>
+    <dt>Option d’expédition enregistrée</dt><dd class="text-break"><%= service["service_code"].presence || "Non renseignée" %></dd>
+  <% end %>
+  <dt>Destinataire</dt><dd><%= order.shipping_first_name %> <%= order.shipping_last_name %></dd>
+  <dt>Email destinataire</dt><dd class="text-break"><%= order.customer_email %></dd>
+  <dt>Téléphone destinataire</dt><dd><%= details[:phone].presence || "Non renseigné" %></dd>
+  <dt>Adresse expéditeur configurée</dt>
+  <dd class="text-break"><%= configuration.sender_street.present? ? parcel_address(configuration.sender_address) : "Non configurée" %></dd>
+  <dt>Option du compte configurée</dt><dd class="text-break"><%= configuration.shipping_option_code.presence || "Non configurée" %></dd>
+</dl>
+<% if details.fetch(:mode) == "Non enregistré" %>
+  <p class="alert alert-warning">Le mode de livraison n’a pas été enregistré sur cette commande. Il devra être précisé avant de créer une étiquette.</p>
+<% end %>
+<% if details.fetch(:simulated) %>
+  <p class="alert alert-warning">Les données de livraison enregistrées proviennent d’une simulation.</p>
+<% end %>
+<p class="form-text">Les coordonnées, l’expéditeur et l’option devront être complets avant l’achat. Une option ou un relais enregistré ne garantit pas sa disponibilité actuelle. Le service Home reste à vérifier séparément.</p>

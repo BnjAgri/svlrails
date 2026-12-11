@@ -13,19 +13,20 @@ class QuestionsTest < ActionDispatch::IntegrationTest
     assert_select ".svl-questions .svl-composition-subtitle", text: "Pourquoi ne proposez-vous pas de gélules ?"
     assert_equal [
       "Pourquoi ne proposez-vous pas de gélules ?",
+      "Où retrouver vos produits ?",
       "On peut visiter ?",
       "Pourquoi deux spirulines de deux fermes différentes n’ont-elles rien à voir ?",
-      "Où retrouver vos produits ?",
-      "Je vous ai acheté un gros pot sur le marché, pourquoi ne les proposez-vous pas sur internet ?"
+      "Puis-je acheter un pot de spiruline en ligne ?"
     ], css_select(".svl-questions h2").map(&:text)
     assert_select ".svl-questions-answer", count: 5
-    assert_select ".svl-questions-answer p", count: 7
-    assert_select ".svl-questions-answer strong", count: 4
-    assert_select ".svl-questions-answer strong", text: "cette température va fortement altérer les vitamines et protéines que vous êtes en droit d’attendre"
+    assert_select ".svl-questions-answer p", count: 8
+    assert_select "#question-1 + .svl-questions-answer", text: /privilégiez toujours la spiruline française en paillettes/
     assert_select ".svl-questions-answer strong", text: "Deux boulangeries ne produiront jamais le même pain."
     assert_select ".svl-questions a[href=?]", composition_path, text: "composition spiruline"
     assert_select ".svl-questions a[href=?]", farm_path, text: "ma ferme"
-    assert_select ".svl-questions a[href=?]", root_path(anchor: "boutique"), text: "accès boutique"
+    assert_select ".svl-questions a[href=?]", shop_path, text: "la boutique de la ferme", count: 2
+    assert_select "#question-4 + .svl-questions-answer a[href=?]", stockists_path, text: "Voir les points de vente"
+    assert_select "#question-5 + .svl-questions-answer", text: /pot de 250 g.*Duo de la Ferme/
     assert_select ".svl-questions-contact a[href='mailto:spirulineventoux@gmail.com']", text: "spirulineventoux@gmail.com"
     assert_select ".svl-questions .svl-composition-deferred", text: "D'autres questions ?"
     assert_select ".svl-questions details, .svl-questions .collapse, .svl-questions [hidden], .svl-questions [data-controller]", count: 0
@@ -37,7 +38,7 @@ class QuestionsTest < ActionDispatch::IntegrationTest
 
     images = css_select(".svl-questions img")
     assert_equal 6, images.size
-    %w[Q_illust.png Q_paillettes02.png Q_visite.png Q_gout.png Packaging12-228x185-1.png boites.jpg].zip(images).each do |filename, image|
+    %w[Q_illust.png Q_paillettes02.png Packaging12-228x185-1.png Q_visite.png Q_gout.png boites.jpg].zip(images).each do |filename, image|
       assert_equal ActionController::Base.helpers.asset_path("legacy/#{filename}"), image["src"]
       assert image["alt"].present?
       get image["src"]

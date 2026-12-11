@@ -1,0 +1,9 @@
+<%= form_with model: record, scope: :user, url: path, data: { turbo: false } do |form| %>
+  <%= render "devise/shared/errors", record: record, message: nil %>
+  <div class="mb-3">
+    <%= form.label :email, "Adresse e-mail", class: "form-label" %>
+    <%= form.email_field :email, value: record.email.presence || current_user&.email,
+      required: true, autocomplete: "email", maxlength: 254, class: "form-control" %>
+  </div>
+  <%= form.submit submit_label, class: "btn svl-shop-button" %>
+<% end %>

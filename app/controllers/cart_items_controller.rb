@@ -6,17 +6,17 @@ class CartItemsController < ApplicationController
 
   def create
     @cart.add(params[:product_id], params.fetch(:quantity, 1))
-    redirect_to cart_path, notice: "Product added to cart.", status: :see_other
+    redirect_to cart_path, notice: "Produit ajouté au panier.", status: :see_other
   end
 
   def update
     @cart.update(params[:product_id], params[:quantity])
-    redirect_to cart_path, notice: "Cart updated.", status: :see_other
+    redirect_to cart_path, notice: "Panier mis à jour.", status: :see_other
   end
 
   def destroy
     @cart.remove(params[:product_id])
-    redirect_to cart_path, notice: "Product removed.", status: :see_other
+    redirect_to cart_path, notice: "Produit supprimé du panier.", status: :see_other
   end
 
   private
@@ -30,6 +30,6 @@ class CartItemsController < ApplicationController
   end
 
   def unavailable_product
-    redirect_to cart_path, alert: "Product is unavailable.", status: :see_other
+    redirect_to cart_path, alert: "Ce produit est indisponible. Vous pouvez le supprimer du panier.", status: :see_other
   end
 end

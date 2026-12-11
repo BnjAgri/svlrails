@@ -22,7 +22,7 @@ class ArticleTest < ActiveSupport::TestCase
     duplicate = @article.dup
     duplicate.slug = "FIRST-ARTICLE"
     assert_not duplicate.valid?
-    assert_includes duplicate.errors[:slug], "has already been taken"
+    assert duplicate.errors.of_kind?(:slug, :taken)
   end
 
   test "database enforces slug uniqueness" do
