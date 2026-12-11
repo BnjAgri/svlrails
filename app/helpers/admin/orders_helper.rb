@@ -24,12 +24,15 @@ module Admin::OrdersHelper
     selection = snapshot["selection"].is_a?(Hash) ? snapshot["selection"] : {}
     service = selection["service"].is_a?(Hash) ? selection["service"] : {}
     recipient = selection["recipient"].is_a?(Hash) ? selection["recipient"] : {}
+    search_address = selection["search_address"].is_a?(Hash) ? selection["search_address"] : {}
     mode = case selection["mode"]
     when "relay" then service["kind"] == "locker" ? "Locker" : "Point Relais"
     when "home" then "Domicile"
     else "Non enregistré"
     end
-    { mode: mode, service: service, phone: recipient["phone"], simulated: selection["test_data"] == true }
+    { mode: mode, service: service, phone: recipient["phone"], simulated: selection["test_data"] == true,
+      pickup: selection["mode"] == "relay", search_address: search_address,
+      pickup_reference: service["reference"].presence || snapshot["relay_reference"].presence }
   end
 
   def parcel_address(address)

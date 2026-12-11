@@ -16,16 +16,39 @@
 
 <%= render "shipping_hold", order: @order %>
 
-<h2>Coordonnées du client</h2>
-<p><%= @order.shipping_first_name %> <%= @order.shipping_last_name %></p>
-<p><%= @order.customer_email %></p>
+<% delivery = order_delivery_details(@order) %>
+<% search_address = delivery.fetch(:search_address) %>
+<section aria-labelledby="order-customer-heading">
+  <h2 id="order-customer-heading">Coordonnées du client</h2>
+  <p><%= @order.shipping_first_name %> <%= @order.shipping_last_name %></p>
+  <p><%= @order.customer_email %></p>
+  <% if delivery[:phone].present? %>
+    <p>Téléphone : <%= delivery[:phone] %></p>
+  <% end %>
+  <% if delivery[:pickup] && search_address.values_at("street", "postcode", "city").any?(&:present?) %>
+    <h3 class="h6">Adresse saisie pour la recherche</h3>
+    <p><%= parcel_address(search_address) %></p>
+  <% end %>
+</section>
 
-<h2>Adresse de livraison</h2>
-<address>
-  <%= @order.shipping_first_name %> <%= @order.shipping_last_name %><br>
-  <%= @order.shipping_address %><br>
-  <%= @order.shipping_postcode %> <%= @order.shipping_city %>
-</address>
+<section aria-labelledby="order-destination-heading">
+  <% if delivery[:pickup] %>
+    <% point = delivery.fetch(:service) %>
+    <h2 id="order-destination-heading"><%= delivery.fetch(:mode) %> choisi</h2>
+    <p><%= point["name"].presence || "Nom non renseigné" %></p>
+    <address><%= parcel_address(point) %></address>
+    <% if delivery[:pickup_reference].present? %>
+      <p>Identifiant : <%= delivery[:pickup_reference] %></p>
+    <% end %>
+  <% else %>
+    <h2 id="order-destination-heading">Adresse de livraison</h2>
+    <address>
+      <%= @order.shipping_first_name %> <%= @order.shipping_last_name %><br>
+      <%= @order.shipping_address %><br>
+      <%= @order.shipping_postcode %> <%= @order.shipping_city %>
+    </address>
+  <% end %>
+</section>
 
 <h2>Articles commandés</h2>
 <div class="table-responsive">

@@ -74,6 +74,10 @@ Recette locale du 11 décembre sur Ruby 3.3.14 et PostgreSQL avec fournisseurs s
 
 Après validation du diff et déploiement autorisé sur une cible de recette Heroku à accès restreint, rejouer en invité avec le même panier, la même adresse de recherche et le même Locker. La cible doit aussi satisfaire la garde du checkout. `RECIPE_ACCESS_ENABLED` ajoute la protection HTTP Basic et la garde commerciale reste distincte. S’arrêter au devis. Vérifier le `200`, la référence inchangée, l’adresse de retrait et le total. En cas de `422`, corréler la requête du routeur avec le code `checkout_delivery_rejected` de Rails. Garder les coordonnées et le journal brut hors du compte rendu. Le checkout reste fermé au public.
 
+## Fiche admin des livraisons du 11 décembre
+
+La fiche admin distingue les coordonnées client et le point de retrait à partir des données de la commande. L’adresse de recherche apparaît seulement si elle a été enregistrée. Le domicile conserve son bloc « Adresse de livraison ». Le rendu local couvre le Locker, le Point Relais avec ou sans adresse de recherche et le domicile. Le gabarit a aussi été vérifié en lecture seule sur une commande à domicile de la recette locale. Sur Heroku `svl-rails`, une lecture seule a confirmé que la commande n° 34 est un Point Relais avec téléphone, adresse de recherche, nom, adresse et référence du point, et qu’une commande à domicile dispose de son adresse de livraison. Le nouveau gabarit attend son déploiement pour la vérification à l’écran sur Heroku. [Fiche admin](../app/views/admin/orders/show.html.erb)
+
 ## Revue de préouverture Heroku du 11 décembre
 
 Lecture des métadonnées Heroku et de PostgreSQL sous TLS en transaction `READ ONLY`, GET publics et lecture filtrée du journal du routeur. Les résultats fournisseurs antérieurs restent datés dans cette passation. Les tests Rails et Chrome du candidat proviennent des recettes locales des tickets.

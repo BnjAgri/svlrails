@@ -67,6 +67,60 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "pickup details show historically recorded search and pickup addresses in separate sections" do
+    sign_in users(:admin)
+    selection = { "mode" => "relay", "recipient" => { "phone" => "0600000000" },
+      "search_address" => { "street" => "8 rue de Recherche", "postcode" => "84000", "city" => "Ville fictive" },
+      "service" => { "kind" => "locker", "name" => "Consigne de test", "street" => "4 place du Retrait",
+        "postcode" => "84200", "city" => "Ville du point", "reference" => "000042" } }
+    Order.where(id: @order.id).update_all(delivery_snapshot: { "selection" => selection })
+
+    get admin_order_path(@order)
+    assert_response :success
+    assert_select "section[aria-labelledby=order-customer-heading]" do
+      assert_select "h2", "Coordonnées du client"
+      assert_select "p", "Téléphone : 0600000000"
+      assert_select "h3", "Adresse saisie pour la recherche"
+      assert_select "p", "8 rue de Recherche, 84000 Ville fictive"
+    end
+    assert_select "section[aria-labelledby=order-destination-heading]" do
+      assert_select "h2", "Locker choisi"
+      assert_select "p", "Consigne de test"
+      assert_select "address", "4 place du Retrait, 84200 Ville du point"
+      assert_select "p", "Identifiant : 000042"
+    end
+
+    selection["service"]["kind"] = "relay"
+    Order.where(id: @order.id).update_all(delivery_snapshot: { "selection" => selection })
+    get admin_order_path(@order)
+    assert_response :success
+    assert_select "#order-destination-heading", "Point Relais choisi"
+    assert_select "h3", "Adresse saisie pour la recherche"
+
+    selection.delete("search_address")
+    selection["service"].delete("reference")
+    Order.where(id: @order.id).update_all(delivery_snapshot: { "selection" => selection })
+    get admin_order_path(@order)
+    assert_response :success
+    assert_select "#order-customer-heading + p", "Guest Customer"
+    assert_select "h3", text: "Adresse saisie pour la recherche", count: 0
+    assert_select "#order-destination-heading", "Point Relais choisi"
+    assert_select "section[aria-labelledby=order-destination-heading] p", text: /Identifiant/, count: 0
+  end
+
+  test "home order retains the delivery heading and stored shipping address" do
+    sign_in users(:admin)
+    selection = { "mode" => "home", "recipient" => { "phone" => "0600000000" },
+      "search_address" => { "street" => "Autre adresse fictive" } }
+    Order.where(id: @order.id).update_all(delivery_snapshot: { "selection" => selection })
+
+    get admin_order_path(@order)
+    assert_response :success
+    assert_select "#order-destination-heading", "Adresse de livraison"
+    assert_select "section[aria-labelledby=order-destination-heading] address", text: /1 Example Street\s+75001 Paris/
+    assert_select "h3", text: "Adresse saisie pour la recherche", count: 0
+  end
+
   test "unauthenticated visitor must sign in for either order page" do
     [ admin_orders_path, admin_order_path(@order) ].each do |path|
       get path
