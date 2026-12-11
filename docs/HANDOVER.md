@@ -56,6 +56,16 @@ Ruby 3.3.14p208, Bundler 2.7.2, les plateformes et les autres versions du verrou
 
 Le rejeu local passe avec Bundler Audit à zéro alerte, Brakeman avec 80 contrôles sans avertissement, RuboCop sur 298 fichiers et 746 tests Rails avec 16 854 assertions. Les deux suites système complètes sous Chrome 158 passent avec 59 tests et 1 720 assertions chacune, pour les seeds GitHub 37294 et 57645. Le candidat attend la validation avant publication sur la PR #30.
 
+## Boutons verts de la vitrine du 11 décembre
+
+La classe `.svl-shop-button` définit le texte blanc, le centrage des libellés et le contour de focus des liens et des boutons de formulaire. Le style gris des boutons désactivés conserve son contraste. Chrome 158 a reproduit le texte sombre sur « Revenir au panier » dans la page de commande fermée et sur le bouton de l’aperçu livraison. Le style corrigé a été vérifié à 390 et 1 440 px sur ces écrans, puis sur la fiche produit, le panier, le checkout simulé, la connexion et la modale du compte. Les 28 tests système ciblés passent avec 585 assertions. [Style partagé](../app/assets/stylesheets/site.css) · [Test système](../test/system/frontend_test.rb)
+
+## Refus du devis Locker sur Heroku le 11 décembre
+
+Les deux `POST /commande/quote` en mode relais ont répondu 422 à 17 h 22 min 57 s et 17 h 23 min 41 s, heure de Paris. Ils ont été servis par `v56`, qui réutilisait le slug de `v55` (`78d5cc4b`). Le journal Rails attribue les deux refus au résolveur IGN. Il consigne le point de levée commun de l’exception sans préciser le contrôle ni indiquer si IGN traitait l’adresse de recherche ou celle du point de retrait. Sur `v57`, le même slug est actif, `COMMERCIAL_CHECKOUT_ENABLED=false` et le GET anonyme de `/commande` répond 403.
+
+Le correctif local distingue le rejet de la saisie et celui de l’adresse du point de retrait. Il journalise un code et un motif technique sans coordonnées. Les exigences IGN, la zone, la disponibilité, le contrat et le colis restent vérifiés. Les tests simulent séparément un refus sur chaque adresse et confirment qu’un Locker valable conserve sa propre adresse de livraison. La suite Rails complète passe avec 748 tests et 16 895 assertions. Avant de modifier les critères IGN, relever le nouveau diagnostic lors d’une recette privée autorisée. [Résolveur IGN](../app/services/delivery/ign_address_resolver.rb) · [Vérification du point de retrait](../app/services/delivery/sendcloud_relay.rb)
+
 ## Revue de préouverture Heroku du 11 décembre
 
 Lecture des métadonnées Heroku et de PostgreSQL sous TLS en transaction `READ ONLY`, GET publics et lecture filtrée du journal du routeur. Les résultats fournisseurs antérieurs restent datés dans cette passation. Les tests Rails et Chrome du candidat proviennent des recettes locales des tickets.

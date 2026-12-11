@@ -341,6 +341,9 @@ class CommercialCheckoutsController < ApplicationController
   end
 
   def invalid_quote(error)
+    if error.is_a?(Delivery::Preparation::Error) && %i[invalid_address invalid_pickup_address].include?(error.code)
+      Rails.logger.info { "checkout_address_rejected code=#{error.code} reason=#{error.reason || :unspecified}" }
+    end
     @error = helpers.checkout_error_message(error)
     @form ||= CommercialCheckoutForm.new
     if @form.mode == "home" && error.is_a?(Delivery::Preparation::Error)

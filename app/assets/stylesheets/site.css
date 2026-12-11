@@ -211,7 +211,23 @@
 .svl-public .svl-product-card > .svl-shop-button { grid-column: 1 / -1; width: 100%; }
 .svl-public .svl-product-card .svl-shop-button { width: 100%; padding: 8px 10px; font-size: 13px; border-radius: 3px; }
 .svl-public .svl-product-section__links { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 6px; }
-.svl-public .svl-shop-button { --bs-btn-bg: var(--svl-hero); --bs-btn-border-color: var(--svl-hero); --bs-btn-hover-bg: var(--svl-header); --bs-btn-hover-border-color: var(--svl-header); --bs-btn-active-bg: var(--svl-header); --bs-btn-active-border-color: var(--svl-header); min-height: 44px; }
+.svl-public .svl-shop-button {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--svl-hero);
+  --bs-btn-border-color: var(--svl-hero);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--svl-header);
+  --bs-btn-hover-border-color: var(--svl-header);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--svl-header);
+  --bs-btn-active-border-color: var(--svl-header);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  text-align: center;
+}
+.svl-public .svl-shop-button:focus-visible { outline: 2px solid var(--svl-header); outline-offset: 3px; }
 .svl-public .svl-shop-link { color: var(--svl-header); border: 1px solid var(--svl-header); min-height: 44px; display: inline-flex; align-items: center; }
 .svl-public .svl-shop-link:hover { color: #fff; background: var(--svl-header); }
 
@@ -514,7 +530,7 @@
 .svl-public .svl-checkout-section { padding: 1.5rem; margin-block: 1.5rem; border: 1px solid #d2ddd3; border-radius: .75rem; background: #fff; scroll-margin-top: 1rem; }
 .svl-public .svl-checkout-section h2 { color: var(--svl-header); font-family: var(--svl-editorial-font); margin-bottom: 1rem; }
 .svl-public .svl-checkout-steps { display: flex; flex-wrap: wrap; gap: .75rem 2rem; padding-left: 1.5rem; }
-.svl-public .svl-checkout a { color: var(--svl-header); text-underline-offset: .2em; }
+.svl-public .svl-checkout a:not(.svl-shop-button) { color: var(--svl-header); text-underline-offset: .2em; }
 .svl-public .svl-checkout :is(a, button, input, select):focus-visible { outline: 3px solid var(--svl-header); outline-offset: 3px; }
 .svl-public .svl-checkout :is(button, input[type=submit], select) { min-height: 44px; }
 .svl-public .svl-checkout-unavailable { background: #f3f5f1; border-style: dashed; }
@@ -532,8 +548,6 @@
   .svl-public .svl-cart-items td[data-label]::before { content: attr(data-label) " : "; font-size: .875rem; }
   .svl-public .svl-cart-quantity { margin-top: .5rem; }
 }
-.svl-public .svl-checkout .svl-shop-button { --bs-btn-color: #fff; --bs-btn-hover-color: #fff; --bs-btn-active-color: #fff; }
-
 .svl-public .svl-cart h1,
 .svl-public .svl-cart h2,
 .svl-public .svl-cart-subtotal { color: var(--svl-header); }
@@ -542,7 +556,6 @@
 .svl-public .svl-cart-subtotal { font-size: 1.4rem; }
 .svl-public .svl-cart-line .svl-catalogue-image { flex: 0 0 4.5rem; border-radius: .5rem; }
 .svl-public .svl-cart .svl-cart-quantity { margin-top: 0; }
-.svl-public .svl-cart a.svl-shop-button { color: #fff; }
 .svl-public .svl-cart .svl-shop-link:hover { color: #fff; }
 
 /* Checkout ergonomics: scoped to the guest page, with no fixed or hidden steps. */
@@ -617,11 +630,6 @@ html:has(.svl-checkout[data-controller="guest-checkout"]) { scroll-behavior: aut
 .svl-public .svl-account-choice { min-height: 44px; border-color: var(--svl-header); color: var(--svl-header); }
 .svl-public .svl-account-choice:hover { background: #f4f8e8; border-color: var(--svl-header); color: var(--svl-header); }
 .svl-public .svl-account-choice[aria-pressed="true"] { background: var(--svl-accent); border-color: var(--svl-header); color: var(--svl-header); }
-.svl-public :is(.svl-account-card, .svl-account-modal) .svl-shop-button {
-  --bs-btn-color: #fff;
-  --bs-btn-hover-color: #fff;
-  --bs-btn-active-color: #fff;
-}
 .svl-public .svl-account-links { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
 .svl-public .svl-account-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .svl-public :is(.svl-account-card, .svl-account-modal, .svl-account-links) a:not(.svl-shop-button) { color: var(--svl-header); }

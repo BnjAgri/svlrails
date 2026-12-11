@@ -88,6 +88,34 @@ class SendcloudDeliveryTest < ActiveSupport::TestCase
     assert_equal "data.geopf.fr", @requests.sole.uri.host
   end
 
+  test "a Locker quote validates the search address separately from the point address" do
+    @point["general_shop_type"] = "locker"
+    @option["code"] = @configuration.locker_shipping_option_code
+    selection, token = @preparation.select_pickup(@request, reference: "000042", owner: @owner)
+    assert token.present?
+    assert_equal "1 rue Fictive", selection.dig("search_address", "street")
+    assert_equal [ "locker", "2 rue Fictive" ], selection.fetch("service").values_at("kind", "street")
+    quote_request = @requests.find { |request| request.path == "/api/v3/shipping-options" }
+    assert_equal "2 rue Fictive", JSON.parse(quote_request.body).dig("to_address", "address_line_1")
+
+    @requests.clear
+    reject_ign_query_starting_with("2 ")
+    error = assert_delivery_error(:invalid_pickup_address) do
+      @preparation.select_pickup(@request, reference: "000042", owner: @owner)
+    end
+    assert_equal :no_reliable_candidate, error.reason
+    assert @requests.any? { |request| request.path == "/api/v3/service-points/000042" }
+    assert @requests.none? { |request| request.method == "POST" }
+
+    @requests.clear
+    reject_ign_query_starting_with("1 ")
+    error = assert_delivery_error(:invalid_address) do
+      @preparation.select_pickup(@request, reference: "000042", owner: @owner)
+    end
+    assert_equal :no_reliable_candidate, error.reason
+    assert_equal "data.geopf.fr", @requests.sole.uri.host
+  end
+
   test "authentication stays server side and all requests have verified TLS and bounded transport" do
     listing = @preparation.search(@request, owner: @owner)
     @requests.each do |http|

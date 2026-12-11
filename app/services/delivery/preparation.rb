@@ -4,10 +4,11 @@ module Delivery
   # Shared signed selection for preview and closed checkout. Never creates shipments.
   class Preparation
     class Error < StandardError
-      attr_reader :code
+      attr_reader :code, :reason
 
-      def initialize(message, code: :unavailable)
+      def initialize(message, code: :unavailable, reason: nil)
         @code = code
+        @reason = reason
         super(message)
       end
     end
@@ -165,7 +166,9 @@ module Delivery
     end
 
     def resolved_address(request, map: false)
-      raise Error.new("Vérifiez les coordonnées de livraison.", code: :invalid_address) unless request.valid?
+      unless request.valid?
+        raise Error.new("Vérifiez les coordonnées de livraison.", code: :invalid_address, reason: :delivery_fields)
+      end
 
       raw = @address_resolver.resolve(address: request.address_attributes)
       address = proof!(raw, ADDRESS_FIELDS)

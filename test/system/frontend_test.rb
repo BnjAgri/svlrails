@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
 class FrontendTest < ApplicationSystemTestCase
+  include Devise::Test::IntegrationHelpers
+
   test "admin keeps Bootstrap presentation after navigating from the storefront" do
     visit root_url
     click_link "Mes commandes"
@@ -58,5 +60,19 @@ class FrontendTest < ApplicationSystemTestCase
     assert_equal "rgb(13, 110, 253)", page.evaluate_script('getComputedStyle(document.querySelector("button[data-bs-target=\"#bootstrap-check\"]")).backgroundColor')
     click_button "Toggle Bootstrap"
     assert_selector "#bootstrap-check.show", text: "Bootstrap works"
+  end
+
+  test "primary links and form submits use the shared button colors and alignment" do
+    sign_in users(:admin)
+    [
+      [ commercial_checkout_path, "main a.svl-shop-button" ],
+      [ admin_delivery_preview_path, "main input[type=submit].svl-shop-button" ]
+    ].each do |path, selector|
+      visit path
+      style = find(selector).evaluate_script(<<~JS)
+        ((style) => [style.color, style.backgroundColor, style.justifyContent, style.alignItems, style.textAlign])(getComputedStyle(this))
+      JS
+      assert_equal [ "rgb(255, 255, 255)", "rgb(0, 85, 83)", "center", "center", "center" ], style, path
+    end
   end
 end

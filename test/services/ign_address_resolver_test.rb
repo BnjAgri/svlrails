@@ -19,16 +19,23 @@ class IgnAddressResolverTest < ActiveSupport::TestCase
 
   test "ambiguous weak partial different city and different street matches are refused" do
     exact = geocoded
-    alternatives = [ exact.merge("features" => exact["features"] * 2), { "type" => "FeatureCollection", "features" => [] },
-      geocoded("99 rue Autre") ]
-    %w[score postcode city type context citycode].each do |field|
+    alternatives = [
+      [ exact.merge("features" => exact["features"] * 2), :ambiguous_candidates ],
+      [ exact.merge("features" => []), :no_reliable_candidate ],
+      [ exact.merge("type" => "invalid"), :invalid_response ],
+      [ geocoded("99 rue Autre"), :street_mismatch ]
+    ]
+    { score: [ 0.2, :no_reliable_candidate ], postcode: [ "wrong", :postcode_mismatch ], city: [ "wrong", :city_mismatch ],
+      type: [ "street", :address_type ], context: [ ",", :department_mismatch ], citycode: [ "wrong", :department_mismatch ],
+      id: [ nil, :missing_address_properties ] }.each do |field, (value, reason)|
       changed = exact.deep_dup
-      changed["features"].first["properties"][field] = field == "score" ? 0.2 : "wrong"
-      alternatives << changed
+      changed["features"].first["properties"][field.to_s] = value
+      alternatives << [ changed, reason ]
     end
-    alternatives.each do |response|
+    alternatives.each do |response, reason|
       @handlers[[ "GET", "data.geopf.fr", "/geocodage/search" ]] = ->(*) { Response.new(response) }
-      assert_delivery_error(:invalid_address) { @resolver.resolve(address: @request.address_attributes) }
+      error = assert_delivery_error(:invalid_address) { @resolver.resolve(address: @request.address_attributes) }
+      assert_equal reason, error.reason
     end
   end
 

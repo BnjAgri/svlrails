@@ -46,7 +46,8 @@ module Delivery
       data = data!(listing)
       geocoding = data.fetch("geocoding")
       unless geocoding.is_a?(Hash) && geocoding["status"] == "matched" && %w[house_number street].include?(geocoding["precision"])
-        raise Preparation::Error.new("Sendcloud n’a pas localisé votre adresse avec assez de précision. Vérifiez votre saisie.", code: :invalid_address)
+        raise Preparation::Error.new("Sendcloud n’a pas localisé votre adresse avec assez de précision. Vérifiez votre saisie.",
+          code: :invalid_address, reason: :sendcloud_search_precision)
       end
       points = data.fetch("results")
       invalid! unless points.is_a?(Array) && points.size <= MAX_CHOICES && points.all? { |point| point.is_a?(Hash) }
@@ -57,7 +58,7 @@ module Delivery
         begin
           normalize(point, address, contracts: contracts)
         rescue Preparation::Error => error
-          raise unless %i[service_unavailable not_found destination_not_allowed invalid_address].include?(error.code)
+          raise unless %i[service_unavailable not_found destination_not_allowed invalid_pickup_address].include?(error.code)
           nil
         end
       end
@@ -230,8 +231,7 @@ module Delivery
       %w[street postal_code city].each { |key| text!(destination.fetch(key)) }
       house = destination.fetch("house_number")
       invalid! unless house.is_a?(String) && house.length <= 50
-      canonical = @resolver.resolve(address: { "country_code" => "FR", "street" => [ house, destination["street"] ].reject(&:blank?).join(" "),
-        "postcode" => destination["postal_code"], "city" => destination["city"] })
+      canonical = resolve_pickup_address(destination, house)
       unavailable! unless canonical["verified"] == true && canonical["simulated"] == false && canonical["country_code"] == "FR"
       policy = CommercialPolicy.load
       policy.preview_shipping_cents(mode: "relay", products_after_discount_cents: 0,
@@ -257,6 +257,16 @@ module Delivery
       invalid!
     rescue CommercialPolicy::DestinationNotAllowed
       raise Preparation::Error.new("Cette destination n’est pas encore desservie par notre boutique.", code: :destination_not_allowed)
+    end
+
+    def resolve_pickup_address(destination, house)
+      @resolver.resolve(address: { "country_code" => "FR", "street" => [ house, destination.fetch("street") ].reject(&:blank?).join(" "),
+        "postcode" => destination.fetch("postal_code"), "city" => destination.fetch("city") })
+    rescue Preparation::Error => error
+      raise unless error.code == :invalid_address
+
+      raise Preparation::Error.new("L’adresse de ce point de retrait n’a pas pu être vérifiée. Choisissez un autre Point Relais ou Locker.",
+        code: :invalid_pickup_address, reason: error.reason), cause: nil
     end
 
     def validate_option!(point_id, address, contracts:, mode: "relay", code: nil)

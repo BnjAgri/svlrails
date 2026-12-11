@@ -101,6 +101,26 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a guest can choose another Locker when the point address cannot be verified" do
+    @fixture.relay.kind = "locker"
+    @fixture.relay.failure = Delivery::Preparation::Error.new("Point fictif non résolu",
+      code: :invalid_pickup_address, reason: :street_mismatch)
+    CommercialCheckoutUi.render_with(@fixture) do
+      assert_no_difference [ "Order.count", "StripeCheckoutAttempt.count" ] do
+        post quote_commercial_checkout_path, params: { guest: @guest, pickup_reference: "000042" }
+        assert_response :unprocessable_content
+        assert_select "#checkout-errors", text: /adresse de ce point de retrait.*Choisissez un autre Point Relais ou Locker/m
+        assert_select "#checkout-errors", text: /Vérifiez votre adresse : numéro/, count: 0
+        assert_select "#guest_street[value=?]", @guest.fetch(:street)
+        assert_select "#checkout-total, input[name=selection_token]", count: 0
+
+        @fixture.relay.failure = nil
+        select_relay
+        assert_select "#checkout-total", "60,00 €"
+      end
+    end
+  end
+
   test "invalid or expired code requires correction and never leaves a usable summary" do
     CommercialCheckoutUi.render_with(@fixture) do
       select_relay
