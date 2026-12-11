@@ -6,6 +6,32 @@ Pour reprendre une session, lire ce fichier puis la [passation](docs/HANDOVER.md
 
 Pour les projets Silicon Vallis, la stack inspirée du Wagon et utilisée ici repose sur Ruby on Rails, PostgreSQL, ERB, Bootstrap, Simple Form selon le projet, Turbo, Stimulus, Importmap et Propshaft. Conserver les versions et les outils de test du dépôt. Utiliser Devise si le projet a besoin de comptes et que l’outil convient. Motiver toute introduction de React ou d’une autre architecture front-end et la valider ensemble.
 
+## Principe de nécessité
+
+Réponds au besoin exprimé avec le changement le plus simple qui fonctionne.
+Réutilise l’existant dès qu’il couvre le besoin.
+
+Chaque ajout de code, de validation, de dépendance, de configuration ou
+d’étape doit répondre à l’une de ces deux conditions :
+
+- Une exigence de la documentation officielle applicable au projet.
+  Cite le passage qui rend cet ajout nécessaire.
+- Un impératif concret du projet. Explique ce qui échouerait sans cet
+  ajout et pourquoi l’existant ne suffit pas.
+
+Une recommandation facultative, une habitude technique ou un risque
+hypothétique ne justifie pas à lui seul un ajout. Si une option alourdit
+le parcours, crée une dépendance ou peut bloquer l’utilisateur, soumets
+le choix au propriétaire avant de l’implémenter.
+
+Applique le même principe aux contrôles existants sur le parcours que tu
+modifies. Quand un contrôle bloque l’usage demandé, vérifie d’abord
+pourquoi il est nécessaire. Si sa nécessité n’est pas établie, propose
+de le supprimer.
+
+Cette règle s’applique au code, aux recommandations et aux tickets
+rédigés pour d’autres agents.
+
 ## Développer et vérifier
 
 - Vérifier d’abord si une API, une gem maintenue ou un widget officiel couvre le besoin. L’utiliser si c’est le cas. Faire constater toute limite en recette et obtenir l’accord du propriétaire avant de développer une alternative.
