@@ -119,7 +119,7 @@ Les résultats attendus ci-dessous s’appliquent en HTTPS sur `www`. Pour chaqu
 | Ancienne URL ou chemin de référence | Destination Rails | Résultat attendu ou décision |
 | --- | --- | --- |
 | `/`, `/composition/`, `/comment-la-consommer/`, `/ferme-local/`, `/questions/` | Même chemin pour chaque page | 200 |
-| `/?page_id=77`, `/?page_id=119`, `/?page_id=133`, `/?page_id=162` | Respectivement `/composition/`, `/comment-la-consommer/`, `/ferme-local/`, `/questions/` | Qualifier les usages entrants de ces identifiants WordPress. Prévoir une 301 directe pour les alias à reprendre. Rails sert actuellement l’accueil pour ces paramètres. [Composition](screenshots/ticket-17b/README.md) · [Consommation](screenshots/ticket-18b/README.md) · [Ferme](screenshots/ticket-19b/README.md) · [FAQ](screenshots/ticket-20b/README.md) |
+| `/?page_id=77`, `/?page_id=119`, `/?page_id=133`, `/?page_id=162` | Respectivement `/composition/`, `/comment-la-consommer/`, `/ferme-local/`, `/questions/` | Le candidat reprend les quatre 301 directes servies par WordPress. Vérifier la 301 et le 200 de chaque destination sur le domaine final. |
 | `/points-de-vente/` et ses entrées historiques `/2420-2/`, `/?p=2420` | `/points-de-vente/` | 200 sur la liste, 301 pour les deux entrées historiques |
 | `/boutique/` et `/categorie-produit/non-classe/` | `/boutique/` | 200 sur la boutique, 301 pour la catégorie |
 | `/produit/spiruline-pure/`, `/etiquette-produit/100g-de-spiruline-pure/` | `/boutique/spiruline-paillettes-sachet-100g/` | 301 sur chaque alias, fiche en 200 |

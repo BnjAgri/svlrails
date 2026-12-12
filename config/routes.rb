@@ -20,7 +20,15 @@ Rails.application.routes.draw do
     get from, to: redirect(to), format: false
   end
 
-  get "/", to: redirect("/blog/"), constraints: ->(request) { request.query_parameters["page_id"] == "1776" }, format: false
+  {
+    "77" => "/composition/",
+    "119" => "/comment-la-consommer/",
+    "133" => "/ferme-local/",
+    "162" => "/questions/",
+    "1776" => "/blog/"
+  }.each do |page_id, path|
+    get "/", to: redirect(path), constraints: ->(request) { request.query_parameters["page_id"] == page_id }, format: false
+  end
   get "/", to: "stockists#legacy", constraints: ->(request) { request.query_parameters["p"] == "2420" }, format: false
   {
     "1782" => Article::MEDIA_PATH,

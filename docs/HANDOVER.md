@@ -1,6 +1,14 @@
 # Passation de SVL Rails — 11 décembre 2026
 
-La branche de travail de SVL Rails est `preproduction`. Pour reprendre le projet, lire les [consignes](../AGENTS.md), puis l’action ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
+Le candidat à la bascule est sur `master`. Pour reprendre le projet, lire les [consignes](../AGENTS.md), puis l’action ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
+
+## Candidat HTTPS et fiche admin du 12 décembre
+
+Le candidat retire `config.assume_ssl` pour que `config.force_ssl` respecte le protocole transmis par Heroku. Il reprend les quatre alias WordPress vers Composition, Consommation, Ma ferme et FAQ. Il inclut `cd3cd2e`, qui sépare les coordonnées du client et le point de retrait dans la fiche admin.
+
+Les tests ciblés sur PostgreSQL passent avec 35 tests et 730 assertions. Ils couvrent les alias `page_id`, les alias `p`, la fiche admin et le checkout. En production locale, la pile Rails répond 301 en HTTP, 200 à la même URL en HTTPS et 403 sur `/commande` avec le flag fermé.
+
+Publier `master` avec `git push origin master`. Quand la CI du SHA publié est verte, déployer ce même SHA sur `svl-rails` avec `git push heroku <SHA>:refs/heads/master`. Vérifier le slug et la release servie, la 301 HTTP vers HTTPS, le 200 HTTPS, les alias WordPress et le 403 de `/commande`. Pour la fiche n° 34, consigner le rendu seulement après ouverture en session admin. Garder `COMMERCIAL_CHECKOUT_ENABLED=false`. La bascule DNS fera l’objet d’une intervention séparée. [Déploiement Heroku Git](https://devcenter.heroku.com/articles/git#deploy-your-code)
 
 ## Reprise du 12 décembre et préparation Ionos
 
