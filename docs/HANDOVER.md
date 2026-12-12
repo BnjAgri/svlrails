@@ -1,6 +1,59 @@
-# Passation de SVL Rails — 11 décembre 2026
+# Passation de SVL Rails — 12 décembre 2026
 
 Le candidat à la bascule est sur `master`. Pour reprendre le projet, lire les [consignes](../AGENTS.md), puis l’action ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
+
+## Incident d’exposition des variables de production du 12 décembre
+
+L’inspection de la release pendant le précontrôle de `svl-rails` a affiché sa configuration dans la sortie de l’outil. L’exposition se situe entre la création de la release à 17 h 56 min 21 s et la mise à jour de la passation à 18 h 02 min 26 s, heure de Paris. La sortie d’origine ne donne pas l’heure exacte de la commande. Le propriétaire a été alerté, en priorité pour la clé API secrète restreinte Stripe live `STRIPE_SECRET_KEY`. Les noms ci-dessous proviennent de la sortie d’origine.
+
+| Service | Noms affichés |
+| --- | --- |
+| Stripe live | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_ACCOUNT_ID`, `STRIPE_API_VERSION`, `STRIPE_LIVE_CONFIGURATION_REFERENCE`, `STRIPE_MINIMUM_CENTS`, `STRIPE_PAYMENT_METHOD_TYPES` |
+| Heroku Postgres et garde commerciale | `DATABASE_URL`, `DB_POOL`, `COMMERCIAL_CHECKOUT_DATABASE`, `COMMERCIAL_CHECKOUT_ENABLED` |
+| Rails, Heroku et accès de recette | `SECRET_KEY_BASE`, `RECIPE_ACCESS_PASSWORD`, `RECIPE_ACCESS_USERNAME`, `RECIPE_ACCESS_ENABLED`, `RECIPE_NOINDEX_HOST`, `APP_HOST`, `RACK_ENV`, `RAILS_ENV`, `RAILS_LOG_LEVEL`, `RAILS_MAX_THREADS`, `SOLID_QUEUE_IN_PUMA`, `WEB_CONCURRENCY` |
+| Sendcloud | `SENDCLOUD_SECRET_KEY`, `SENDCLOUD_PUBLIC_KEY`, `SENDCLOUD_SENDER_CITY`, `SENDCLOUD_SENDER_POSTCODE`, `SENDCLOUD_SENDER_STREET` |
+| Gmail SMTP | `SMTP_PASSWORD`, `SMTP_DOMAIN` |
+| Mapbox | `MAPBOX_ACCESS_TOKEN` |
+
+| Secret à remplacer | Remplacement, contrôle et retrait de l’ancien |
+| --- | --- |
+| `STRIPE_SECRET_KEY` | Le propriétaire fait tourner immédiatement la clé restreinte dans Stripe live, **API keys → Rotate key → Now**, et vérifie ses requêtes dans Workbench. Garder les permissions de l’intégration. Après raccordement, vérifier une lecture autorisée de Checkout sur le bon compte, sans créer de session ni de paiement. La rotation immédiate révoque l’ancienne dès l’opération. [Stripe API keys](https://docs.stripe.com/keys#rotate-an-api-key) · [Clés compromises](https://support.stripe.com/questions/protecting-against-compromised-api-keys) |
+| `STRIPE_WEBHOOK_SECRET` | Dans Workbench, ouvrir la destination live en place et choisir **Roll secret**. Coordonner l’expiration immédiate avec le lot Heroku. Le webhook reste accessible quand le checkout est fermé. Vérifier la validation de signature avec le nouveau secret, puis les réponses et éventuelles relivraisons dans Stripe. Toute émission ou relivraison de test demande un accord spécifique. [Signatures Stripe](https://docs.stripe.com/webhooks#roll-endpoint-signing-secrets-periodically) |
+| `DATABASE_URL` | Après autorisation, faire tourner le compte propriétaire de la base Essential via `heroku pg:credentials:rotate DATABASE_URL --app svl-rails`. Heroku remplace la connexion et redémarre l’application, en dehors du lot de variables applicatives. Contrôler l’invalidation gérée par Heroku et une connexion neuve à la même base en lecture seule. La garde `COMMERCIAL_CHECKOUT_DATABASE` identifie la base et sert à ce contrôle. [Rotation sur Essential](https://help.heroku.com/8F4AXAOP/why-am-i-seeing-fatal-role-xxx-is-not-permitted-to-log-in-error-when-trying-to-connect-to-a-heroku-postgres-database-essential-tier) |
+| `SECRET_KEY_BASE` | Générer un nouveau secret aléatoire et le mettre dans le lot Heroku. L’ancienne clé cesse d’être acceptée à la mise en service des nouveaux dynos, sans mécanisme de compatibilité. Vérifier qu’une ancienne session est rejetée, qu’une nouvelle connexion fonctionne et que les liens signés qui doivent être réémis sont identifiés, notamment rattachement de commande et désinscription. [Sécurité Rails](https://guides.rubyonrails.org/security.html) |
+| `RECIPE_ACCESS_PASSWORD` | Générer un nouveau mot de passe aléatoire et le remplacer dans le lot Heroku. La protection de recette est désactivée sur cette application. Vérifier cet état et contrôler le nouveau couple sur une cible de recette si elle sert à nouveau. L’ancien mot de passe cesse d’être accepté dès le redémarrage qui charge le nouveau. [Configuration Heroku](https://devcenter.heroku.com/articles/config-vars) |
+| `SENDCLOUD_SECRET_KEY` et `SENDCLOUD_PUBLIC_KEY` | Dans **Settings → Integrations**, ouvrir l’intégration API utilisée et choisir **Regenerate keys** au moment du lot. Traiter l’ancienne paire comme invalidée à la régénération et remplacer les deux variables ensemble. Vérifier une lecture authentifiée et le sélecteur Point Relais sur l’intégration existante, sans import de commande ni achat d’étiquette. [Guide Sendcloud API](https://support.sendcloud.com/hc/en-gb/articles/360024967012-Sendcloud-API-documentation-and-Quick-Start-Guide) |
+| `SMTP_PASSWORD` | Dans le compte Google, créer un mot de passe d’application pour le nouveau raccordement et retirer celui exposé. Si la reprise est immédiate, révoquer à la bascule du lot, au plus tard après validation de l’authentification SMTP avec la nouvelle valeur. Si le lot attend, révoquer l’ancien dès maintenant et accepter l’interruption SMTP. Vérifier l’authentification sous TLS, sans envoi si aucun envoi de recette n’est autorisé. [Mots de passe d’application Google](https://support.google.com/accounts/answer/185833) |
+
+`STRIPE_PUBLISHABLE_KEY` et `MAPBOX_ACCESS_TOKEN` sont publics. L’affichage seul ne justifie pas leur rotation. Dans Mapbox, vérifier l’usage et les restrictions du jeton. En cas d’abus ou de remplacement décidé, créer un jeton public dédié, vérifier le chargement de la carte, puis supprimer l’ancien. Si c’est le jeton public par défaut, le rafraîchir après migration de ses usages. [Clés Stripe](https://docs.stripe.com/keys) · [Jetons Mapbox](https://docs.mapbox.com/accounts/guides/tokens/) · [Jeton par défaut Mapbox](https://docs.mapbox.com/help/getting-started/access-tokens/#refreshing-your-default-public-token)
+
+### Suivi des rotations
+
+| Variable | Remplacement | Raccordement à Heroku | Révocation de l’ancien |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | Rotation du compte par défaut terminée par Heroku après accord explicite de Benjamin. La CLI a confirmé `svl-rails` comme seule application concernée. | Mise à jour gérée par Heroku. | Invalidation gérée par Heroku avec réinitialisation des connexions. |
+| `STRIPE_SECRET_KEY` | Renouvellement Stripe déclaré par Benjamin. | Depuis Rails en production, une lecture Checkout avec la clé restreinte live répond HTTP 200. | Expiration de l’ancienne clé restreinte à confirmer dans **API keys**. |
+| `STRIPE_WEBHOOK_SECRET` | Renouvellement déclaré par Benjamin. | À confirmer par la réception d’un webhook Stripe signé après la rotation sur la destination existante. | Expiration de l’ancien secret à confirmer sur cette destination. |
+| `SMTP_PASSWORD` | Renouvellement déclaré par Benjamin. | Authentification et remise confirmées par la réception de la recette SMTP de production. | Retrait de l’ancien mot de passe d’application à confirmer dans le compte Google. |
+| `SENDCLOUD_SECRET_KEY`, `SENDCLOUD_PUBLIC_KEY` | Renouvellement de la paire déclaré par Benjamin. | Depuis Rails en production, une lecture authentifiée de l’API Contrats v3 répond HTTP 200. | Invalidation de l’ancienne paire à confirmer sur l’intégration API utilisée. |
+| `SECRET_KEY_BASE` | Mise à jour des Config Vars déclarée par Benjamin. Remplacement de cette variable à confirmer par nom. | À confirmer par la prise en compte du changement sur la release et le rejet d’une ancienne session. | À confirmer après mise en service des nouveaux dynos, sans compatibilité avec l’ancienne clé. |
+| `RECIPE_ACCESS_PASSWORD` | Mise à jour des Config Vars déclarée par Benjamin. Remplacement de cette variable à confirmer par nom. | À confirmer par métadonnées de la release. | À confirmer par le remplacement de la variable en service. |
+
+La lecture de la configuration a été bloquée avant requête dans la CLI pendant la rotation PostgreSQL. Après le redémarrage, `HEAD /up` et `HEAD /boutique/` répondent 200. Le contrôleur du catalogue exécute une requête PostgreSQL à chaque accès. `HEAD /commande` répond 403 avant et après rotation. L’ancienne connexion n’a pas été réutilisée pour tester son rejet.
+
+Pour les vérifications fournisseur, relever seulement l’état, la date et le résultat. Un renouvellement déclaré ne suffit pas à prouver le raccordement ou la révocation. Benjamin a confirmé le 12 décembre la réception de **RECETTE SMTP - Confirmation de commande fictive**, envoyé par `run.7005` via le transport SMTP de production. La recette ne crée ni commande ni paiement. Vérifier séparément le retrait de l’ancien mot de passe dans **Compte Google → Sécurité → Mots de passe d’application**. La réception d’un webhook signé après rotation reste à vérifier.
+
+Après la mise à jour des Config Vars annoncée par Benjamin, `HEAD /commande` répond toujours 403. Le dyno ponctuel `run.2026`, autorisé pour le contrôle en lecture seule, a reçu deux HTTP 200 à 19 h 06 min 34 s, heure de Paris, pour les GET Stripe Checkout et Sendcloud Contrats v3. Il a produit uniquement les statuts. Ces succès attestent l’accès avec les identifiants en service. Les confirmations de révocation se font séparément auprès des fournisseurs. Ce contrôle n’a déclenché aucun nouvel envoi SMTP ni webhook.
+
+**Avant le feu vert DNS.** Confirmer les révocations encore ouvertes, le remplacement des deux secrets Rails par nom et la réception d’un webhook Stripe signé après rotation. Garder le checkout fermé. DNS Ionos, `APP_HOST` et l’URL du webhook restent réservés à la bascule.
+
+## Préparation Heroku du 12 décembre
+
+`www.spiruline-ventoux-luberon.fr` est rattaché à `svl-rails` et ACM est activé. `heroku domains --app svl-rails` affiche `current-giraffe-3jfs2aoh2q0yb7see2bgxv42.herokudns.com` comme cible CNAME. `heroku certs:auto --app svl-rails` affiche `Failing` avec `Incorrect DNS Settings`. Le certificat de `www` n’est pas émis. Le DNS public pointe encore chez Ionos et ACM pourra valider le domaine après le changement de CNAME. [Domaines Heroku](https://devcenter.heroku.com/articles/custom-domains) · [États ACM](https://devcenter.heroku.com/articles/automated-certificate-management#view-your-certificate-status)
+
+Après la préparation, `web.1` sert toujours `v66` sur le slug `26b9936b585f1a8d6fd17ca7039ac5da168a5874`. `COMMERCIAL_CHECKOUT_ENABLED=false` et `GET /commande` répond 403 sur l’hôte Heroku.
+
+Au feu vert, relever l’affectation WordPress dans Ionos, puis remplacer les A et AAAA de `www` par `www CNAME current-giraffe-3jfs2aoh2q0yb7see2bgxv42.herokudns.com`. Pour le repli, conserver `www A 217.160.0.28` et `www AAAA 2001:8d8:100f:f000::2ac`, chacun avec un TTL de 3 600 s. Conserver la redirection du domaine nu et les enregistrements de messagerie. Une fois le CNAME visible, vérifier `Cert Issued` et HTTPS avant de poursuivre avec `APP_HOST` et la destination Stripe selon le plan. L’ouverture du checkout attend la recette du domaine final et le feu vert du propriétaire. [Plan de bascule](ROADMAP.md#4-préparer-la-bascule-du-domaine-et-louverture-du-checkout)
 
 ## Candidat HTTPS et fiche admin du 12 décembre
 
@@ -8,7 +61,11 @@ Le candidat retire `config.assume_ssl` pour que `config.force_ssl` respecte le p
 
 Le [premier passage CI](https://github.com/BnjAgri/svlrails/actions/runs/48999052734) a révélé une assertion obsolète sur `AssumeSSL` dans le test de l’accès privé. Le test vérifie désormais la redirection HTTP, le 200 en HTTPS et l’ordre entre SSL, accès privé et fichiers statiques. Les tests ciblés sur PostgreSQL passent avec 40 tests et 864 assertions, dont les alias `page_id` et `p`, la fiche admin et le checkout. En production locale, `/composition/` répond 301 en HTTP et 200 à la même URL en HTTPS. `/commande` répond 403 avec le flag fermé.
 
-Publier `master` avec `git push origin master`. Quand la CI du SHA publié est verte, déployer ce même SHA sur `svl-rails` avec `git push heroku <SHA>:refs/heads/master`. Vérifier le slug et la release servie, la 301 HTTP vers HTTPS, le 200 HTTPS, les alias WordPress et le 403 de `/commande`. Pour la fiche n° 34, consigner le rendu seulement après ouverture en session admin. Garder `COMMERCIAL_CHECKOUT_ENABLED=false`. La bascule DNS fera l’objet d’une intervention séparée. [Déploiement Heroku Git](https://devcenter.heroku.com/articles/git#deploy-your-code)
+`master` a été publié avec `git push origin master`. La [CI du SHA `26b9936`](https://github.com/BnjAgri/svlrails/actions/runs/48999476514) est verte après rejeu du job navigateur qui avait rencontré deux erreurs internes Selenium. Le rejeu compte 60 tests et 1 722 assertions. La suite Rails locale complète compte 746 tests et 16 961 assertions.
+
+Le SHA exact `26b9936b585f1a8d6fd17ca7039ac5da168a5874` a été poussé avec `git push heroku 26b9936b585f1a8d6fd17ca7039ac5da168a5874:refs/heads/master` vers `svl-rails`. `web.1` sert `v66`, créée à 17 h 56 min 21 s, heure de Paris. La phase de release a réussi et le SHA du slug concorde. Sur l’hôte Heroku, `/composition/` redirige en 301 vers la même URL en HTTPS, paramètres conservés, puis répond 200 sans redirection. Les quatre alias `page_id` et les chemins historiques `p` vérifiés répondent 301 directe puis 200. `COMMERCIAL_CHECKOUT_ENABLED=false` et `/commande` répond 403. [Déploiement Heroku Git](https://devcenter.heroku.com/articles/git#deploy-your-code)
+
+Le correctif de la fiche admin est dans `v66`. L’accès anonyme à la n° 34 redirige vers la connexion. Le rendu reste à vérifier en session admin.
 
 ## Reprise du 12 décembre et préparation Ionos
 
@@ -28,7 +85,7 @@ Sur l’hôte Heroku, vitrine, boutique, manifeste, `robots.txt` et sitemap rép
 
 | Hôte | Réponse DNS publique sur Ionos | Réglage de bascule |
 | --- | --- | --- |
-| `www` | `A 217.160.0.28` et `AAAA 2001:8d8:100f:f000::2ac`, TTL observé 3 600 s chacun, aucun CNAME | Après autorisation, rattacher `www.spiruline-ventoux-luberon.fr` dans Heroku et copier le CNAME attribué à ce nom. Heroku ne liste actuellement que `svl-rails-5d3ac84e41ee.herokuapp.com` et ACM est désactivé. La cible de `www` est donc à obtenir après rattachement. |
+| `www` | `A 217.160.0.28` et `AAAA 2001:8d8:100f:f000::2ac`, TTL observé 3 600 s chacun, aucun CNAME | Au feu vert DNS, remplacer ces deux entrées par `www CNAME current-giraffe-3jfs2aoh2q0yb7see2bgxv42.herokudns.com`. |
 | `@` | Mêmes A, AAAA et TTL | Conserver la redirection Ionos existante. TLS du domaine nu vérifié indépendamment. Le GET HTTPS `/composition/?utm_source=recette-bascule&controle=svl` donne une 301 directe vers `www` avec le même chemin et les deux paramètres, puis 200. En HTTP, le premier saut met le domaine nu en HTTPS. Rejouer après bascule. |
 
 Conserver la délégation Ionos `ns1048.ui-dns.de`, `ns1040.ui-dns.com`, `ns1114.ui-dns.biz` et `ns1030.ui-dns.org`, les MX `mx00.ionos.fr` et `mx01.ionos.fr`, les TXT de SPF, DMARC, les sélecteurs DKIM `s1-ionos`, `s2-ionos`, `s42582890`, ainsi que les autres enregistrements mail et de validation. Le relevé DNS public ne prouve pas l’affectation du webhosting dans le panneau Ionos. Capturer cette affectation et la redirection du domaine nu avant écriture. Pour le repli web, restaurer l’affectation WordPress et les A/AAAA de `www` ci-dessus, remettre les liens et la destination Stripe sur un hôte Rails joignable si nécessaire et conserver PostgreSQL et les paiements. [CNAME Ionos](https://www.ionos.fr/assistance/domaines/configurer-des-enregistrements-cname-pour-des-sous-domaines/configurer-un-enregistrement-cname-pour-un-sous-domaine-existant/) · [Domaine Heroku](https://devcenter.heroku.com/articles/custom-domains)

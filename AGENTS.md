@@ -48,7 +48,21 @@ rédigés pour d’autres agents.
 - Une inspection en lecture seule exclut toute écriture, tout paiement, tout déclenchement de job ou d’email et tout appel fournisseur ayant un effet de bord.
 - **Documentation officielle des services.** Suivre la procédure officielle à jour pour le cas rencontré. Si une contrainte concrète impose un écart, expliquer la raison et l’alternative, puis obtenir l’accord du propriétaire avant de l’appliquer.
 - **Déploiement.** Déployer uniquement un commit validé, intégré à la branche principale du projet et publié sur le dépôt distant de référence. Utiliser le SHA exact de ce commit et suivre la procédure officielle de l’hébergeur. Consigner les noms de branches, les cibles et les commandes dans la documentation propre au projet.
-- Garder secrets, clés, données de clients et valeurs de configuration confidentielles hors des fichiers, diffs, sorties et comptes rendus. Pour les contrôles de configuration, restituer uniquement les noms, la présence et les métadonnées nécessaires.
+- **Secrets et données sensibles.** Ne lis, ne récupère, ne copie et
+  n’affiche jamais de valeur secrète ni de donnée sensible, y compris les
+  clés API, jetons, mots de passe, secrets de signature, chaînes de
+  connexion et données personnelles des clients. Avant d’exécuter une
+  commande ou d’appeler un outil, vérifie que sa réponse ne peut pas
+  contenir ces valeurs. Cette règle s’applique aussi aux opérations en
+  lecture seule et aux sorties intermédiaires. Filtrer ou masquer une
+  sortie après sa récupération ne suffit pas.
+- **Contrôles et incidents.** Pour vérifier une configuration, demande
+  uniquement les noms des variables, leur présence, les métadonnées non
+  sensibles nécessaires ou le résultat du contrôle. Si une opération
+  exige la saisie d’un secret, le propriétaire la fait directement dans
+  l’interface sécurisée du fournisseur. Si une valeur sensible apparaît
+  malgré ces précautions, interromps l’opération et signale l’exposition
+  sans recopier la valeur.
 
 ## Entretenir la documentation
 
