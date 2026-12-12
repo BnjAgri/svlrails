@@ -69,7 +69,7 @@ class PrivateRecipeAccessTest < ActiveSupport::TestCase
     [ @username, @password, credentials ].each { |secret| assert_not_includes @app.inspect, secret }
   end
 
-  test "the production stack protects static assets before AssumeSSL while remaining opt in" do
+  test "the production stack redirects HTTP and protects static assets when enabled" do
     code = <<~'RUBY'
       require "tmpdir"
       require "fileutils"
@@ -93,7 +93,7 @@ class PrivateRecipeAccessTest < ActiveSupport::TestCase
         require_relative "config/environment"
         stack = Rails.application.middleware.map(&:klass)
         if ENV["RECIPE_ACCESS_ENABLED"] == "true"
-          abort "Wrong middleware order" unless stack.index(PrivateRecipeAccess) < stack.index(ActionDispatch::AssumeSSL) &&
+          abort "Wrong middleware order" unless stack.index(ActionDispatch::SSL) < stack.index(PrivateRecipeAccess) &&
             stack.index(PrivateRecipeAccess) < stack.index(ActionDispatch::Static)
         else
           abort "Implicit protection" if stack.map(&:name).include?("PrivateRecipeAccess")
@@ -103,6 +103,11 @@ class PrivateRecipeAccessTest < ActiveSupport::TestCase
         response = request.get("https://recipe.example.test/assets/probe.css", env)
         abort "Wrong anonymous static access" unless response.status == (ENV["RECIPE_ACCESS_ENABLED"] == "true" ? 401 : 200)
         env["HTTP_AUTHORIZATION"] = "Basic " + ["synthetic-operator:synthetic-private-password"].pack("m0")
+        response = request.get("http://recipe.example.test/up?controle=svl", env.merge("HTTP_X_FORWARDED_PROTO" => "http"))
+        abort "HTTP did not redirect to HTTPS" unless response.status == 301 &&
+          response["location"] == "https://recipe.example.test/up?controle=svl"
+        response = request.get("http://recipe.example.test/up?controle=svl", env)
+        abort "Forwarded HTTPS did not serve the page" unless response.status == 200 && response["location"].nil?
         response = request.get("https://recipe.example.test/assets/probe.css", env)
         abort "Static not served" unless response.status == 200 && response.body == "private-asset"
         if ENV["RECIPE_ACCESS_ENABLED"] == "true"
