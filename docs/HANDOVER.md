@@ -2,6 +2,12 @@
 
 Le projet est sur `master`. Pour reprendre, lire les [consignes](../AGENTS.md), puis le point de reprise ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
 
+## Médaillon de compte — 15 décembre
+
+Sur ordinateur, le médaillon « Mon compte » suit le panier et reprend l’accès à l’historique ou à la fenêtre de connexion. Sur mobile, « Compte » et le panier restent accessibles menu replié. Stimulus initialise l’infobulle, que Bootstrap demande d’activer explicitement. [Documentation Bootstrap](https://getbootstrap.com/docs/5.3/components/tooltips/)
+
+La recette locale couvre le rendu de 320 à 1 440 px, le survol, le focus clavier, l’accès invité et connecté ainsi que le badge du panier. Les 12 tests ciblés passent avec 400 assertions et `git diff --check` passe. Le diff attend relecture.
+
 ## Carte fatigue et carences — 15 décembre
 
 Le paragraphe fourni a été intégré mot pour mot sur l’accueil. Le rendu, le gras, l’illustration et le lien ont été vérifiés dans Chrome local à 390 et 1 440 px. Le changement est prêt pour relecture.

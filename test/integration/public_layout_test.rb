@@ -19,7 +19,7 @@ class PublicLayoutTest < ActionDispatch::IntegrationTest
     assert_equal %w[fatigue.gif douleur.gif sport.gif].map { |image| ActionController::Base.helpers.asset_path("legacy/#{image}") },
       css_select(".svl-editorial-card__image").map { |image| image["src"] }
     assert_select "main h1", text: "Spiruline artisanale à Pernes-les-Fontaines", count: 1
-    assert_select "h1 + .svl-home-hero__tagline", text: "Cultivée à ma ferme. Récoltée par mes soins. Vendue directement chez vous."
+    assert_select "h1 + .svl-home-hero__tagline", text: "Cultivée sur ma ferme. Récoltée par mes soins. Vendue directement chez vous."
     assert_select ".svl-home-hero__promise", text: /Une spiruline locale, une origine connue/
     assert_select ".svl-home-cta[href='#boutique']", text: "Voir la boutique"
     assert_select ".svl-home-hero__farm[href=?]", farm_path, text: "Découvrir ma ferme"
@@ -50,7 +50,8 @@ class PublicLayoutTest < ActionDispatch::IntegrationTest
       assert_select "main#main-content:not(.container)"
       assert_select "nav[aria-label='Navigation principale'] a[href=?]", cart_path
       assert_select "nav a[aria-label*='Accueil'][href=?]", root_path
-      assert_select "nav a[data-account-open=orders]", "Mes commandes"
+      assert_select "nav .svl-navbar-basket + a[aria-label='Mon compte'][data-account-open=orders][href=?]",
+        new_user_session_path(account_destination: "orders")
       assert_select "nav a[data-account-open=orders]", "Compte"
       assert_select "footer.svl-footer" do
         assert_select "img", count: 0

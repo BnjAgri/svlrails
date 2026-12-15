@@ -28,6 +28,16 @@
 .svl-public .navbar .nav-link:focus-visible { outline: 2px solid var(--svl-accent); outline-offset: 4px; }
 .svl-public .svl-navbar-cart { min-height: 44px; color: var(--bs-navbar-color); }
 .svl-public .navbar .svl-navbar-cart.active { color: var(--bs-navbar-active-color); }
+.svl-public .navbar .svl-navbar-account {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--bs-navbar-color);
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
 .svl-public .svl-cart-badge { background: var(--svl-accent); color: var(--svl-header); }
 .svl-public .svl-editorial-heading { font-family: var(--svl-editorial-font); }
 .svl-public .svl-blog { max-width: 760px; overflow-wrap: anywhere; }
@@ -112,7 +122,7 @@
 
   .svl-public .svl-header .navbar-brand { margin-right: 24px; }
   .svl-public .svl-header .navbar-nav { gap: var(--svl-nav-gap); }
-  .svl-public .svl-header .svl-navbar-basket { margin-inline-start: var(--svl-nav-gap); }
+  .svl-public .svl-header :is(.svl-navbar-basket, .svl-navbar-account) { margin-inline-start: var(--svl-nav-gap); }
   .svl-public .svl-header .nav-link { white-space: nowrap; }
 }
 

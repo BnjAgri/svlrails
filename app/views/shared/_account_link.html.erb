@@ -1,7 +1,10 @@
+<% icon_label = local_assigns[:icon_label] %>
+<% aria = { label: icon_label } %>
+<% data = icon_label ? { controller: "tooltip", bs_title: icon_label, action: "click->tooltip#hide keydown.esc->tooltip#hide turbo:before-cache@document->tooltip#hide" } : {} %>
 <% if user_signed_in? %>
   <%= link_to label, order_history_path, class: [link_class, ("active" if controller_path == "orders")],
-    aria: { current: ("page" if current_page?(order_history_path)) } %>
+    aria: aria.merge(current: ("page" if current_page?(order_history_path))), data: data %>
 <% else %>
   <%= link_to label, new_user_session_path(account_destination: "orders"), class: link_class,
-    data: { account_open: "orders", turbo: false }, aria: { haspopup: "dialog" } %>
+    data: data.merge(account_open: "orders", turbo: false), aria: aria.merge(haspopup: "dialog") %>
 <% end %>

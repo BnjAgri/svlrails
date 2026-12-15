@@ -12,9 +12,6 @@
               <%= link_to label, path, class: ["nav-link", ("active" if active)], aria: { current: ("page" if active) } %>
             </li>
           <% end %>
-          <li class="nav-item">
-            <%= render "shared/account_link", label: "Mes commandes", link_class: "nav-link d-none d-xl-block" %>
-          </li>
         </ul>
       </div>
       <%= render "shared/account_link", label: "Compte", link_class: "nav-link d-inline-flex d-xl-none align-items-center ms-auto svl-navbar-cart" %>
@@ -25,6 +22,13 @@
         Panier
         <% if cart_quantity.positive? %><span class="badge rounded-pill svl-cart-badge" aria-hidden="true"><%= cart_quantity %></span><% end %>
       <% end %>
+      <% account_icon = capture do %>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="7" r="4"/>
+          <path d="M4 20a8 7 0 0 1 16 0v1H4z"/>
+        </svg>
+      <% end %>
+      <%= render "shared/account_link", label: account_icon, icon_label: "Mon compte", link_class: "nav-link d-none d-xl-inline-flex svl-navbar-account" %>
       <button class="navbar-toggler ms-3" type="button" data-bs-toggle="collapse" data-bs-target="#public-navigation" aria-controls="public-navigation" aria-expanded="false" aria-label="Afficher le menu">
         <span class="navbar-toggler-icon"></span>
       </button>
