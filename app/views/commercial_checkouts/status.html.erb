@@ -10,7 +10,7 @@
 <div class="svl-checkout mx-auto">
   <h1 class="svl-editorial-heading"><%= page_heading %></h1>
   <% if @order.delivery_snapshot.dig("selection", "test_data") == true %>
-    <p class="alert alert-warning">Parcours de test : commande en ligne fermée. Aucune expédition réelle.</p>
+    <p class="alert alert-warning">Parcours de test : aucune expédition réelle.</p>
   <% end %>
   <section class="svl-checkout-section" aria-labelledby="commercial-order-status">
     <%= tag.h2 heading, id: "commercial-order-status", class: "h4", tabindex: -1, autofocus: flash.any? %>
@@ -62,9 +62,6 @@
         <%= button_to "Vérifier et annuler la commande", cancel_commercial_checkout_path, params: { attempt_token: @attempt.token }, class: "btn btn-outline-primary", form: { data: { turbo: false } } %>
       </div>
       <p class="small mt-3">Un retour du navigateur ou une demande d’annulation ne confirme jamais l’absence de paiement. Une vérification financière est nécessaire avant de confirmer l’annulation.</p>
-    <% end %>
-    <% if @order.delivery_snapshot.dig("selection", "test_data") == true %>
-      <button type="button" class="btn svl-shop-button" disabled>Paiement Stripe bientôt disponible</button>
     <% end %>
   </section>
   <% if state == :confirmed %>

@@ -22,7 +22,13 @@ class LegalAndRequestsSystemTest < ApplicationSystemTestCase
       visit terms_url
       assert_selector "h1", text: "Conditions générales de vente"
       assert_text "sous 7 jours ouvrés à compter de la confirmation du paiement"
-      assert_text "Formulaire type de rétractation"
+      assert_no_text "Formulaire type de rétractation"
+      assert_link "Télécharger les conditions et le formulaire (texte)", href: terms_path(format: :text)
+      assert_link "Renoncer au contrat ici", href: withdrawal_path
+      within("footer") do
+        assert_link "CGV et rétractation", href: terms_path
+        assert_no_link href: withdrawal_path
+      end
       assert_selector ".svl-legal-guarantees", text: "garantie légale de conformité"
       assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "CGV overflow at #{width}px"
       page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", media: "print")

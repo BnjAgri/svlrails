@@ -69,6 +69,18 @@ class OrderMailerTest < ActionMailer::TestCase
     end
   end
 
+  test "paid customer email keeps the previous terms for an order accepted under v5" do
+    version = "b10-e2-2026-11-18-v5"
+    text = "Conditions générales de vente — version #{version}\n\n#{Rails.root.join("config/sales_terms/#{version}.txt").read}"
+    order = @order.dup
+    order.update!(status: :paid, paid_at: Time.current, terms_accepted_at: 1.day.ago,
+      terms_version: version, terms_text: text, delivery_commitment: SalesTerms::DELIVERY_COMMITMENT)
+
+    attachment = OrderMailer.order_paid(order.reload).attachments.reject(&:inline?).sole
+    assert_equal "cgv-#{version}.txt", attachment.filename
+    assert_equal text, attachment.decoded
+  end
+
   test "admin notifications use configured recipient and include customer reference and total" do
     @order.update!(status: :paid, paid_at: Time.current)
     { new_order: "en attente de paiement", admin_order_paid: "Le paiement de cette commande a été confirmé" }.each do |method, message|

@@ -1,6 +1,18 @@
-# Passation de SVL Rails — 12 décembre 2026
+# Passation de SVL Rails — 15 décembre 2026
 
 Le candidat à la bascule est sur `master`. Pour reprendre le projet, lire les [consignes](../AGENTS.md), puis l’action ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
+
+## CGV v6 et rétractation — 15 décembre
+
+Le diff local sélectionne les [CGV `b10-e2-2026-12-15-v6`](../config/sales_terms/b10-e2-2026-12-15-v6.txt). L’article 5 est remplacé dans la source commune à la page et au téléchargement. Le formulaire type figure dans le téléchargement et la pièce jointe. Le lien du pied de page « CGV et rétractation » mène aux CGV. Les pages des CGV et de contact donnent un accès direct au formulaire invité.
+
+La v5 est conservée. Le checkout enregistre le texte et la version acceptés sur chaque commande, puis le mail de confirmation joint cette copie après paiement vérifié. La recette locale sur PostgreSQL passe avec 120 tests Rails et 2 552 assertions, dont la pièce jointe v6 d’une nouvelle commande et la pièce jointe v5 d’une commande antérieure. Chrome 158 passe 9 tests et 406 assertions, dont la lecture des CGV et le parcours de rétractation invité à 390 et 1 440 px. Les fournisseurs sont simulés et `git diff --check` passe. Prochaine action, relire le diff local avant publication.
+
+## Messages de préouverture — 15 décembre
+
+Le correctif local retire le bandeau des CGV, la mention de fermeture du formulaire de rétractation et les annonces de préouverture des écrans de test du checkout. Le panier indique toujours une fermeture réelle et `/commande` répond alors 403 avec un titre explicite. Cette première recette a vérifié le téléchargement v5, dont le texte ne contient aucune annonce de fermeture.
+
+La recette Rails sur PostgreSQL local passe avec 100 tests et 2 062 assertions. En mode ouvert simulé, l’accueil, la boutique, une fiche produit, le panier, le checkout invité, les CGV et leur téléchargement ainsi que la rétractation sont vérifiés. En mode fermé, le bouton Commander est désactivé et les routes de commande refusent l’accès. Les tests Chrome 158 du panier, de la boutique et du checkout simulé passent avec 8 tests et 348 assertions. Les fournisseurs sont simulés et `git diff --check` passe. Le diff attend la relecture avant déploiement. La production reste à contrôler après une mise en ligne autorisée.
 
 ## Incident d’exposition des variables de production du 12 décembre
 
@@ -535,11 +547,11 @@ Le déroulé ci-dessous garde les références du dossier de déploiement du 4 d
 | --- | --- |
 | Spirathlon® | La fiche finalisée retient 100 g de spiruline et 10 g d’acérola pour le sachet de 110 g. La migration, le texte affiché et les conseils ont été vérifiés sur `v54`. |
 | Catalogue en base | Les quatre SKU Heroku sont actifs et disponibles sur `v54`. Les quatre migrations et les textes résultants ont été vérifiés. |
-| CGV et emails | Le dépôt sélectionne les CGV version `b10-e2-2026-11-18-v5` (`c0480d1`). Les commits `7af05fc` et `9785a0a` ont livré localement le suivi après retour Stripe et la séquence après paiement vérifié avec CGV jointes au mail client. Comparer la version effectivement servie et la séquence déployée. Confirmer avec le propriétaire les coordonnées et mentions requises, la médiation, le traitement fiscal et la cohérence du port du lot fidélité avec le texte des CGV. |
+| CGV et emails | La v5 a été intégrée dans `c0480d1`. Le diff local sélectionne la [v6](#cgv-v6-et-rétractation--15-décembre). Les commits `7af05fc` et `9785a0a` ont livré localement le suivi après retour Stripe et la séquence après paiement vérifié avec CGV jointes au mail client. Comparer la version effectivement servie et la séquence déployée. Confirmer avec le propriétaire les coordonnées et mentions requises, la médiation, le traitement fiscal et la cohérence du port du lot fidélité avec le texte des CGV. |
 | Expédition | L’import Orders v3, la correction du poids et la consultation du suivi sont implémentés. La reprise du Point Relais dans l’interface de préparation d’étiquette reste à confirmer dans la recette de bout en bout. Vérifier la configuration et la disponibilité du domicile, du Point Relais et du Locker sur la cible. |
 | Points de vente et domaine | La note rapporte huit repères sur la carte et situe encore le domaine commercial chez WordPress/Ionos dans son contexte connu. Le code rend la carte selon les revendeurs visibles et le jeton public disponible. Vérifier le DNS, le site réellement servi, le sitemap et les redirections depuis la cible. |
 
-[CGV courantes](../config/sales_terms/b10-e2-2026-11-18-v5.txt) · [Règles et décisions](DECISIONS.md) · [Chantiers d’ouverture](ROADMAP.md)
+[CGV courantes du diff local](../config/sales_terms/b10-e2-2026-12-15-v6.txt) · [Règles et décisions](DECISIONS.md) · [Chantiers d’ouverture](ROADMAP.md)
 
 ## Constats distants historiques
 

@@ -23,31 +23,45 @@ class LegalAndRequestsTest < ActionDispatch::IntegrationTest
       get path
       assert_response :success
       assert_select "a[href=?]", terms_path, minimum: 1
-      assert_select "a[href=?]", withdrawal_path, minimum: 1
       assert_select "a[href^='tel:'], input[type=tel], input[type=file]", count: 0
     end
     get terms_path
     assert_select "h1", "Conditions générales de vente"
+    assert_select ".svl-legal .alert-warning", count: 0
+    assert_select ".svl-legal a[href=?]", terms_path(format: :text), text: "Télécharger les conditions et le formulaire (texte)"
     assert_select ".svl-legal-guarantees", text: /deux ans.*vices cachés/m
-    assert_select ".svl-legal", text: /Formulaire type de rétractation/
+    assert_select ".svl-legal h2", text: /Formulaire type de rétractation/, count: 0
     assert_select ".svl-legal", text: /Ouvrir le zip/i, count: 0
     assert_select ".svl-legal", text: /Benjamin Masson, entrepreneur individuel \(EI\), exploitant agricole — Spiruline Ventoux Luberon.*1784 chemin des Brunettes, 84210 Pernes-les-Fontaines.*SIREN 533 925 681.*spirulineventoux@gmail\.com/m
     assert_select ".svl-legal > p a[href='mailto:spirulineventoux@gmail.com']"
     assert_select ".svl-legal section h2", text: /\AArticle [1-6] — /, count: 6
-    assert_select ".svl-legal section a[href=?]", withdrawal_path, text: "Renoncer au contrat ici"
+    assert_select ".svl-legal > p a[href=?]", withdrawal_path, text: "Renoncer au contrat ici"
+    article = css_select(".svl-legal section").find { |section| section.at_css("h2").text == "Article 5 — Rétractation" }
+    assert article
+    assert_select article, "p", count: 4
+    assert_select article, "strong", text: "14 jours à compter de la réception"
+    assert_select article, "strong", text: "14 jours"
+    withdrawal_address = "https://www.spiruline-ventoux-luberon.fr/retractation"
+    assert_select article, "a[href=?]", withdrawal_address, text: "Renoncer au contrat ici"
+    assert_select article, "p", text: /un pot ou sachet ayant été ouvert/
     assert_select ".svl-legal", text: /Les prix sont indiqués en euros TTC/
     assert_select ".svl-legal", text: /À CONFIRMER/, count: 0
     assert_select ".svl-legal", text: /téléphone|médiateur/i, count: 0
     assert_includes response.body, SalesTerms::VERSION
     get terms_path(format: :text)
     assert_response :success
+    assert_includes response.headers.fetch("Content-Disposition"), "cgv-b10-e2-2026-12-15-v6.txt"
     assert_equal SalesTerms.text, response.body
+    assert_includes response.body, "Renoncer au contrat ici (#{withdrawal_address})"
+    assert_includes response.body, "ANNEXE — Formulaire type de rétractation"
+    assert_no_match(/commande en ligne[^.\n]*fermée/i, response.body)
     get commercial_checkout_path
     assert_response :forbidden
   end
 
   test "contact has only the four requested fields and sends one owner email without an order change" do
     get contact_path
+    assert_select "main a[href=?]", withdrawal_path, text: "Renoncer au contrat ici"
     assert_select "main form input:not([type=hidden]), main form textarea" do |fields|
       assert_equal %w[contact_request[name] contact_request[email] contact_request[order_reference] contact_request[message]], fields.map { |field| field["name"] }
     end

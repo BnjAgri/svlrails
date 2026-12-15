@@ -57,8 +57,8 @@ class PublicLayoutTest < ActionDispatch::IntegrationTest
         assert_select "address", text: /287 quai de Verdun, 84210 Pernes-les-Fontaines/
         assert_select "a[href=?]", stockists_path, text: "Points de vente"
         assert_select "a[href^='/users']", count: 0
-        assert_select "a[href=?]", terms_path, text: "Conditions générales de vente"
-        assert_select "a[href=?]", withdrawal_path, text: "Renoncer au contrat ici"
+        assert_select "a[href=?]", terms_path, text: "CGV et rétractation", count: 1
+        assert_select "a[href=?]", withdrawal_path, count: 0
         assert_select "a[href=?]", "mailto:spirulineventoux@gmail.com"
         assert_select ".svl-footer-credit a[href='https://silicon-vallis.fr/']", text: "Silicon Vallis"
       end

@@ -68,7 +68,7 @@ class CommercialCheckoutConnectionSystemTest < ApplicationSystemTestCase
       assert_selector "h1", text: "Suivi de votre commande"
       assert_selector "#commercial-order-status:focus", text: "Commande enregistrée"
       assert_selector "#checkout-total", text: total
-      assert_button "Paiement Stripe bientôt disponible", disabled: true
+      assert_text "Parcours de test : aucune expédition réelle."
       assert_text "paiement reste à confirmer"
       order = CheckoutAttempt.where.not(id: @initial_attempts).sole.order
       assert order.pending?

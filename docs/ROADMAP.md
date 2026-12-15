@@ -85,6 +85,8 @@ Les essais Heroku des commandes n° 34 et n° 35 prouvent le devis, puis l’arr
 
 ## 4. Préparer la bascule du domaine et l’ouverture du checkout
 
+Le diff local attend la relecture avant déploiement. Il regroupe le retrait des annonces de préouverture et les CGV v6, avec l’article 5 révisé et l’accès à la rétractation depuis les CGV et la page de contact. [Recette des CGV](HANDOVER.md#cgv-v6-et-rétractation--15-décembre) · [Retrait des annonces](HANDOVER.md#messages-de-préouverture--15-décembre)
+
 **Ordre des opérations**
 
 1. Figer le SHA de bascule sur `master`, le publier sur GitHub si nécessaire et le vérifier sur Heroku, checkout fermé. La fiche admin peut suivre si elle attend validation. Si elle entre dans le candidat, contrôler son rendu sur les n° 34 et 35 après déploiement. Vérifier la vitrine et la PWA sur l’hôte de recette. Pour tout rejeu d’achat en navigateur ou dans la PWA, utiliser le banc Stripe test. [État du candidat](HANDOVER.md#reprise-du-12-décembre-et-préparation-ionos)

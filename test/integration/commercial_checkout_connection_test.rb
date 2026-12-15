@@ -82,7 +82,7 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
       assert_no_difference [ "Order.count", "SolidQueue::Job.count" ] do
         post commercial_checkout_path, params: attributes
         assert_response :unprocessable_content
-        post commercial_checkout_path, params: attributes.merge(terms_accepted: "1", terms_version: "obsolete")
+        post commercial_checkout_path, params: attributes.merge(terms_accepted: "1", terms_version: "b10-e2-2026-11-18-v5")
         assert_response :unprocessable_content
       end
       submit_order
@@ -104,6 +104,7 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
         attachment = email.attachments.reject(&:inline?).sole
         assert_equal "cgv-#{order.terms_version}.txt", attachment.filename
         assert_equal snapshot, attachment.decoded
+        assert_includes attachment.decoded, "un pot ou sachet ayant été ouvert"
         assert_includes attachment.decoded, "ANNEXE — Formulaire type de rétractation"
         assert_includes attachment.decoded, "SIREN 533 925 681"
         assert_includes email.text_part.body.decoded, order.delivery_commitment
@@ -143,6 +144,7 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
       follow_redirect!
       assert_select "#commercial-order-status", "Commande enregistrée"
       assert_select "#checkout-total", "63,89 €"
+      assert_select ".alert-warning", "Parcours de test : aucune expédition réelle."
       assert_select "button", text: "Continuer vers le paiement de test", count: 0
       # Even a UI test capability does not authorize Stripe emission.
       post payment_commercial_checkout_path, params: { attempt_token: @attempt_token }

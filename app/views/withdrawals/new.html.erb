@@ -1,7 +1,7 @@
 <% content_for :title, "Rétractation | Spiruline Ventoux Luberon" %>
 <div class="svl-checkout mx-auto">
   <h1 class="svl-editorial-heading">Déclarer une rétractation</h1>
-  <p>Ce formulaire gratuit est accessible sans compte, même lorsque les ventes sont fermées. Vous pourrez relire et confirmer votre déclaration à l’étape suivante.</p>
+  <p>Ce formulaire gratuit est accessible sans compte. Vous pourrez relire et confirmer votre déclaration à l’étape suivante.</p>
   <p><%= link_to "Lire les conditions et le formulaire type", terms_path %>. Pour une autre question : <%= link_to "Nous contacter", contact_path %>.</p>
   <%= render "shared/request_errors", request_record: @withdrawal %>
   <%= form_with model: @withdrawal, url: review_withdrawal_path, data: { turbo: false } do |form| %>

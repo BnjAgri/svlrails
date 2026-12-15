@@ -7,9 +7,6 @@
   <h1 class="svl-editorial-heading">Votre commande</h1>
   <% unless user_signed_in? %><p>Commandez sans créer de compte.</p><% end %>
   <p><%= checkout_payment_label %></p>
-  <% unless checkout_open? %>
-    <p class="alert alert-warning">Aperçu de test : livraisons fictives, commande en ligne fermée et paiement indisponible.</p>
-  <% end %>
   <% if @error || @form.errors.any? %>
     <%= tag.div class: "alert alert-danger", role: "alert", id: "checkout-errors", tabindex: -1, autofocus: @focus_target == "checkout-errors" do %>
       <p class="fw-bold">Quelques informations sont à vérifier</p>
@@ -162,5 +159,4 @@
       <% end %>
     </section>
   <% end %>
-  <% unless checkout_open? %><p><button type="button" class="btn svl-shop-button" disabled>Paiement Stripe bientôt disponible</button></p><% end %>
 <% end %>

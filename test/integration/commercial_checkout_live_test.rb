@@ -15,9 +15,11 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
         enabled.nil? ? ENV.delete("COMMERCIAL_CHECKOUT_ENABLED") : ENV["COMMERCIAL_CHECKOUT_ENABLED"] = enabled
         get cart_path
         assert_select "button[disabled]", "Commander"
+        assert_select "#checkout-closed", "Les commandes en ligne sont actuellement fermées."
         assert_no_difference [ "Order.count", "CheckoutAttempt.count", "StripeCheckoutAttempt.count", "SolidQueue::Job.count" ] do
           get commercial_checkout_path, params: { enabled: true, sandbox: true }
           assert_response :forbidden
+          assert_select "h1", "La commande en ligne est fermée"
           [ commercial_checkout_path, search_commercial_checkout_path, quote_commercial_checkout_path,
             prepare_payment_commercial_checkout_path,
             payment_commercial_checkout_path, cancel_commercial_checkout_path ].each do |path|
@@ -33,6 +35,25 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
       [ [ :get, "/checkout/new" ], [ :post, "/checkout" ], [ :post, "/orders/1/payment" ] ].each do |method, path|
         assert_raises(ActionController::RoutingError) { Rails.application.routes.recognize_path(path, method: method) }
       end
+      assert_equal 0, @client_constructions
+      assert_empty @requests
+    end
+  end
+
+  test "public pages and guest checkout show no closure announcement when sales are open" do
+    live_checkout do
+      post cart_items_path, params: { product_id: @product.id, quantity: 1 }
+      assert_response :see_other
+      paths = [ root_path, shop_path, shop_product_path(@product.slug), terms_path,
+        terms_path(format: :text), withdrawal_path, cart_path, commercial_checkout_path ]
+      paths.each do |path|
+        get path
+        assert_response :success
+        assert_no_match(/(?:commandes? en ligne|ventes)[^<.\n]*ferm(?:ée?s?|és)|paiement Stripe bientôt disponible/i, response.body, path)
+        assert_select "a[href=?]", commercial_checkout_path, text: "Commander" if path == cart_path
+      end
+      assert_select "[data-controller='guest-checkout']", text: /Commandez sans créer de compte/
+      assert_select ".alert-warning", count: 0
       assert_equal 0, @client_constructions
       assert_empty @requests
     end
