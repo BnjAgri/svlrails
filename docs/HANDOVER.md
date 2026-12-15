@@ -2,6 +2,12 @@
 
 Le projet est sur `master`. Pour reprendre, lire les [consignes](../AGENTS.md), puis le point de reprise ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
 
+## Déploiement Heroku — 15 décembre
+
+Le SHA `ea64c810d49e45f42cd267f0eedda010a436d9e7`, publié sur `origin/master`, a été déployé en production sur `svl-rails` avec `git push heroku ea64c810d49e45f42cd267f0eedda010a436d9e7:refs/heads/master`. La référence Heroku a été relue au même SHA. [Procédure Heroku Git](https://devcenter.heroku.com/articles/git#deploy-your-code)
+
+Les contrôles HTTP en lecture seule sur le domaine public ont confirmé les réponses 200 de l’accueil, de `/up`, de la boutique, de `/cgv` et du téléchargement `cgv-b10-e2-2026-12-15-v6.txt`. La reprise du suivi de la première commande figure dans le relevé du 12 décembre ci-dessous.
+
 ## Médaillon de compte — 15 décembre
 
 Sur ordinateur, le médaillon « Mon compte » suit le panier et reprend l’accès à l’historique ou à la fenêtre de connexion. Sur mobile, « Compte » et le panier restent accessibles menu replié. Stimulus initialise l’infobulle, que Bootstrap demande d’activer explicitement. [Documentation Bootstrap](https://getbootstrap.com/docs/5.3/components/tooltips/)
