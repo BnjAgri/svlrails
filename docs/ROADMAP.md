@@ -85,6 +85,8 @@ Les essais Heroku des commandes n° 34 et n° 35 prouvent le devis, puis l’arr
 
 ## 4. Préparer la bascule du domaine et l’ouverture du checkout
 
+L’ouverture a été réalisée le 12 décembre sur `v76`. La boutique, le panier invité et l’accès à `/commande` depuis **Commander** sont vérifiés sur le domaine final. Le prochain contrôle porte sur le paiement, le webhook signé, les e-mails et l’import Sendcloud lors de la première vente réelle. [Relevé d’ouverture](HANDOVER.md#ouverture-des-ventes-du-12-décembre)
+
 Le diff local attend la relecture avant déploiement. Il regroupe le retrait des annonces de préouverture et les CGV v6, avec l’article 5 révisé et l’accès à la rétractation depuis les CGV et la page de contact. [Recette des CGV](HANDOVER.md#cgv-v6-et-rétractation--15-décembre) · [Retrait des annonces](HANDOVER.md#messages-de-préouverture--15-décembre)
 
 **Ordre des opérations**

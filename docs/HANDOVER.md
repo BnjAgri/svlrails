@@ -1,6 +1,14 @@
 # Passation de SVL Rails — 15 décembre 2026
 
-Le candidat à la bascule est sur `master`. Pour reprendre le projet, lire les [consignes](../AGENTS.md), puis l’action ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
+Le projet est sur `master`. Pour reprendre, lire les [consignes](../AGENTS.md), puis le point de reprise ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
+
+## Carte fatigue et carences — 15 décembre
+
+Le paragraphe fourni a été intégré mot pour mot sur l’accueil. Le rendu, le gras, l’illustration et le lien ont été vérifiés dans Chrome local à 390 et 1 440 px. Le changement est prêt pour relecture.
+
+## Crédit graphique — 15 décembre
+
+Le pied de page partagé affiche « Graphisme original : snoel.info » sous le crédit Silicon Vallis. Le texte, le lien et le style ont été vérifiés dans Chrome local à 390 et 1 440 px. Le changement est prêt pour relecture.
 
 ## CGV v6 et rétractation — 15 décembre
 
@@ -13,6 +21,44 @@ La v5 est conservée. Le checkout enregistre le texte et la version acceptés su
 Le correctif local retire le bandeau des CGV, la mention de fermeture du formulaire de rétractation et les annonces de préouverture des écrans de test du checkout. Le panier indique toujours une fermeture réelle et `/commande` répond alors 403 avec un titre explicite. Cette première recette a vérifié le téléchargement v5, dont le texte ne contient aucune annonce de fermeture.
 
 La recette Rails sur PostgreSQL local passe avec 100 tests et 2 062 assertions. En mode ouvert simulé, l’accueil, la boutique, une fiche produit, le panier, le checkout invité, les CGV et leur téléchargement ainsi que la rétractation sont vérifiés. En mode fermé, le bouton Commander est désactivé et les routes de commande refusent l’accès. Les tests Chrome 158 du panier, de la boutique et du checkout simulé passent avec 8 tests et 348 assertions. Les fournisseurs sont simulés et `git diff --check` passe. Le diff attend la relecture avant déploiement. La production reste à contrôler après une mise en ligne autorisée.
+
+## État en fin de session du 12 décembre
+
+- **Production.** La bascule de WordPress vers Rails est validée sur `www.spiruline-ventoux-luberon.fr`. Les ventes sont ouvertes depuis le 12 décembre à **19 h 55 min 26 s**, heure de Paris, sur la release `v76`. Le checkout est ouvert et la destination Stripe live pointe vers `https://www.spiruline-ventoux-luberon.fr/webhooks/stripe`. La recette a validé 28 redirections WordPress directes, les 17 URL publiques du sitemap et le manifeste PWA en mode autonome. [Recette du domaine](#recette-finale-du-domaine-public-du-12-décembre) · [Ouverture des ventes](#ouverture-des-ventes-du-12-décembre)
+- **Première commande réelle.** Benjamin confirme qu’il a passé la commande et imprimé l’étiquette Sendcloud. Il prévoit de déposer le colis contenant un sachet le 13 décembre pour suivre son parcours jusqu’à la réception. Restent à vérifier le rapprochement du paiement dans Stripe avec le webhook signé, les e-mails de commande effectivement reçus, le premier scan du colis et les mises à jour du suivi côté client et admin.
+- **Incident Locker.** Un essai sur Chrome Android en 5G le 12 décembre vers 20 h 04, heure de Paris, a échoué après la sélection du Locker. La cause reste inconnue et aucun correctif n’a été déployé. La commande réelle confirme que le parcours a abouti jusqu’à l’impression de l’étiquette. Le Locker utilisé pour cette commande reste à identifier. Lors du dernier constat, Chrome de bureau affichait encore WordPress. [Diagnostic du devis](#devis-locker-signalé-le-12-décembre-vers-20-h-04)
+- **Secrets.** La règle d’[`AGENTS.md`](../AGENTS.md) s’applique à toutes les inspections et captures. Une capture du `.env` a exposé des identifiants locaux. Les noms exacts des variables exposées et leur révocation restent à confirmer à partir d’un relevé limité aux noms et statuts.
+
+### Reprise du 13 décembre
+
+Après le dépôt du colis, suivre la première commande réelle jusqu’à sa réception et consigner les confirmations ou les écarts, du rapprochement Stripe et de la remise des e-mails au premier scan et aux mises à jour du suivi côté client et admin.
+
+## Ouverture des ventes du 12 décembre
+
+Après accord explicite de Benjamin, `COMMERCIAL_CHECKOUT_ENABLED` a été passé à `true` en une seule mise à jour sur `svl-rails`. Heroku a accepté la modification et créé la release `v76`, réussie le 12 décembre à **19 h 55 min 26 s**, heure de Paris. Avant l’ouverture, `/boutique/` répondait 200 et `/commande` répondait 403 sur le domaine final via la résolution DNS publique.
+
+Après l’ouverture, `/boutique/` répond 200. Un visiteur anonyme a ajouté un sachet de paillettes au panier. L’ajout a répondu 303 vers le panier, qui a rendu le lien **Commander** en 200. La navigation via ce lien vers `/commande` a rendu le formulaire invité en 200. La vérification s’est arrêtée sur ce formulaire, avant toute création de commande ou de session Stripe.
+
+À la première vente réelle, rapprocher le paiement dans Stripe, la réception du webhook signé, les e-mails de commande et l’import Sendcloud.
+
+### Devis Locker signalé le 12 décembre vers 20 h 04
+
+Sur Chrome Android en 5G, le widget s’ouvre et le message « La vérification a échoué. Réessayez. » apparaît après sélection. Le message vient du `catch` de `refresh` dans `guest_checkout_controller.js`. Après sélection d’un identifiant valide, le contrôleur lance `POST /commande/quote`. Le message couvre une erreur réseau ou JavaScript, un statut HTTP non pris en charge ou une réponse qui ne contient pas le bloc checkout attendu. Le rejet de livraison pris en charge par Rails affiche normalement son message dans une réponse 422.
+
+Corrélation en attente. Le journal brut Heroku peut contenir des IP ou des données de requête. Seule une trace projetée côté source sur le statut, l’identifiant de requête et le motif technique convient. À défaut, faire un seul rejeu arrêté au devis et relever l’heure précise, le statut, `X-Request-Id` et, si la requête échoue sans réponse, le code réseau ou le nom de l’exception JS. Si la réponse est 200 ou 422, indiquer uniquement si le bloc `data-controller="guest-checkout"` est présent. Aucun changement de code ou du checkout à ce stade.
+
+Le rejeu local du test Rails du Locker passe avec 18 assertions. Le test Chrome 158 passe avec 30 assertions aux largeurs 400 et 1 440 px. Les fournisseurs sont simulés. Le prochain contrôle est un seul essai sur Chrome de bureau avec les outils Réseau ouverts, arrêté au devis. S’il réussit, reproduire sur Chrome Android en 5G via l’inspection distante, dans la même limite.
+
+## Recette finale du domaine public du 12 décembre
+
+**GO pour l’ouverture, après accord séparé de Benjamin.** La recette a été exécutée en lecture seule sur `https://www.spiruline-ventoux-luberon.fr`. `/commande` répond 403 et le checkout reste fermé.
+
+- DNS public vérifié auprès de Google et Cloudflare. Les réponses A et AAAA passent par le CNAME Heroku attendu. Le résolveur WSL du terminal renvoie encore les anciennes adresses Ionos. Les contrôles HTTPS sur `www` ont utilisé l’adresse résolue publiquement sur le CNAME Heroku.
+- Sur `www`, HTTP répond 301 vers HTTPS. Le domaine nu répond 301 de HTTP vers HTTPS, puis 301 directe de HTTPS vers `www`. Le chemin `/composition/` et les paramètres `utm_source=recette-bascule&controle=svl` sont conservés à chaque saut et la destination finale répond 200.
+- Les 28 alias à destination définie dans la feuille de route répondent 301 directe vers une destination en 200, dont les quatre `page_id` et `/wp-sitemap.xml`. Les cinq médias historiques répondent 200 avec le type JPEG. Les deux destinations éditoriales à arbitrer répondent actuellement 301, `/category/alimentation/` vers l’article « Protéines » et `/spiruline-proteine/` vers l’accueil. [Inventaire](ROADMAP.md#bascule-du-domaine-et-ouverture-du-checkout)
+- Les 17 URL publiques du sitemap répondent 200 sans redirection, avec un canonical unique à l’URL HTTPS attendue et sans `noindex` dans les en-têtes ou balises robots vérifiés. `robots.txt` autorise leur exploration et annonce le sitemap XML. Le manifeste lié depuis l’accueil répond 200, démarre sur `/` en mode `standalone` et ses deux icônes répondent 200.
+- La destination Stripe live existante est active sur `https://www.spiruline-ventoux-luberon.fr/webhooks/stripe` avec exactement `checkout.session.completed` et `checkout.session.async_payment_succeeded`. La lecture API vérifie la destination et les abonnements. La première vente réelle servira à rapprocher le paiement, vérifier la livraison signée, les e-mails de commande et l’import Sendcloud. Aucun événement de recette n’a été déclenché. [Destinations Stripe](https://docs.stripe.com/api/webhook_endpoints/object)
+- Benjamin confirme la révocation des anciens accès Stripe, Sendcloud et Gmail et le remplacement sur Heroku de `SECRET_KEY_BASE` et `RECIPE_ACCESS_PASSWORD`. Cette confirmation est distincte des contrôles fonctionnels. Aucun ancien secret n’a été utilisé pour tester une révocation.
 
 ## Incident d’exposition des variables de production du 12 décembre
 
@@ -44,20 +90,20 @@ L’inspection de la release pendant le précontrôle de `svl-rails` a affiché 
 | Variable | Remplacement | Raccordement à Heroku | Révocation de l’ancien |
 | --- | --- | --- | --- |
 | `DATABASE_URL` | Rotation du compte par défaut terminée par Heroku après accord explicite de Benjamin. La CLI a confirmé `svl-rails` comme seule application concernée. | Mise à jour gérée par Heroku. | Invalidation gérée par Heroku avec réinitialisation des connexions. |
-| `STRIPE_SECRET_KEY` | Renouvellement Stripe déclaré par Benjamin. | Depuis Rails en production, une lecture Checkout avec la clé restreinte live répond HTTP 200. | Expiration de l’ancienne clé restreinte à confirmer dans **API keys**. |
-| `STRIPE_WEBHOOK_SECRET` | Renouvellement déclaré par Benjamin. | À confirmer par la réception d’un webhook Stripe signé après la rotation sur la destination existante. | Expiration de l’ancien secret à confirmer sur cette destination. |
-| `SMTP_PASSWORD` | Renouvellement déclaré par Benjamin. | Authentification et remise confirmées par la réception de la recette SMTP de production. | Retrait de l’ancien mot de passe d’application à confirmer dans le compte Google. |
-| `SENDCLOUD_SECRET_KEY`, `SENDCLOUD_PUBLIC_KEY` | Renouvellement de la paire déclaré par Benjamin. | Depuis Rails en production, une lecture authentifiée de l’API Contrats v3 répond HTTP 200. | Invalidation de l’ancienne paire à confirmer sur l’intégration API utilisée. |
-| `SECRET_KEY_BASE` | Mise à jour des Config Vars déclarée par Benjamin. Remplacement de cette variable à confirmer par nom. | À confirmer par la prise en compte du changement sur la release et le rejet d’une ancienne session. | À confirmer après mise en service des nouveaux dynos, sans compatibilité avec l’ancienne clé. |
-| `RECIPE_ACCESS_PASSWORD` | Mise à jour des Config Vars déclarée par Benjamin. Remplacement de cette variable à confirmer par nom. | À confirmer par métadonnées de la release. | À confirmer par le remplacement de la variable en service. |
+| `STRIPE_SECRET_KEY` | Renouvellement Stripe déclaré par Benjamin. | Depuis Rails en production, une lecture Checkout avec la clé restreinte live répond HTTP 200. | Révocation confirmée par Benjamin. |
+| `STRIPE_WEBHOOK_SECRET` | Renouvellement déclaré par Benjamin. | Destination live vérifiée sur `www`. Réception signée à vérifier à la première vente réelle. | Révocation confirmée par Benjamin. |
+| `SMTP_PASSWORD` | Renouvellement déclaré par Benjamin. | Authentification et remise confirmées par la réception de la recette SMTP de production. | Révocation confirmée par Benjamin. |
+| `SENDCLOUD_SECRET_KEY`, `SENDCLOUD_PUBLIC_KEY` | Renouvellement de la paire déclaré par Benjamin. | Depuis Rails en production, une lecture authentifiée de l’API Contrats v3 répond HTTP 200. | Révocation confirmée par Benjamin. |
+| `SECRET_KEY_BASE` | Remplacement sur Heroku confirmé par Benjamin. | Confirmation du propriétaire. | Retrait par remplacement de la variable. |
+| `RECIPE_ACCESS_PASSWORD` | Remplacement sur Heroku confirmé par Benjamin. | Confirmation du propriétaire. | Retrait par remplacement de la variable. |
 
 La lecture de la configuration a été bloquée avant requête dans la CLI pendant la rotation PostgreSQL. Après le redémarrage, `HEAD /up` et `HEAD /boutique/` répondent 200. Le contrôleur du catalogue exécute une requête PostgreSQL à chaque accès. `HEAD /commande` répond 403 avant et après rotation. L’ancienne connexion n’a pas été réutilisée pour tester son rejet.
 
-Pour les vérifications fournisseur, relever seulement l’état, la date et le résultat. Un renouvellement déclaré ne suffit pas à prouver le raccordement ou la révocation. Benjamin a confirmé le 12 décembre la réception de **RECETTE SMTP - Confirmation de commande fictive**, envoyé par `run.7005` via le transport SMTP de production. La recette ne crée ni commande ni paiement. Vérifier séparément le retrait de l’ancien mot de passe dans **Compte Google → Sécurité → Mots de passe d’application**. La réception d’un webhook signé après rotation reste à vérifier.
+Pour les vérifications fournisseur, relever seulement l’état, la date et le résultat. Benjamin a confirmé le 12 décembre la réception de **RECETTE SMTP - Confirmation de commande fictive**, envoyé par `run.7005` via le transport SMTP de production. La recette ne crée ni commande ni paiement. La réception d’un webhook signé après rotation reste à vérifier à la première vente réelle.
 
 Après la mise à jour des Config Vars annoncée par Benjamin, `HEAD /commande` répond toujours 403. Le dyno ponctuel `run.2026`, autorisé pour le contrôle en lecture seule, a reçu deux HTTP 200 à 19 h 06 min 34 s, heure de Paris, pour les GET Stripe Checkout et Sendcloud Contrats v3. Il a produit uniquement les statuts. Ces succès attestent l’accès avec les identifiants en service. Les confirmations de révocation se font séparément auprès des fournisseurs. Ce contrôle n’a déclenché aucun nouvel envoi SMTP ni webhook.
 
-**Avant le feu vert DNS.** Confirmer les révocations encore ouvertes, le remplacement des deux secrets Rails par nom et la réception d’un webhook Stripe signé après rotation. Garder le checkout fermé. DNS Ionos, `APP_HOST` et l’URL du webhook restent réservés à la bascule.
+**Clôture des points d’identifiants.** Les confirmations de Benjamin et la vérification de la destination Stripe après la bascule sont consignées dans la [recette finale](#recette-finale-du-domaine-public-du-12-décembre). La livraison signée reste à constater à la première vente réelle.
 
 ## Préparation Heroku du 12 décembre
 
