@@ -1,12 +1,18 @@
 # Passation de SVL Rails — 22 décembre 2026
 
-La branche principale est `master`. Le correctif de la fiche admin est sur `front-end`. Pour reprendre, lire les [consignes](../AGENTS.md), puis le point de reprise ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
+La branche principale est `master`. Le correctif de la fiche admin a été fusionné dans la PR 36. Pour reprendre, lire les [consignes](../AGENTS.md), puis le point de reprise ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
 
 ## Filtre antispam du contact
 
 `POST /nous-contacter` vérifie le champ leurre `contact_request[message_topic]` généré dans le formulaire par Invisible Captcha 2.3.0. Le contrôle utilise le leurre seul. Un champ vide permet un envoi immédiat avec la confirmation habituelle. Un champ rempli reçoit une réponse vide et ne déclenche aucun mail. Le champ reste masqué et la touche Tab passe directement au champ Nom.
 
 La recette locale compte 13 tests et 322 assertions. Elle couvre le transport mail en mémoire, la réponse aux soumissions invalides, la limitation de débit et le parcours Chrome à 390 et 1 440 px. Bundler Audit et RuboCop passent. Prochaine action, vérifier la CI sur `master` avant déploiement.
+
+## Déploiement Heroku — 22 décembre
+
+La CI du commit de fusion `b79892a8acb77d7f3e719d222fd75ca7d141a7be` a réussi sur `master`, dont `system-test` et `scan_ruby`. Le push autorisé `git push heroku origin/master:master` vers `svl-rails` a réussi. La référence `refs/heads/master` de Heroku a ensuite été relue au même SHA. [CI GitHub](https://github.com/BnjAgri/svlrails/actions/runs/51032284242) · [Procédure Heroku Git](https://devcenter.heroku.com/articles/git#deploy-your-code)
+
+Les contrôles HTTP en lecture seule sur le domaine public ont confirmé les réponses 200 de `/up` et `/boutique/`. Le numéro de release et le parcours de la fiche commande en production restent à vérifier à la prochaine recette autorisée.
 
 ## Checkout système et audit Ruby de la PR 36 — 22 décembre
 
