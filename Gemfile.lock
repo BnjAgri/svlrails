@@ -135,6 +135,8 @@ GEM
       actionpack (>= 6.0.0)
       activesupport (>= 6.0.0)
       railties (>= 6.0.0)
+    invisible_captcha (2.3.0)
+      rails (>= 5.2)
     io-console (0.9.4)
     irb (1.18.0)
       pp (>= 0.6.0)
@@ -378,6 +380,7 @@ DEPENDENCIES
   devise-i18n (~> 1.16.1)
   dotenv-rails (~> 3.2)
   importmap-rails
+  invisible_captcha (~> 2.3)
   json (~> 2.18)
   minitest-mock (~> 5.27)
   pg (~> 1.1)

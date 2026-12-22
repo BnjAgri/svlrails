@@ -2,6 +2,12 @@
 
 La branche principale est `master`. Le correctif de la fiche admin est sur `front-end`. Pour reprendre, lire les [consignes](../AGENTS.md), puis le point de reprise ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
 
+## Filtre antispam du contact
+
+`POST /nous-contacter` vérifie le champ leurre `contact_request[message_topic]` généré dans le formulaire par Invisible Captcha 2.3.0. Le contrôle utilise le leurre seul. Un champ vide permet un envoi immédiat avec la confirmation habituelle. Un champ rempli reçoit une réponse vide et ne déclenche aucun mail. Le champ reste masqué et la touche Tab passe directement au champ Nom.
+
+La recette locale compte 13 tests et 322 assertions. Elle couvre le transport mail en mémoire, la réponse aux soumissions invalides, la limitation de débit et le parcours Chrome à 390 et 1 440 px. Bundler Audit et RuboCop passent. Prochaine action, vérifier la CI sur `master` avant déploiement.
+
 ## Checkout système et audit Ruby de la PR 36 — 22 décembre
 
 Après l’inscription à la newsletter, le POST redirige en HTTP 303 vers le suivi ancré à `#newsletter`. Capybara pouvait lire un élément de l’ancien document pendant son remplacement. Le test attend désormais cette destination avant de vérifier le message de confirmation. Le défaut a été reproduit avec le seed `15720` sous Chrome for Testing `159.0.8154.59`. Sur Google Chrome Linux `159.0.8154.58`, le rejeu avant correction n’a pas déclenché le défaut intermittent. Après correction, les deux scénarios ciblés passent avec 69 assertions sur cette version.

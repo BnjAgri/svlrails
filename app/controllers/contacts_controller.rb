@@ -2,6 +2,7 @@ class ContactsController < ApplicationController
   layout "public"
   before_action :private_response
   limit_public_requests to: 5, within: 1.minute, only: :create
+  invisible_captcha only: :create, honeypot: :message_topic, scope: :contact_request
 
   def new
     @contact = ContactRequest.new
@@ -19,6 +20,11 @@ class ContactsController < ApplicationController
   end
 
   private
+
+  # Invisible Captcha 2.3 logs the visitor's IP and instruments request data by default.
+  def warn_spam(message)
+    logger.warn("[Invisible Captcha] #{message}")
+  end
 
   def private_response
     response.headers["Cache-Control"] = "private, no-store"

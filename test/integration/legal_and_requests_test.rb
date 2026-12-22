@@ -59,23 +59,41 @@ class LegalAndRequestsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  test "contact has only the four requested fields and sends one owner email without an order change" do
-    get contact_path
-    assert_select "main a[href=?]", withdrawal_path, text: "Renoncer au contrat ici"
-    assert_select "main form input:not([type=hidden]), main form textarea" do |fields|
-      assert_equal %w[contact_request[name] contact_request[email] contact_request[order_reference] contact_request[message]], fields.map { |field| field["name"] }
-    end
-    assert_no_difference [ "Order.count", "WithdrawalRequest.count" ] do
-      perform_enqueued_jobs do
-        post contact_path, params: { contact_request: @contact }
-        assert_redirected_to contact_path
+  test "contact sends one owner email immediately when the honeypot is empty" do
+    freeze_time do
+      get contact_path
+      assert_select "main a[href=?]", withdrawal_path, text: "Renoncer au contrat ici"
+      assert_select "main form input:not([type=hidden]), main form textarea" do |fields|
+        assert_equal %w[contact_request[message_topic] contact_request[name] contact_request[email] contact_request[order_reference] contact_request[message]], fields.map { |field| field["name"] }
+      end
+      assert_no_difference [ "Order.count", "WithdrawalRequest.count" ] do
+        assert_difference "ActionMailer::Base.deliveries.size", 1 do
+          perform_enqueued_jobs do
+            post contact_path, params: { contact_request: @contact.merge(message_topic: "") }
+            assert_redirected_to contact_path
+          end
+        end
       end
     end
+    follow_redirect!
+    assert_select "[role=status]", text: "Votre message a été transmis. Nous vous répondrons par e-mail."
     mail = ActionMailer::Base.deliveries.last
     assert_equal [ "spirulineventoux@gmail.com" ], mail.to
     assert_equal [ @contact[:email] ], mail.reply_to
+    assert_equal "Demande de contact — Spiruline Ventoux Luberon", mail.subject
     assert_includes mail.body.decoded, @contact[:message]
     assert_includes mail.body.decoded, "Non renseignée"
+  end
+
+  test "contact ignores an otherwise valid submission with a filled honeypot" do
+    get contact_path
+    assert_no_difference "ActionMailer::Base.deliveries.size" do
+      assert_no_enqueued_jobs do
+        post contact_path, params: { contact_request: @contact.merge(message_topic: "Fictif") }
+      end
+    end
+    assert_response :ok
+    assert_empty response.body
   end
 
   test "invalid contact sends nothing and preserves the fields" do

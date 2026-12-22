@@ -39,6 +39,9 @@ class LegalAndRequestsSystemTest < ApplicationSystemTestCase
 
       within("main") { click_link "Nous contacter" }
       assert_no_selector "input[type=tel], input[type=file]"
+      assert_selector "form [hidden] input[name='contact_request[message_topic]'][tabindex='-1']", visible: :hidden
+      find_link("Renoncer au contrat ici").send_keys(:tab)
+      assert_selector "#contact_request_name:focus"
       fill_in "contact_request_name", with: "Alice Exemple"
       fill_in "contact_request_email", with: "alice@example.test"
       fill_in "contact_request_message", with: "Une question particulière."

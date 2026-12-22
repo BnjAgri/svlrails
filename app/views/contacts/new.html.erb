@@ -5,6 +5,7 @@
   <p>Pour exercer votre droit de rétractation, utilisez le formulaire distinct : <%= link_to "Renoncer au contrat ici", withdrawal_path %>.</p>
   <%= render "shared/request_errors", request_record: @contact %>
   <%= form_with model: @contact, url: contact_path, data: { turbo: false } do |form| %>
+    <div hidden><%= form.invisible_captcha :message_topic, visual_honeypots: true %></div>
     <div class="mb-3"><%= form.label :name, "Nom", class: "form-label" %><%= form.text_field :name, required: true, maxlength: 200, autocomplete: "name", class: "form-control" %></div>
     <div class="mb-3"><%= form.label :email, "E-mail", class: "form-label" %><%= form.email_field :email, required: true, maxlength: 254, autocomplete: "email", class: "form-control" %></div>
     <div class="mb-3"><%= form.label :order_reference, "Référence de commande (facultative)", class: "form-label" %><%= form.text_field :order_reference, maxlength: 120, class: "form-control" %></div>

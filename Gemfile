@@ -57,6 +57,7 @@ end
 gem "devise", "~> 5.0"
 gem "devise-i18n", "~> 1.16.1"
 gem "simple_form", "~> 5.4"
+gem "invisible_captcha", "~> 2.3"
 
 gem "dotenv-rails", "~> 3.2", groups: [ :development, :test ]
 
