@@ -156,6 +156,7 @@ Les écarts de traduction du widget ne bloquent pas à eux seuls l’ouverture a
 
 ## 5. Travaux ultérieurs
 
+- **Fiche admin des commandes commerciales, validée en local.** La commande commerciale payée donne accès au suivi Sendcloud depuis le haut de la fiche. Le correctif sur `front-end` attend relecture avant déploiement. [Recette](HANDOVER.md#suivi-sendcloud-depuis-la-fiche-admin--22-décembre)
 - Améliorer la lisibilité et l’exploitation du back-office à partir des besoins observés pendant les premières commandes.
 - Préparer le bilan annuel avec un export simple des commandes, de la TVA et une trace exploitable des remboursements manuels Stripe.
 - Remplacer les visuels provisoires des lots lorsque les photos de conditionnement sont disponibles. [Note du 3 décembre](passation/SVL-rails_PASSATION.md)

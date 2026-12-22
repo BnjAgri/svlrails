@@ -9,7 +9,11 @@
 <% if @order.pending? %>
   <%= button_to "Annuler la commande", cancel_admin_order_path(@order), method: :patch, class: "btn btn-danger" %>
 <% elsif @order.paid? %>
-  <%= button_to "Marquer comme expédiée", mark_sent_admin_order_path(@order), method: :patch, class: "btn btn-primary" %>
+  <% if @order.commercial_version.present? %>
+    <%= link_to "Voir le suivi Sendcloud", "#sendcloud-title", class: "btn btn-outline-primary" %>
+  <% else %>
+    <%= button_to "Marquer comme expédiée", mark_sent_admin_order_path(@order), method: :patch, class: "btn btn-primary" %>
+  <% end %>
 <% elsif @order.sent? %>
   <%= button_to "Marquer comme terminée", mark_done_admin_order_path(@order), method: :patch, class: "btn btn-primary" %>
 <% end %>

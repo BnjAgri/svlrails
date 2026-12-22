@@ -1,6 +1,12 @@
-# Passation de SVL Rails — 15 décembre 2026
+# Passation de SVL Rails — 22 décembre 2026
 
-Le projet est sur `master`. Pour reprendre, lire les [consignes](../AGENTS.md), puis le point de reprise ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
+La branche principale est `master`. Le correctif de la fiche admin est sur `front-end`. Pour reprendre, lire les [consignes](../AGENTS.md), puis le point de reprise ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
+
+## Suivi Sendcloud depuis la fiche admin — 22 décembre
+
+Sur la base `35fe419`, une commande commerciale payée affichait « Marquer comme expédiée » et sa soumission renvoyait HTTP 422 avec l’alerte de la garde historique. Le correctif affiche « Voir le suivi Sendcloud » à cet emplacement. Une fois la commande importée, le panneau propose « Actualiser le suivi ». La prise en charge simulée par le transporteur affiche « Expédiée » dans ce panneau, sans changer le statut Rails ni déclencher de mail. Sur une commande historique payée, le bouton passe la commande à « Expédiée », enregistre la date et met le mail client en file une seule fois.
+
+La recette locale sur PostgreSQL isolé compte 66 tests Rails et 974 assertions. Le rejeu Chrome compte 3 tests et 32 assertions, dont la navigation vers le panneau à 390 et 1 400 px. Les fournisseurs sont simulés. Les notifications Sendcloud et le comportement en production restent à vérifier sur la cible autorisée. Prochaine action, relire le commit de `front-end` avant déploiement.
 
 ## Déploiement Heroku — 15 décembre
 
