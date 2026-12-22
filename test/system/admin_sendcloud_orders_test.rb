@@ -41,14 +41,16 @@ class AdminSendcloudOrdersSystemTest < ApplicationSystemTestCase
     previous_csrf = ActionController::Base.allow_forgery_protection
     ActionController::Base.allow_forgery_protection = true
     sign_in users(:admin)
+    # Start ChromeDriver before the HTTP guard blocks its local readiness probe.
+    page.current_window.resize_to(390, 844)
     with_orders_ui do
       no_orders_network do
-        page.current_window.resize_to(390, 844)
         visit admin_order_url(@order)
         @import_error = Net::ReadTimeout.new
         click_button "Transmettre à Sendcloud"
         assert_current_path transmit_to_sendcloud_admin_order_path(@order)
         assert_selector "#sendcloud-title ~ p", text: /Transmission à confirmer/
+        assert_equal [ "/api/v3/orders" ], @orders_requests.select { |request| request.method == "POST" }.map(&:path)
         @orders_requests.clear
 
         click_button "Bloquer l’expédition"

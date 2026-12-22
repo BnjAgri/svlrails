@@ -2,6 +2,14 @@
 
 La branche principale est `master`. Le correctif de la fiche admin est sur `front-end`. Pour reprendre, lire les [consignes](../AGENTS.md), puis le point de reprise ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
 
+## Tests système de la PR 36 — 22 décembre
+
+Les trois échecs du job système se reproduisent sur la base `35fe419` et la tête `9afd985`. La garde réseau du test Sendcloud interceptait le `GET /status` local de ChromeDriver pendant son démarrage. Le scénario démarre le navigateur avant la garde et vérifie que le faux client reçoit l’import dans Puma, puis qu’aucune requête Sendcloud ne part à la levée du blocage.
+
+Sur les captures Ferme et FAQ, les liens et le médaillon sont sur une seule rangée. Les centres des liens coïncident malgré la hauteur différente du médaillon. Les tests comparent désormais les centres et conservent le contrôle du débordement horizontal. Une contre-épreuve avec un retour à la ligne forcé échoue bien. [Job GitHub Actions](https://github.com/BnjAgri/svlrails/actions/runs/51016561666/job/157505749497)
+
+Le rejeu local avec PostgreSQL isolé et Chrome 158 passe avec 5 tests ciblés et 345 assertions, puis 60 tests et 1 746 assertions pour `bin/rails db:test:prepare test:system` avec le seed `10799` et deux processus. Prochaine action, vérifier le résultat du job `system-test` sur la PR.
+
 ## Suivi Sendcloud depuis la fiche admin — 22 décembre
 
 Sur la base `35fe419`, une commande commerciale payée affichait « Marquer comme expédiée » et sa soumission renvoyait HTTP 422 avec l’alerte de la garde historique. Le correctif affiche « Voir le suivi Sendcloud » à cet emplacement. Une fois la commande importée, le panneau propose « Actualiser le suivi ». La prise en charge simulée par le transporteur affiche « Expédiée » dans ce panneau, sans changer le statut Rails ni déclencher de mail. Sur une commande historique payée, le bouton passe la commande à « Expédiée », enregistre la date et met le mail client en file une seule fois.

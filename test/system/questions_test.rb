@@ -11,8 +11,10 @@ class QuestionsTest < ApplicationSystemTestCase
       assert_no_text "Banaste"
       assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Horizontal overflow at #{width}px"
       if width >= 1200
-        tops = all("nav .nav-link").map { |link| link.evaluate_script("this.getBoundingClientRect().top") }
-        tops.each { |top| assert_in_delta tops.first, top, 1, "Navbar wraps at #{width}px" }
+        centers = all("nav .nav-link").map do |link|
+          link.evaluate_script("(({ top, height }) => top + height / 2)(this.getBoundingClientRect())")
+        end
+        centers.each { |center| assert_in_delta centers.first, center, 1, "Navbar wraps at #{width}px" }
       else
         assert_selector "#public-navigation", visible: :hidden
       end
