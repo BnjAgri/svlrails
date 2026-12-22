@@ -96,7 +96,8 @@ class CommercialCheckoutConnectionSystemTest < ApplicationSystemTestCase
       assert_unchecked_field NewsletterSubscription::ORDER_CONFIRMATION_TEXT
       check NewsletterSubscription::ORDER_CONFIRMATION_TEXT
       find_button("M’inscrire").send_keys(:enter)
-      assert_selector "[role=status]", text: "Votre inscription à la newsletter est confirmée."
+      assert_current_path(status_commercial_checkout_path, ignore_query: true) { |url| url.fragment == "newsletter" }
+      assert_selector ".alert-success[role=status]", text: "Votre inscription à la newsletter est confirmée."
       assert NewsletterSubscription.find_by!(email: @guest[:email]).active?
       assert order.reload.paid?
       assert order.promotion_reservation.reload.confirmed?

@@ -2,6 +2,14 @@
 
 La branche principale est `master`. Le correctif de la fiche admin est sur `front-end`. Pour reprendre, lire les [consignes](../AGENTS.md), puis le point de reprise ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
 
+## Checkout système et audit Ruby de la PR 36 — 22 décembre
+
+Après l’inscription à la newsletter, le POST redirige en HTTP 303 vers le suivi ancré à `#newsletter`. Capybara pouvait lire un élément de l’ancien document pendant son remplacement. Le test attend désormais cette destination avant de vérifier le message de confirmation. Le défaut a été reproduit avec le seed `15720` sous Chrome for Testing `159.0.8154.59`. Sur Google Chrome Linux `159.0.8154.58`, le rejeu avant correction n’a pas déclenché le défaut intermittent. Après correction, les deux scénarios ciblés passent avec 69 assertions sur cette version.
+
+Le relevé initial de Bundler Audit reproduit les dix avis du job `scan_ruby`. La mise à jour ciblée du lockfile amène `action_text-trix` à 2.1.21, `crass` à 1.0.10 et `rubyzip` à 3.9.0. L’audit local passe avec la base RubySec `fe200d8`. [Job GitHub Actions](https://github.com/BnjAgri/svlrails/actions/runs/51023762908/job/157534563359)
+
+Les suites locales passent avec le seed `15720` et deux processus. Rails compte 749 tests et 17 056 assertions. La suite système sous Chrome for Testing `159.0.8154.59` compte 60 tests et 1 748 assertions. Prochaine action, vérifier les jobs `scan_ruby` et `system-test` sur la PR.
+
 ## Tests système de la PR 36 — 22 décembre
 
 Les trois échecs du job système se reproduisent sur la base `35fe419` et la tête `9afd985`. La garde réseau du test Sendcloud interceptait le `GET /status` local de ChromeDriver pendant son démarrage. Le scénario démarre le navigateur avant la garde et vérifie que le faux client reçoit l’import dans Puma, puis qu’aucune requête Sendcloud ne part à la levée du blocage.
