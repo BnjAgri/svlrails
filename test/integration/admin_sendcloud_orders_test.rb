@@ -4,6 +4,7 @@ require_relative "../support/sendcloud_orders_helpers"
 
 class AdminSendcloudOrdersTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
+  include ActionMailer::TestHelper
   include SendcloudOrdersHelpers
   self.use_transactional_tests = false
   setup do
@@ -11,6 +12,48 @@ class AdminSendcloudOrdersTest < ActionDispatch::IntegrationTest
     sign_in users(:admin)
   end
   teardown { cleanup_sendcloud_orders }
+
+  test "paid commercial order uses Sendcloud tracking while rejecting the historical transition" do
+    snapshot = @order.delivery_snapshot.deep_dup
+    snapshot.merge!("mode" => "relay", "net_cents" => @order.shipping_cents, "policy_version" => "test")
+    snapshot["selection"]["search_address"].merge!("street" => @order.shipping_address,
+      "postcode" => @order.shipping_postcode, "city" => @order.shipping_city)
+    snapshot["selection"]["recipient"].merge!("first_name" => @order.shipping_first_name, "last_name" => @order.shipping_last_name)
+    Order.where(id: @order.id).update_all(commercial_version: "test", currency: "EUR", pricing_policy_version: "test",
+      quote_digest: "a" * 64, fiscal_snapshot: { "version" => "test" }, delivery_snapshot: snapshot,
+      tax_breakdown: [ { "net_cents" => @order.total_cents, "total_excl_tax_cents" => @order.total_cents, "tax_cents" => 0 } ])
+
+    with_orders_ui do
+      no_orders_network do
+        assert_no_enqueued_emails { patch mark_sent_admin_order_path(@order) }
+        assert_response :unprocessable_entity
+        assert_select ".alert-danger", text: "Cette action historique ne traite pas le contrat commercial."
+        assert @order.reload.paid?
+        assert_nil @order.sent_at
+
+        get admin_order_path(@order)
+        assert_response :success
+        assert_select "form[action=?]", mark_sent_admin_order_path(@order), count: 0
+        assert_select "a[href='#sendcloud-title']", text: "Voir le suivi Sendcloud"
+        assert_select "#sendcloud-title", text: "Suivi Sendcloud"
+        assert_select "button[formaction=?]:not([disabled])", transmit_to_sendcloud_admin_order_path(@order), text: "Transmettre à Sendcloud"
+        assert_empty @orders_requests
+
+        assert_no_enqueued_emails { post transmit_to_sendcloud_admin_order_path(@order) }
+        assert_redirected_to admin_order_path(@order)
+        follow_redirect!
+        assert_select "form[action=?] button", refresh_sendcloud_status_admin_order_path(@order), text: "Actualiser le suivi"
+        @shipments = [ labeled_shipment(code: "PICKED_UP_BY_DRIVER") ]
+        @orders_requests.clear
+        assert_no_enqueued_emails { post refresh_sendcloud_status_admin_order_path(@order) }
+        assert_response :success
+        assert_select "#sendcloud-title ~ [role=status]", text: "Expédiée"
+        assert_equal %w[GET GET], @orders_requests.map(&:method)
+        assert @order.reload.paid?
+        assert_nil @order.sent_at
+      end
+    end
+  end
 
   test "administrator exports corrected weight directly then refreshes read-only logistics on demand" do
     with_orders_ui do

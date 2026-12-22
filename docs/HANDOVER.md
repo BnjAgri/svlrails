@@ -1,6 +1,28 @@
-# Passation de SVL Rails — 15 décembre 2026
+# Passation de SVL Rails — 22 décembre 2026
 
-Le projet est sur `master`. Pour reprendre, lire les [consignes](../AGENTS.md), puis le point de reprise ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
+La branche principale est `master`. Le correctif de la fiche admin est sur `front-end`. Pour reprendre, lire les [consignes](../AGENTS.md), puis le point de reprise ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
+
+## Checkout système et audit Ruby de la PR 36 — 22 décembre
+
+Après l’inscription à la newsletter, le POST redirige en HTTP 303 vers le suivi ancré à `#newsletter`. Capybara pouvait lire un élément de l’ancien document pendant son remplacement. Le test attend désormais cette destination avant de vérifier le message de confirmation. Le défaut a été reproduit avec le seed `15720` sous Chrome for Testing `159.0.8154.59`. Sur Google Chrome Linux `159.0.8154.58`, le rejeu avant correction n’a pas déclenché le défaut intermittent. Après correction, les deux scénarios ciblés passent avec 69 assertions sur cette version.
+
+Le relevé initial de Bundler Audit reproduit les dix avis du job `scan_ruby`. La mise à jour ciblée du lockfile amène `action_text-trix` à 2.1.21, `crass` à 1.0.10 et `rubyzip` à 3.9.0. L’audit local passe avec la base RubySec `fe200d8`. [Job GitHub Actions](https://github.com/BnjAgri/svlrails/actions/runs/51023762908/job/157534563359)
+
+Les suites locales passent avec le seed `15720` et deux processus. Rails compte 749 tests et 17 056 assertions. La suite système sous Chrome for Testing `159.0.8154.59` compte 60 tests et 1 748 assertions. Prochaine action, vérifier les jobs `scan_ruby` et `system-test` sur la PR.
+
+## Tests système de la PR 36 — 22 décembre
+
+Les trois échecs du job système se reproduisent sur la base `35fe419` et la tête `9afd985`. La garde réseau du test Sendcloud interceptait le `GET /status` local de ChromeDriver pendant son démarrage. Le scénario démarre le navigateur avant la garde et vérifie que le faux client reçoit l’import dans Puma, puis qu’aucune requête Sendcloud ne part à la levée du blocage.
+
+Sur les captures Ferme et FAQ, les liens et le médaillon sont sur une seule rangée. Les centres des liens coïncident malgré la hauteur différente du médaillon. Les tests comparent désormais les centres et conservent le contrôle du débordement horizontal. Une contre-épreuve avec un retour à la ligne forcé échoue bien. [Job GitHub Actions](https://github.com/BnjAgri/svlrails/actions/runs/51016561666/job/157505749497)
+
+Le rejeu local avec PostgreSQL isolé et Chrome 158 passe avec 5 tests ciblés et 345 assertions, puis 60 tests et 1 746 assertions pour `bin/rails db:test:prepare test:system` avec le seed `10799` et deux processus. Prochaine action, vérifier le résultat du job `system-test` sur la PR.
+
+## Suivi Sendcloud depuis la fiche admin — 22 décembre
+
+Sur la base `35fe419`, une commande commerciale payée affichait « Marquer comme expédiée » et sa soumission renvoyait HTTP 422 avec l’alerte de la garde historique. Le correctif affiche « Voir le suivi Sendcloud » à cet emplacement. Une fois la commande importée, le panneau propose « Actualiser le suivi ». La prise en charge simulée par le transporteur affiche « Expédiée » dans ce panneau, sans changer le statut Rails ni déclencher de mail. Sur une commande historique payée, le bouton passe la commande à « Expédiée », enregistre la date et met le mail client en file une seule fois.
+
+La recette locale sur PostgreSQL isolé compte 66 tests Rails et 974 assertions. Le rejeu Chrome compte 3 tests et 32 assertions, dont la navigation vers le panneau à 390 et 1 400 px. Les fournisseurs sont simulés. Les notifications Sendcloud et le comportement en production restent à vérifier sur la cible autorisée. Prochaine action, relire le commit de `front-end` avant déploiement.
 
 ## Déploiement Heroku — 15 décembre
 
