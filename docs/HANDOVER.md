@@ -6,7 +6,9 @@ La branche principale est `master`. Le correctif de la fiche admin a été fusio
 
 `POST /nous-contacter` vérifie le champ leurre `contact_request[message_topic]` généré dans le formulaire par Invisible Captcha 2.3.0. Le contrôle utilise le leurre seul. Un champ vide permet un envoi immédiat avec la confirmation habituelle. Un champ rempli reçoit une réponse vide et ne déclenche aucun mail. Le champ reste masqué et la touche Tab passe directement au champ Nom.
 
-La recette locale compte 13 tests et 322 assertions. Elle couvre le transport mail en mémoire, la réponse aux soumissions invalides, la limitation de débit et le parcours Chrome à 390 et 1 440 px. Bundler Audit et RuboCop passent. Prochaine action, vérifier la CI sur `master` avant déploiement.
+La recette locale compte 13 tests et 322 assertions. Elle couvre le transport mail en mémoire, la réponse aux soumissions invalides, la limitation de débit et le parcours Chrome à 390 et 1 440 px. Bundler Audit et RuboCop passent.
+
+La CI de `53cca34de4b2fcccb7dfebf6d6db31f04a79f740` est verte sur `master`. Le push `git push heroku 53cca34de4b2fcccb7dfebf6d6db31f04a79f740:refs/heads/master` vers `svl-rails` a réussi et la référence distante concorde. Sur le domaine public, `HEAD /up` et `HEAD /nous-contacter` répondent 200. La vérification de la soumission et de l’e-mail reste limitée à la recette locale. [CI GitHub](https://github.com/BnjAgri/svlrails/actions/runs/51083806643) · [Procédure Heroku Git](https://devcenter.heroku.com/articles/git#deploy-your-code)
 
 ## Déploiement Heroku — 22 décembre
 
