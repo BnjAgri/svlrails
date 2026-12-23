@@ -1,6 +1,12 @@
-# Passation de SVL Rails — 22 décembre 2026
+# Passation de SVL Rails — 23 décembre 2026
 
-La branche principale est `master`. Le correctif de la fiche admin a été fusionné dans la PR 36. Pour reprendre, lire les [consignes](../AGENTS.md), puis le point de reprise ci-dessous. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages.
+La branche principale est `master`. Le correctif de la fiche admin a été fusionné dans la PR 36. Avant toute intervention, lire intégralement les consignes, puis le point de reprise. Le [README](../README.md) couvre le lancement local. L’[architecture](ARCHITECTURE.md) et les [décisions](DECISIONS.md) donnent les points d’entrée et les arbitrages. [Consignes](../AGENTS.md)
+
+## Reprise commerciale du 23 décembre
+
+Les ventes en ligne sont très faibles depuis la bascule du 12 décembre. La feuille de route place en premier la livraison et l’argumentaire commercial, puis la mesure d’audience et l’analyse de la conversion. Le checkout doit rester ouvert. Les ventes et les causes de friction n’ont pas été vérifiées en production lors de cette session. [Prochains tickets commerciaux](ROADMAP.md#prochains-tickets-commerciaux)
+
+Commencer le ticket livraison par le relevé du barème et des mentions dans la boutique, les fiches produits, le panier, le checkout, la FAQ et les CGV. Reprendre le calcul existant et les cas du lot fidélité avant de préparer les nouveaux tarifs à domicile, en Point Relais et en Locker. [Ticket livraison](ROADMAP.md#1-livraison-et-argumentaire-commercial)
 
 ## Filtre antispam du contact
 

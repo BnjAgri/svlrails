@@ -1,6 +1,25 @@
 # Feuille de route de SVL Rails
 
-L’objectif immédiat est l’ouverture de la boutique après vérification de la cible et recette de la chaîne de commande. L’[état de reprise](HANDOVER.md) porte les constats et leurs dates. Les [décisions](DECISIONS.md) cadrent les changements.
+Les ventes en ligne sont très faibles depuis la migration WordPress vers Rails du 12 décembre 2026. La priorité est de rendre la livraison plus attractive, puis de mesurer où les visiteurs quittent le parcours d’achat. L’[état de reprise](HANDOVER.md) porte les constats et leurs dates. Les [décisions](DECISIONS.md) cadrent les changements.
+
+## Prochains tickets commerciaux
+
+### 1. Livraison et argumentaire commercial
+
+- Abaisser le tarif TTC à domicile de 8,90 € à 5,90 € et celui du Point Relais et du Locker de 3,90 € à 3,50 €. Le Point Relais et le Locker restent offerts dès 60 € de produits après remise. Conserver les prix des produits et les offres en vigueur. Le lot fidélité de quatre sachets de paillettes 100 g reste à 66 €, port compris dans les trois modes s’il constitue toute la commande. Dans un panier mixte, le lot garde son prix et le barème habituel s’applique au port. [Règles actuelles du lot et de la livraison](DECISIONS.md#livraison-et-calcul-commercial)
+- Afficher les tarifs et les conditions de gratuité dès la boutique. Présenter dans le panier les totaux TTC estimés après remise pour chaque mode, à partir du barème existant. Au checkout, mettre en valeur le Point Relais et le Locker et conserver la confirmation du total par le devis Rails.
+- Expliquer le choix de Mondial Relay dans la FAQ et y renvoyer depuis la boutique. Mettre en avant la souplesse des horaires selon le point choisi, les économies et la simplicité du retrait. Harmoniser les tarifs et mentions sur le site, notamment dans les fiches produits, la FAQ et les CGV applicables aux nouvelles commandes. Préserver les CGV déjà acceptées et l’historique.
+
+**Résultat attendu.** Sur mobile et ordinateur, les tarifs annoncés en boutique, les estimations du panier, les devis du checkout et le montant transmis à Stripe en recette concordent pour les trois modes. Vérifier les paniers sous le seuil et au seuil après remise, le lot seul et le panier mixte. Maintenir le checkout ouvert en production.
+
+### 2. Mesure d’audience et analyse de la conversion
+
+- Partir des données agrégées déjà accessibles dans le périmètre autorisé, notamment les commandes payées dans Rails, les signaux techniques existants et, si disponible, le trafic issu de la recherche dans Search Console. Relever les étapes que ces sources ne permettent pas de mesurer avant de soumettre au propriétaire l’intérêt d’un essai léger et temporaire de Google Analytics 4 (GA4).
+- Prévoir de mesurer les sources de trafic, les consultations de produits, les ajouts au panier, les accès au checkout, les choix confirmés de livraison par mode et les paiements confirmés. Si GA4 est retenu, étudier les événements e-commerce officiels `view_item`, `add_to_cart`, `begin_checkout`, `add_shipping_info` et `purchase`. Prendre les paiements confirmés dans Rails comme référence pour le total des ventes. Examiner les signaux techniques disponibles pour distinguer abandons et échecs de devis, de sélection de livraison ou de paiement. [Événements e-commerce GA4](https://developers.google.com/analytics/devguides/collection/ga4/ecommerce)
+- Pour l’essai GA4, prévoir un consentement préalable, libre, éclairé, spécifique et exprimé par une action positive. Présenter la finalité et les destinataires, permettre un refus aussi simple que l’acceptation et un retrait à tout moment. Étudier le mode de consentement de base pour que la balise et les envois restent bloqués tant que le visiteur n’a pas accepté, ainsi qu’après retrait. Le choix reste facultatif et le checkout accessible dans tous les cas. La CNIL exige le « consentement préalable de l’internaute » pour les traceurs soumis au consentement. [Règles de la CNIL](https://www.cnil.fr/fr/cookies-et-autres-traceurs/que-dit-la-loi) · [Mise en conformité selon la CNIL](https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/comment-mettre-mon-site-web-en-conformite) · [Mode de consentement de base de Google](https://developers.google.com/tag-platform/security/concepts/consent-mode#basic_consent_mode)
+- Limiter les données collectées à la mesure demandée, sans usage publicitaire. Exclure les coordonnées client, les identifiants de compte ou de commande, les références Stripe et les URL privées ou paramètres sensibles. Définir la durée de conservation et l’arrêt de la collecte avant l’activation. Soumettre tout nouveau contrôle, service ou dépendance au propriétaire avec le besoin concret et la limite de l’existant. [Données à exclure de Google Analytics](https://support.google.com/analytics/answer/6366371)
+
+**Résultat attendu.** Documenter la décision sur GA4 et le périmètre de mesure retenu. Après deux semaines de mesure, puis après un mois, présenter les volumes par étape, les ruptures observées, les échecs techniques confirmés et les limites liées au faible trafic et à la part des visiteurs qui consentent.
 
 ## Chantiers de contenu
 

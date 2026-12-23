@@ -1,6 +1,6 @@
 # Consignes de développement de SVL Rails
 
-Pour reprendre une session, lire ce fichier puis la [passation](docs/HANDOVER.md). Vérifier la branche, le `HEAD` et l’état du dépôt avant d’intervenir. Préserver les modifications préexistantes et les branches locales.
+Lire intégralement ce fichier avant toute nouvelle intervention, y compris lors de la reprise d’une session ou après un changement de contexte. Pour reprendre une session, lire ensuite la [passation](docs/HANDOVER.md). Vérifier la branche, le `HEAD` et l’état du dépôt avant d’intervenir. Préserver les modifications préexistantes et les branches locales.
 
 ## Stack Rails de référence
 
