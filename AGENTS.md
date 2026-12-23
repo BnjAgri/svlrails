@@ -1,75 +1,110 @@
-# Consignes de développement de SVL Rails
+# AGENTS.md — Silicon Vallis
 
-Lire intégralement ce fichier avant toute nouvelle intervention, y compris lors de la reprise d’une session ou après un changement de contexte. Pour reprendre une session, lire ensuite la [passation](docs/HANDOVER.md). Vérifier la branche, le `HEAD` et l’état du dépôt avant d’intervenir. Préserver les modifications préexistantes et les branches locales.
+## 1. Avant toute intervention
 
-## Stack Rails de référence
+- Lire intégralement ce fichier, y compris après un changement de contexte.
+- À la reprise, lire docs/HANDOVER.md et consulter docs/ROADMAP.md.
+- Vérifier la branche, le HEAD et l’état du dépôt.
+- Préserver les modifications préexistantes et les branches locales.
+- Consulter les autres documents selon les besoins du ticket,
+  notamment docs/DECISIONS.md pour les règles métier concernées.
 
-Pour les projets Silicon Vallis, la stack inspirée du Wagon et utilisée ici repose sur Ruby on Rails, PostgreSQL, ERB, Bootstrap, Simple Form selon le projet, Turbo, Stimulus, Importmap et Propshaft. Conserver les versions et les outils de test du dépôt. Utiliser Devise si le projet a besoin de comptes et que l’outil convient. Motiver toute introduction de React ou d’une autre architecture front-end et la valider ensemble.
+## 2. Principe de nécessité
 
-## Principe de nécessité
+Répondre au besoin exprimé par la solution la plus simple qui fonctionne.
+Réutiliser systématiquement l’existant lorsqu’il suffit.
 
-Réponds au besoin exprimé avec le changement le plus simple qui fonctionne.
-Réutilise l’existant dès qu’il couvre le besoin.
+Tout ajout de code, contrôle, dépendance, configuration ou étape doit
+répondre à au moins une des conditions suivantes :
 
-Chaque ajout de code, de validation, de dépendance, de configuration ou
-d’étape doit répondre à l’une de ces deux conditions :
+- Une exigence de la documentation officielle applicable, à citer.
+- Un impératif concret du projet, en précisant ce qui échouerait
+  sans cet ajout et pourquoi l’existant ne suffit pas.
 
-- Une exigence de la documentation officielle applicable au projet.
-  Cite le passage qui rend cet ajout nécessaire.
-- Un impératif concret du projet. Explique ce qui échouerait sans cet
-  ajout et pourquoi l’existant ne suffit pas.
+Une préférence technique, une précaution facultative ou un risque
+hypothétique ne suffisent pas.
 
-Une recommandation facultative, une habitude technique ou un risque
-hypothétique ne justifie pas à lui seul un ajout. Si une option alourdit
-le parcours, crée une dépendance ou peut bloquer l’utilisateur, soumets
-le choix au propriétaire avant de l’implémenter.
+Soumettre au propriétaire tout choix susceptible de complexifier
+l’architecture, d’alourdir le parcours, d’ajouter une dépendance
+ou de bloquer l’utilisateur.
 
-Applique le même principe aux contrôles existants sur le parcours que tu
-modifies. Quand un contrôle bloque l’usage demandé, vérifie d’abord
-pourquoi il est nécessaire. Si sa nécessité n’est pas établie, propose
-de le supprimer.
+Réexaminer les contrôles existants qui entravent le besoin exprimé.
+Proposer leur suppression si leur nécessité n’est pas établie.
 
-Cette règle s’applique au code, aux recommandations et aux tickets
-rédigés pour d’autres agents.
+Appliquer ces principes au code, aux recommandations et aux tickets.
 
-## Développer et vérifier
+## 3. Développement
 
-- Vérifier d’abord si une API, une gem maintenue ou un widget officiel couvre le besoin. L’utiliser si c’est le cas. Faire constater toute limite en recette et obtenir l’accord du propriétaire avant de développer une alternative.
-- Choisir la solution Rails la plus simple qu’un développeur junior puisse relire et expliquer. Reprendre les modèles, services, vues ERB, composants Bootstrap et tests existants. Si une nouvelle architecture paraît indispensable, expliquer la limite de la solution directe et demander l’arbitrage du propriétaire.
-- Limiter le changement au ticket. Une migration éditoriale nécessaire cible les seuls champs et SKU concernés. Vérifier le parcours modifié et ses régressions directes, puis élargir les tests selon l’enjeu. Pour un défaut visuel, contrôler le serveur et les assets Propshaft réellement servis avant de modifier les styles.
-- Préserver les protections des données personnelles, des montants, des commandes et des webhooks. Garder les montants en centimes entiers, calculés côté serveur. Préserver l’achat invité et l’historique des commandes.
-- Respecter les textes validés, la voix du producteur et la hiérarchie commerciale. Signaler séparément un doute sur une formulation. Quand une revue visuelle est demandée, comparer mobile et ordinateur avant d’appliquer les arbitrages.
-- Distinguer dans le compte rendu les tests simulés, les vérifications locales, les résultats fournisseurs et les constats en production. Indiquer ce qui a été exécuté, les résultats, le commit s’il existe et les limites de la vérification.
-- **Un ticket par résultat vérifiable.** Regrouper les petites corrections, les tests utiles et la documentation qui servent la même livraison. Traiter directement les détails réversibles avec les conventions du projet. Si un point prend du temps sans bloquer la livraison, le noter et poursuivre. Réserver un ticket distinct aux travaux qui ont un résultat autonome ou nécessitent une décision séparée.
+- Respecter la stack, les conventions et les versions du dépôt.
+- Pour les projets Rails, privilégier PostgreSQL, ERB, Bootstrap,
+  Turbo, Stimulus, Importmap, Propshaft, Simple Form et Devise
+  selon les besoins.
+- Produire du code lisible et explicable par un développeur junior.
+- Privilégier les API, bibliothèques maintenues et widgets officiels.
+  Démontrer leurs limites en recette avant de proposer une alternative.
+- Obtenir l’accord du propriétaire avant toute nouvelle architecture,
+  intégration alternative ou introduction de React.
+- Respecter les décisions métier, les contenus validés et l’identité
+  graphique. Signaler séparément les réserves éventuelles.
+- Limiter les modifications et migrations au périmètre du ticket.
 
-## Autorisations et données
+## 4. Efficacité et vérifications
 
-- Obtenir une autorisation explicite pour toute opération distante, avec l’application, l’environnement et le périmètre précisés. Cela couvre notamment push, déploiement, configuration, accès fournisseurs, envois d’emails, commandes, paiements et achats d’étiquettes. Obtenir aussi l’accord explicite avant une fusion.
-- Une inspection en lecture seule exclut toute écriture, tout paiement, tout déclenchement de job ou d’email et tout appel fournisseur ayant un effet de bord.
-- **Documentation officielle des services.** Suivre la procédure officielle à jour pour le cas rencontré. Si une contrainte concrète impose un écart, expliquer la raison et l’alternative, puis obtenir l’accord du propriétaire avant de l’appliquer.
-- **Déploiement.** Déployer uniquement un commit validé, intégré à la branche principale du projet et publié sur le dépôt distant de référence. Utiliser le SHA exact de ce commit et suivre la procédure officielle de l’hébergeur. Consigner les noms de branches, les cibles et les commandes dans la documentation propre au projet.
-- **Secrets et données sensibles.** Ne lis, ne récupère, ne copie et
-  n’affiche jamais de valeur secrète ni de donnée sensible, y compris les
-  clés API, jetons, mots de passe, secrets de signature, chaînes de
-  connexion et données personnelles des clients. Avant d’exécuter une
-  commande ou d’appeler un outil, vérifie que sa réponse ne peut pas
-  contenir ces valeurs. Cette règle s’applique aussi aux opérations en
-  lecture seule et aux sorties intermédiaires. Filtrer ou masquer une
-  sortie après sa récupération ne suffit pas.
-- **Contrôles et incidents.** Pour vérifier une configuration, demande
-  uniquement les noms des variables, leur présence, les métadonnées non
-  sensibles nécessaires ou le résultat du contrôle. Si une opération
-  exige la saisie d’un secret, le propriétaire la fait directement dans
-  l’interface sécurisée du fournisseur. Si une valeur sensible apparaît
-  malgré ces précautions, interromps l’opération et signale l’exposition
-  sans recopier la valeur.
+- Un ticket par résultat vérifiable. Regrouper les corrections,
+  tests et documents concourant au même résultat.
+- Traiter directement les détails réversibles selon les conventions
+  existantes. Signaler les points secondaires sans bloquer la livraison.
+- Vérifier le parcours modifié et ses régressions directes.
+  Proportionner les tests à l’enjeu et réutiliser les tests existants.
+- Privilégier les tests de comportement utilisateur et métier.
+  Éviter les assertions fragiles portant sur des détails d’implémentation.
+- En cas d’échec, distinguer défaut applicatif, environnement
+  et instabilité du test avant de modifier le code.
+- Pour un défaut visuel, vérifier les assets réellement servis.
+  Contrôler le rendu mobile et ordinateur.
+- Rendre compte succinctement des changements, résultats,
+  limites et commit éventuel. Distinguer simulations, vérifications
+  locales, fournisseurs et production.
 
-## Entretenir la documentation
+## 5. Sécurité et autorisations
 
-Lorsqu’un ticket change une décision, un parcours, une priorité ou le point de reprise, mettre à jour le document concerné dans le même commit. Actualiser `docs/ROADMAP.md` dans le ticket qui termine, ajoute, reporte, bloque ou réordonne un chantier. Garder les prochains chantiers dans leur ordre d’exécution. En fin de session, reporter dans `docs/HANDOVER.md` le dernier jalon vérifié, les limites des vérifications et la prochaine action concrète. Garder chaque ticket identifiable dans Git et respecter le moment de la relecture prévu par le ticket.
+- Toute opération distante ou fusion exige une autorisation explicite
+  précisant la cible, l’environnement et le périmètre.
+  Respecter les autorisations déjà accordées dans ce périmètre.
+- Une lecture seule exclut toute écriture et tout effet de bord.
+- Suivre les procédures officielles à jour des fournisseurs.
+  Justifier et faire valider tout écart.
+- Déployer uniquement le SHA exact d’un commit validé, intégré
+  à la branche principale et publié sur le dépôt de référence.
 
-- [README](README.md) pour l’installation locale et les commandes de test.
-- [Architecture](docs/ARCHITECTURE.md) pour les parcours et les points d’entrée du code.
-- [Décisions](docs/DECISIONS.md) pour les arbitrages métier, éditoriaux et techniques.
-- [Feuille de route](docs/ROADMAP.md) pour l’ordre des chantiers et les résultats attendus.
-- [Passation](docs/HANDOVER.md) pour l’état daté et la reprise de la prochaine session.
+### Secrets et données sensibles
+
+- Ne jamais lire, récupérer, copier ou afficher de secrets,
+  identifiants confidentiels ou données personnelles de clients.
+- Vérifier avant chaque commande ou appel d’outil que sa réponse
+  ne peut exposer ces données, même en lecture seule ou dans
+  une sortie intermédiaire.
+- Filtrer à la source. Un masquage après récupération ne suffit pas.
+- Limiter les contrôles aux noms, présences, métadonnées non sensibles
+  et résultats nécessaires.
+- Le propriétaire saisit les secrets directement dans les interfaces
+  sécurisées des fournisseurs.
+- En cas d’exposition accidentelle, interrompre l’opération et
+  signaler l’incident sans reproduire les données.
+
+## 6. Documentation et continuité
+
+Maintenir uniquement les documents concernés par le changement,
+dans le même commit que celui-ci.
+
+- README.md : installation et commandes de test.
+- docs/ARCHITECTURE.md : structure et parcours applicatifs.
+- docs/DECISIONS.md : arbitrages et règles propres au projet.
+- docs/ROADMAP.md : chantiers, priorités et résultats attendus.
+- docs/HANDOVER.md : dernier état vérifié, limites et prochaine action.
+
+Actualiser la feuille de route à chaque changement de chantier
+ou de priorité. Actualiser la passation en fin de session.
+
+Garder les tickets identifiables dans Git et respecter les étapes
+de relecture convenues.

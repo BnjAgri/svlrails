@@ -1,6 +1,6 @@
 # Revue du panier au paiement — 4 décembre 2026
 
-Revue locale de `preproduction` à partir de `7dd4b42`, en Chrome 143 à **390 × 844** et **1440 × 1000 px**. Les trois modes de livraison ont été parcourus à chaque largeur depuis un panier rempli. Les fournisseurs, la session de paiement et le webhook ont été simulés. Le navigateur a observé la redirection HTTP 303 vers Stripe, bloquée avant tout accès externe. Le formulaire hébergé par Stripe reste à vérifier lors de la recette commerciale. Le checkout Heroku reste fermé selon le [dernier constat de la passation](HANDOVER.md#déploiement-heroku-et-recette-de-la-vitrine-du-4-décembre).
+Revue locale de `preproduction` à partir de `7dd4b42`, en Chrome 143 à **390 × 844** et **1440 × 1000 px**. Les trois modes de livraison ont été parcourus à chaque largeur depuis un panier rempli. Les fournisseurs, la session de paiement et le webhook ont été simulés. Le navigateur a observé la redirection HTTP 303 vers Stripe, bloquée avant tout accès externe. Le formulaire hébergé par Stripe reste à vérifier lors de la recette commerciale. Le checkout Heroku reste fermé selon le [dernier constat de la passation](https://github.com/BnjAgri/svlrails/blob/53cca34de4b2fcccb7dfebf6d6db31f04a79f740/docs/HANDOVER.md?plain=1#L562).
 
 ## Parcours actuel
 

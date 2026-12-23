@@ -1,10 +1,12 @@
 # Architecture de SVL Rails
 
-Cette carte décrit le code de `preproduction` au point de départ de la [passation](HANDOVER.md). Les [décisions](DECISIONS.md) portent les règles commerciales et leurs raisons. Le [README](../README.md) porte les commandes locales.
+Cette carte décrit les parcours Rails et leurs points d’entrée. La [passation](HANDOVER.md) donne l’état vérifié des branches et de la production. Les [décisions](DECISIONS.md) portent les règles commerciales et leurs raisons. Le [README](../README.md) donne les commandes locales.
 
 ## Socle et entrées
 
 Monolithe Rails 8.1 sur Ruby 3.3 et PostgreSQL. Rails rend les vues ERB et les formulaires Simple Form. Bootstrap 5 et Popper sont servis localement. Propshaft, Importmap, Turbo et Stimulus complètent le rendu serveur. Puma sert le site. Action Mailer et Solid Queue envoient les notifications. Devise gère les comptes facultatifs et l’identification des administrateurs. [Dépendances](../Gemfile) · [Application](../config/application.rb) · [Routes](../config/routes.rb) · [Importmap](../config/importmap.rb) · [Schéma](../db/schema.rb)
+
+Pour une correction visuelle, vérifier le serveur Rails et les assets effectivement servis par Propshaft avant de modifier les styles.
 
 ## Vitrine, blog et continuité WordPress
 
@@ -55,4 +57,6 @@ Sur `/commande`, le sélecteur Sendcloud reçoit la clé publique de l’intégr
 
 ## Hébergement et configuration
 
-Le `Procfile` prévoit une migration en phase de release et un processus web Puma. En production, Puma supervise Solid Queue par défaut. `DATABASE_URL` cible PostgreSQL et `APP_HOST` sert à l’autorisation d’hôte et aux URL des emails. La protection HTTP Basic de recette et le noindex par hôte ont leurs propres réglages. Le webhook Stripe dispose d’une exception ciblée dans la protection Basic. Les sources ci-dessous donnent les noms des paramètres et le code de chargement. Les constats datés sur Heroku et les fournisseurs figurent dans la [passation](HANDOVER.md#constats-distants-historiques). [Procfile](../Procfile) · [Puma](../config/puma.rb) · [Production](../config/environments/production.rb) · [Basic](../lib/private_recipe_access.rb) · [Noindex](../config/initializers/recipe_noindex.rb) · [Stripe](../config/initializers/stripe.rb) · [Sendcloud](../app/services/delivery/sendcloud_configuration.rb) · [Gmail et démarrage](../lib/production_configuration.rb)
+La branche principale `master` est publiée sur `origin` (`BnjAgri/svlrails`). La cible de production Heroku est `svl-rails` et le domaine canonique est `www.spiruline-ventoux-luberon.fr`. Pour un déploiement autorisé, pousser le SHA exact du commit validé et publié sur `master` avec `git push heroku <SHA-validé>:refs/heads/master`, puis consigner la référence relue et les contrôles effectués. [Procédure Heroku Git](https://devcenter.heroku.com/articles/git#deploy-your-code) · [Dernier état vérifié](HANDOVER.md#production)
+
+Le `Procfile` prévoit une migration en phase de release et un processus web Puma. En production, Puma supervise Solid Queue par défaut. `DATABASE_URL` cible PostgreSQL et `APP_HOST` sert à l’autorisation d’hôte et aux URL des emails. La protection HTTP Basic de recette et le noindex par hôte ont leurs propres réglages. Le webhook Stripe dispose d’une exception ciblée dans la protection Basic. Les sources ci-dessous donnent les noms des paramètres et le code de chargement. Les constats datés sur Heroku et les fournisseurs figurent dans la [passation](https://github.com/BnjAgri/svlrails/blob/53cca34de4b2fcccb7dfebf6d6db31f04a79f740/docs/HANDOVER.md?plain=1#L648). [Procfile](../Procfile) · [Puma](../config/puma.rb) · [Production](../config/environments/production.rb) · [Basic](../lib/private_recipe_access.rb) · [Noindex](../config/initializers/recipe_noindex.rb) · [Stripe](../config/initializers/stripe.rb) · [Sendcloud](../app/services/delivery/sendcloud_configuration.rb) · [Gmail et démarrage](../lib/production_configuration.rb)
