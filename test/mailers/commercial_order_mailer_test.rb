@@ -22,7 +22,11 @@ class CommercialOrderMailerTest < ActiveSupport::TestCase
   end
 
   test "paid confirmation uses frozen discounted amounts delivery and contact details" do
-    pay_order(promotion: true)
+    historical_configuration = CommercialPolicy.load.configuration.deep_dup
+    historical_configuration["version"] = "22E1-v1-draft"
+    historical_configuration["delivery"]["relay"]["customer_price_cents"] = 390
+    historical_configuration["delivery"]["home"]["customer_price_cents"] = 890
+    @preparation.stub(:policy, CommercialPolicy.new(historical_configuration)) { pay_order(promotion: true) }
     original = @order.reload.attributes
     sku = @product.sku
     @product.update!(name: "Autre nom catalogue", sku: "CHANGED-#{SecureRandom.hex(4)}", price_cents: 9900, active: false)
@@ -73,12 +77,12 @@ class CommercialOrderMailerTest < ActiveSupport::TestCase
     assert_includes body, "Livraison : À domicile"
     assert_includes body, "Adresse de livraison :"
     assert_includes body, "1 rue Fictive"
-    assert_includes body, "Frais de livraison TTC : 8,90 €"
-    assert_includes body, "Total TTC encaissé : 43,90 €"
+    assert_includes body, "Frais de livraison TTC : 5,90 €"
+    assert_includes body, "Total TTC encaissé : 40,90 €"
     refute_includes body, "Point choisi"
     refute_includes body, "Point Relais / Locker"
     html = email.html_part.body.decoded
-    [ "À domicile", "1 rue Fictive", "Frais de livraison TTC : 8,90 €", "Total TTC encaissé : 43,90 €" ].each do |value|
+    [ "À domicile", "1 rue Fictive", "Frais de livraison TTC : 5,90 €", "Total TTC encaissé : 40,90 €" ].each do |value|
       assert_includes html, value
     end
     refute_includes html, "Référence du point"

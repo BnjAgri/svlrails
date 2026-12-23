@@ -57,13 +57,8 @@ class CommercialPolicy
     end&.first
   end
 
-  # Input is an already computed server subtotal AFTER promotion, in TTC cents.
-  # No product price, discount, tax, parcel weight or order total is calculated.
-  def preview_shipping_cents(mode:, products_after_discount_cents:, country_code:, department_code: nil)
-    unless products_after_discount_cents.is_a?(Integer) && products_after_discount_cents.between?(0, 2_147_483_647)
-      raise ArgumentError, "Le sous-total doit être un entier positif ou nul en centimes TTC."
-    end
-    rule = configuration.fetch("delivery").fetch(mode) { raise ArgumentError, "Mode de livraison inconnu." }
+  def preview_shipping_cents(mode:, products_after_discount_cents:, country_code:, department_code: nil, loyalty_order: false)
+    price = shipping_cents(mode: mode, products_after_discount_cents: products_after_discount_cents, loyalty_order: loyalty_order)
     name = zone_for(country_code: country_code, department_code: department_code)
     zone = configuration.dig("geography", "zones", name) if name
     unless zone && zone.fetch("enabled_for_preview") &&
@@ -71,8 +66,15 @@ class CommercialPolicy
       raise DestinationNotAllowed, "Destination exclue ou conditions de livraison non validées."
     end
 
+    price
+  end
+
+  # Estimate before checking the destination and delivery availability.
+  def shipping_cents(mode:, products_after_discount_cents:, loyalty_order:)
+    CommercialMoney.cents!(products_after_discount_cents)
+    rule = configuration.fetch("delivery").fetch(mode) { raise ArgumentError, "Mode de livraison inconnu." }
     threshold = rule.fetch("free_from_products_after_discount_cents")
-    return 0 if threshold && products_after_discount_cents >= threshold
+    return 0 if loyalty_order || (threshold && products_after_discount_cents >= threshold)
 
     rule.fetch("customer_price_cents")
   end

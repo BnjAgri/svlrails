@@ -13,10 +13,26 @@
     </div>
   </header>
   <div class="svl-home-width svl-catalogue-content">
-    <div class="svl-catalogue-intro">
-      <p>Prix TTC. Livraison offerte en Point Relais ou Locker Mondial Relay dès 60 € de produits après remise.</p>
-      <%= link_to "Voir mon panier →", cart_path, class: "svl-catalogue-detail-link" %>
-    </div>
+    <section class="svl-catalogue-intro d-block bg-white border rounded-3 p-3 px-md-4" aria-labelledby="shop-delivery-heading">
+      <div class="row gy-3 align-items-center">
+        <div class="col-lg-8 d-grid gap-2">
+          <h2 id="shop-delivery-heading" class="mb-0">Point Relais ou Locker Mondial Relay</h2>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <strong class="svl-catalogue-price mb-0 lh-1 text-nowrap"><%= shop_price(@delivery_rules.dig("relay", "customer_price_cents")) %> <small>TTC</small></strong>
+            <div class="d-flex flex-wrap align-items-center gap-1">
+              <span class="badge rounded-pill svl-cart-badge text-uppercase px-3 py-2">Offerte dès <%= shop_price(@delivery_rules.dig("relay", "free_from_products_after_discount_cents"), strip_insignificant_zeros: true) %></span>
+              <span class="small text-body-secondary">de produits après remise</span>
+            </div>
+          </div>
+          <p>Retirez votre colis près de chez vous ou de votre travail. De nombreux Lockers sont accessibles <span class="text-nowrap">24 h/24 et 7 j/7</span>.</p>
+        </div>
+        <div class="col-lg-4 d-flex flex-column align-items-start align-items-lg-end">
+          <p class="text-body-secondary">Livraison à domicile · <span class="text-nowrap"><%= shop_price(@delivery_rules.dig("home", "customer_price_cents")) %> TTC</span></p>
+          <%= link_to "Pourquoi ai-je choisi Mondial Relay ?", questions_path(anchor: "mondial-relay"), class: "svl-catalogue-detail-link" %>
+          <%= link_to "Voir mon panier →", cart_path, class: "btn svl-shop-link" %>
+        </div>
+      </div>
+    </section>
     <% if @products.empty? %>
       <div class="svl-catalogue-empty">
         <h2>Vente directe au marché</h2>

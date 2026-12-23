@@ -225,10 +225,9 @@ class CalculateCommercialCheckout
     mode = input.fetch("mode")
     reject!(:unavailable_delivery_mode, "Mode de livraison indisponible.") unless @policy.configuration.fetch("delivery").key?(mode)
     country, department = input.values_at("country_code", "department_code")
-    price = @policy.preview_shipping_cents(mode: mode, products_after_discount_cents: net_products,
-      country_code: country, department_code: department)
     loyalty_order = lines.one? && Product.paillettes_loyalty_lot?(sku: lines.first.fetch("sku"), quantity: lines.first.fetch("quantity"))
-    price = 0 if loyalty_order
+    price = @policy.preview_shipping_cents(mode: mode, products_after_discount_cents: net_products,
+      country_code: country, department_code: department, loyalty_order: loyalty_order)
     relay_reference = input["relay_reference"]
     if mode == "home" && relay_reference
       reject!(:invalid_delivery, "Une livraison à domicile ne peut pas comporter de référence relais.")

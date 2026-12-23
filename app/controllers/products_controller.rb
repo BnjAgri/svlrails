@@ -1,5 +1,6 @@
 class ProductsController < ApplicationController
   def index
+    @delivery_rules = CommercialPolicy.load.configuration.fetch("delivery")
     @products = Product.publicly_visible.order(:name, :id).to_a
     @duo_product = @products.find { |product| product.sku == "SVL-PAIL-P250" }
     @lot_product = @products.find { |product| product.sku == Product::PAILLETTES_LOT_SKU }

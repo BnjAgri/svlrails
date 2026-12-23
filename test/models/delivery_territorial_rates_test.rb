@@ -11,19 +11,19 @@ class DeliveryTerritorialRatesTest < ActiveSupport::TestCase
       assert_equal rate, quote.data.dig("delivery", "tax_rate_bps")
       quote.data.fetch("fiscal").fetch("products").each_value { |rule| assert_equal rate, rule.fetch("rate_bps") }
       home = calculate_for(department, mode: "home")
-      assert_equal 8790, home.data.dig("totals", "total_cents")
-      assert_equal 890, home.data.dig("delivery", "net_cents")
+      assert_equal 8490, home.data.dig("totals", "total_cents")
+      assert_equal 590, home.data.dig("delivery", "net_cents")
       assert_equal rate, home.data.dig("delivery", "tax_rate_bps")
-      assert_equal 8790, home.data.fetch("tax_breakdown").sum { |group| group.fetch("total_excl_tax_cents") + group.fetch("tax_cents") }
+      assert_equal 8490, home.data.fetch("tax_breakdown").sum { |group| group.fetch("total_excl_tax_cents") + group.fetch("tax_cents") }
     end
   end
 
   test "59.99 60 and 60.01 after discount use the same shared prices for all destinations" do
     %w[84 2A 2B].each do |department|
-      [ [ 1901, 5999, 390 ], [ 1900, 6000, 0 ], [ 1899, 6001, 0 ] ].each do |discount, net, shipping|
+      [ [ 1901, 5999, 350 ], [ 1900, 6000, 0 ], [ 1899, 6001, 0 ] ].each do |discount, net, shipping|
         quote = calculate_for(department, discount: discount)
         assert_equal [ net, shipping, net + shipping ], quote.data.fetch("totals").values_at("products_after_discount_cents", "shipping_cents", "total_cents")
-        assert_equal 890, calculate_for(department, mode: "home", discount: discount).data.dig("totals", "shipping_cents")
+        assert_equal 590, calculate_for(department, mode: "home", discount: discount).data.dig("totals", "shipping_cents")
       end
     end
   end

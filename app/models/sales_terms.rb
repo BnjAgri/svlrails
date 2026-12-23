@@ -1,6 +1,6 @@
 # The delivery commitment is owner-approved; opening sales remains separate.
 class SalesTerms
-  VERSION = "b10-e2-2026-12-15-v6".freeze
+  VERSION = "b10-e2-2026-12-23-v7".freeze
   DELIVERY_COMMITMENT = "Livraison sous 7 jours ouvrés à compter de la confirmation du paiement".freeze
   DELIVERY_NOTE = "Préparation et transport compris, en France métropolitaine, Corse comprise.".freeze
 

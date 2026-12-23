@@ -1,7 +1,7 @@
 require "test_helper"
 
 class QuestionsTest < ActionDispatch::IntegrationTest
-  test "historical FAQ serves five static answers and only base editorial content" do
+  test "FAQ serves the static editorial and delivery answers" do
     assert_equal "/questions/", questions_path
     get questions_path
     assert_response :success
@@ -16,10 +16,15 @@ class QuestionsTest < ActionDispatch::IntegrationTest
       "Où retrouver vos produits ?",
       "On peut visiter ?",
       "Pourquoi deux spirulines de deux fermes différentes n’ont-elles rien à voir ?",
+      "Pourquoi ai-je choisi Mondial Relay ?",
       "Puis-je acheter un pot de spiruline en ligne ?"
     ], css_select(".svl-questions h2").map(&:text)
-    assert_select ".svl-questions-answer", count: 5
-    assert_select ".svl-questions-answer p", count: 8
+    assert_select ".svl-questions-answer", count: 6
+    assert_select ".svl-questions-answer p", count: 12
+    assert_select "#mondial-relay + .svl-questions-answer", text: /5 jours calendaires.*60 € d’achat après remise.*5,90 €/m
+    assert_equal [ "24 h/24 et 7 j/7", "Livraison à 3,50 €", "La livraison en Point Relais ou Locker est offerte dès 60 € d’achat après remise." ],
+      css_select("#mondial-relay + .svl-questions-answer strong").map(&:text)
+    assert_select "section[aria-labelledby=mondial-relay] a[href=?]", shop_path, text: "Voir la boutique"
     assert_select "#question-1 + .svl-questions-answer", text: /privilégiez toujours la spiruline française en paillettes/
     assert_select ".svl-questions-answer strong", text: "Deux boulangeries ne produiront jamais le même pain."
     assert_select ".svl-questions a[href=?]", composition_path, text: "composition spiruline"
@@ -37,13 +42,13 @@ class QuestionsTest < ActionDispatch::IntegrationTest
     assert_select "link[rel=canonical][href='https://www.spiruline-ventoux-luberon.fr/questions/']"
 
     images = css_select(".svl-questions img")
-    assert_equal 6, images.size
-    %w[Q_illust.png Q_paillettes02.png Packaging12-228x185-1.png Q_visite.png Q_gout.png boites.jpg].zip(images).each do |filename, image|
+    assert_equal 7, images.size
+    %w[Q_illust.png Q_paillettes02.png Packaging12-228x185-1.png Q_visite.png Q_gout.png retrait-colis-locker.webp boites.jpg].zip(images).each do |filename, image|
       assert_equal ActionController::Base.helpers.asset_path("legacy/#{filename}"), image["src"]
       assert image["alt"].present?
       get image["src"]
       assert_response :success
-      assert_equal filename.end_with?(".jpg") ? "image/jpeg" : "image/png", response.media_type
+      assert_equal Rack::Mime.mime_type(File.extname(filename)), response.media_type
     end
   end
 

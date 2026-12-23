@@ -102,7 +102,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
       fill_in "guest_phone", with: "0600000000"
       assert_selector "#checkout-summary", text: "Livraison à domicile"
       assert_selector "#checkout-summary", text: "Adresse de livraison à domicile"
-      assert_selector "#checkout-total", text: "68,90 €"
+      assert_selector "#checkout-total", text: "65,90 €"
       assert_selector "#checkout-summary", text: "0600000000"
       assert_equal 0, Order.where.not(commercial_version: nil).count
     end
@@ -120,7 +120,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
       assert_selector "#checkout-errors", text: "La vérification de la livraison à domicile a échoué. Réessayez."
       @fixture.home.failure = nil
       click_button "Réessayer la vérification"
-      assert_selector "#checkout-total", text: "68,90 €"
+      assert_selector "#checkout-total", text: "65,90 €"
       assert_current_path commercial_checkout_path
       assert_no_button "Réessayer la vérification"
 
@@ -132,7 +132,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
       @fixture.home.overrides.delete("available")
       fill_in "guest_street", with: "3 rue Fictive"
       assert_selector "#checkout-summary", text: "3 rue Fictive"
-      assert_selector "#checkout-total", text: "68,90 €"
+      assert_selector "#checkout-total", text: "65,90 €"
       assert_current_path commercial_checkout_path
     end
   end
@@ -156,15 +156,15 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
         assert_selector "#checkout-summary-heading:focus"
         assert_selector "#checkout-summary", text: /Locker fictif de test.*20 avenue Fictive/m
         assert_equal "000043", quoted_pickup_reference
-        assert_selector ".svl-checkout-shipping", text: "3,90 €"
-        assert_button "Commander et payer 63,89 €"
+        assert_selector ".svl-checkout-shipping", text: "3,50 €"
+        assert_button "Commander et payer 63,49 €"
         assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth")
 
         choose_pickup_point(button: "Changer le point de retrait")
         assert_field "guest_email", with: "invite@example.test"
         assert_selector "#checkout-summary", text: /Relais fictif de test.*2 place Fictive/m
         assert_equal "000042", quoted_pickup_reference
-        assert_selector "#checkout-total", text: "63,89 €"
+        assert_selector "#checkout-total", text: "63,49 €"
       end
     end
   ensure
@@ -186,7 +186,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
       assert_text "Le sélecteur de points de retrait ne répond pas. Réessayez."
       assert_no_selector "#checkout-total"
       choose "guest_mode_home"
-      assert_selector "#checkout-total", text: "68,90 €"
+      assert_selector "#checkout-total", text: "65,90 €"
       assert_field "guest_email", with: "invite@example.test"
     end
   end
@@ -214,7 +214,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
       assert_text "Vos informations ont changé"
       assert_no_button "checkout-pay"
       click_button "Appliquer"
-      assert_selector "#checkout-total", text: "63,89 €"
+      assert_selector "#checkout-total", text: "63,49 €"
       assert_button "checkout-pay"
       page.current_window.resize_to(390, 1100)
       assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Summary overflow"
@@ -226,7 +226,7 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
       assert_button "Actualiser le récapitulatif", disabled: true
       assert_no_button "checkout-pay"
       choose_pickup_point
-      assert_selector "#checkout-total", text: "63,89 €"
+      assert_selector "#checkout-total", text: "63,49 €"
     end
     assert_equal initial_orders, Order.count
     assert_equal initial_reservations, PromotionReservation.count
@@ -342,12 +342,12 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
             find("button[data-guest-checkout-target=search]").send_keys(:enter)
           end
           assert_checkout_focus("checkout-summary-heading")
-          assert_selector "#checkout-total", text: stimulus ? "60,00 €" : "68,90 €"
+          assert_selector "#checkout-total", text: stimulus ? "60,00 €" : "65,90 €"
           fill_in "Code promotionnel", with: "SYSTEMUI"
           find("button", text: "Appliquer", exact_text: true).send_keys(:enter)
           assert_checkout_focus("checkout-promotion-result")
           assert_text "SYSTEMUI appliqué"
-          total = stimulus ? "63,89 €" : "68,89 €"
+          total = stimulus ? "63,49 €" : "65,89 €"
           assert_selector "#checkout-total", text: total
           assert_equal find("#guest_promotion_code").native.rect.height, find("button[value=apply]").native.rect.height
           assert_operator find("button[value=apply]").native.rect.height, :>=, 44

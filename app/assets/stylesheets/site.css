@@ -564,6 +564,7 @@
 .svl-public .svl-cart-panel { padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid #dce2d4; border-radius: .75rem; background: #fff; }
 .svl-public .svl-cart-summary { background: #f7f8f2; border-top: 4px solid var(--svl-hero); }
 .svl-public .svl-cart-subtotal { font-size: 1.4rem; }
+.svl-public .svl-cart-delivery-recommended { background: #f4f8e8; border: 1px solid var(--svl-secondary); }
 .svl-public .svl-cart-line .svl-catalogue-image { flex: 0 0 4.5rem; border-radius: .5rem; }
 .svl-public .svl-cart .svl-cart-quantity { margin-top: 0; }
 .svl-public .svl-cart .svl-shop-link:hover { color: #fff; }

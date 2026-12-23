@@ -72,7 +72,7 @@ class CommercialSnapshotsTest < ActiveSupport::TestCase
     assert_equal "12.5", order.promotion_snapshot.fetch("discount_percent")
     assert_equal 438, order.discount_cents
     assert_equal 438, item.discount_cents
-    assert_equal 3452, order.total_cents
+    assert_equal 3412, order.total_cents
   end
 
   test "models refuse incomplete or inconsistent commercial snapshots" do

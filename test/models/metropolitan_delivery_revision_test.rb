@@ -9,7 +9,7 @@ class MetropolitanDeliveryRevisionTest < ActiveSupport::TestCase
   test "revision is explicit and does not replace the default 21J policy" do
     assert_equal "21L-v1-draft", @policy.version
     assert_equal "21J-v1", @draft.fetch("supersedes")
-    assert_equal "22E1-v1-draft", CommercialPolicy.load.version
+    assert_equal "22E1-v2-draft", CommercialPolicy.load.version
     assert_equal "draft", @draft.fetch("publication_state")
     assert_equal false, @policy.checkout_enabled?
     assert_raises(CommercialPolicy::CheckoutDisabled) { @policy.assert_checkout_enabled! }
@@ -20,7 +20,8 @@ class MetropolitanDeliveryRevisionTest < ActiveSupport::TestCase
     assert_equal "metropolitan_france", zone.fetch("code")
     assert_equal "France métropolitaine", zone.fetch("label")
     assert_equal %w[continental_france corsica], zone.fetch("technical_zones")
-    assert_equal CommercialPolicy.load.configuration.fetch("delivery"), @draft.fetch("delivery")
+    assert_equal 390, @draft.dig("delivery", "relay", "customer_price_cents")
+    assert_equal 890, @draft.dig("delivery", "home", "customer_price_cents")
     assert_equal %w[home relay], @draft.fetch("delivery").keys.sort
     @draft.dig("geography", "zones").each_value do |technical_zone|
       assert_equal %w[conditions_validation_state department_codes enabled_for_preview], technical_zone.keys.sort

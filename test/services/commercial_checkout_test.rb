@@ -13,13 +13,13 @@ class CommercialCheckoutTest < ActiveSupport::TestCase
     @order = quote_and_create
     assert_nil @order.user_id
     assert_equal "guest@example.test", @order.customer_email
-    assert_equal [ 3500, 0, 390, 3890 ], @order.attributes.values_at("subtotal_cents", "discount_cents", "shipping_cents", "total_cents")
+    assert_equal [ 3500, 0, 350, 3850 ], @order.attributes.values_at("subtotal_cents", "discount_cents", "shipping_cents", "total_cents")
     assert_equal "000042", @order.delivery_snapshot.dig("selection", "service", "reference")
     assert @order.delivery_snapshot["checked_at"]
     assert_empty SolidQueue::Job.where.not(id: @initial_jobs)
     checkout.pay!
     assert_equal [ false ], @sessions.transactions
-    assert_equal 3890, @order.stripe_checkout_attempts.sole.total_cents
+    assert_equal 3850, @order.stripe_checkout_attempts.sole.total_cents
     webhook
     assert @order.reload.paid?
     assert @order.paid_at
@@ -121,12 +121,12 @@ class CommercialCheckoutTest < ActiveSupport::TestCase
     @product.update!(price_cents: 3000)
     @browser = new_browser
     @order = quote_and_create(promotion: true)
-    assert_equal 390, @order.shipping_cents
-    assert_equal 6290, @order.total_cents
+    assert_equal 350, @order.shipping_cents
+    assert_equal 6250, @order.total_cents
     @browser = new_browser
     @request.mode = "home"
     @order = quote_and_create
-    assert_equal 890, @order.shipping_cents
+    assert_equal 590, @order.shipping_cents
     assert @order.delivery_snapshot.dig("selection", "test_data")
     assert_equal false, @order.delivery_snapshot.dig("selection", "commercial_checkout_enabled")
   end

@@ -6,14 +6,14 @@ class CommercialPolicyTest < ActiveSupport::TestCase
   end
 
   test "relay threshold is inclusive and applies to products after discount" do
-    assert_equal 390, preview("relay", 5999)
+    assert_equal 350, preview("relay", 5999)
     assert_equal 0, preview("relay", 6000)
     assert_equal 0, preview("relay", 6001)
   end
 
-  test "home always costs 890 even for large or fully discounted baskets" do
+  test "home always costs 590 even for large or fully discounted baskets" do
     [ 0, 1750, 5999, 6000, 6001, 17500, 2_147_483_647 ].each do |subtotal|
-      assert_equal 890, preview("home", subtotal)
+      assert_equal 590, preview("home", subtotal)
     end
   end
 
@@ -21,8 +21,8 @@ class CommercialPolicyTest < ActiveSupport::TestCase
     # Two 100 g sachets and one Spirathlon: 6000 TTC before a hypothetical code.
     before_discount = 2 * 1750 + 2500
     assert_equal 0, preview("relay", before_discount)
-    assert_equal 390, preview("relay", before_discount - 1)
-    assert_equal 6389, before_discount - 1 + preview("relay", before_discount - 1)
+    assert_equal 350, preview("relay", before_discount - 1)
+    assert_equal 6349, before_discount - 1 + preview("relay", before_discount - 1)
     assert_equal "products_before_discount", @policy.configuration.dig("promotions", "minimum_basis")
     assert_equal false, @policy.configuration.dig("promotions", "apply_to_shipping")
   end
@@ -50,7 +50,7 @@ class CommercialPolicyTest < ActiveSupport::TestCase
   test "Corsica follows the owner's approved standard tariffs" do
     %w[20 2A 2B].each do |department|
       %w[relay home].each do |mode|
-        assert_equal(mode == "home" ? 890 : 0, preview(mode, 7900, department_code: department))
+        assert_equal(mode == "home" ? 590 : 0, preview(mode, 7900, department_code: department))
       end
     end
     config = @policy.configuration.deep_dup
@@ -65,12 +65,12 @@ class CommercialPolicyTest < ActiveSupport::TestCase
     config = @policy.configuration.deep_dup
     config["geography"]["zones"]["corsica"].merge!("enabled_for_preview" => true, "conditions_validation_state" => "validated")
     policy = CommercialPolicy.new(config)
-    assert_equal 890, policy.preview_shipping_cents(mode: "home", products_after_discount_cents: 7900, country_code: "FR", department_code: "2B")
+    assert_equal 590, policy.preview_shipping_cents(mode: "home", products_after_discount_cents: 7900, country_code: "FR", department_code: "2B")
     assert_raises(CommercialPolicy::CheckoutDisabled) { policy.assert_checkout_enabled! }
   end
 
   test "no provisional configuration can publish or enable the checkout" do
-    assert_equal "22E1-v1-draft", @policy.version
+    assert_equal "22E1-v2-draft", @policy.version
     assert_equal false, @policy.checkout_enabled?
     assert_raises(CommercialPolicy::CheckoutDisabled) { @policy.assert_checkout_enabled! }
     [ [ "publication_state", "published" ], [ "commercial_checkout_enabled", true ] ].each do |key, value|
@@ -98,13 +98,13 @@ class CommercialPolicyTest < ActiveSupport::TestCase
     config = @policy.configuration.deep_dup
     policy = CommercialPolicy.new(config)
     config["delivery"]["relay"]["customer_price_cents"] = 999
-    assert_equal 390, policy.configuration.dig("delivery", "relay", "customer_price_cents")
+    assert_equal 350, policy.configuration.dig("delivery", "relay", "customer_price_cents")
     assert_raises(FrozenError) { policy.configuration["delivery"]["relay"]["customer_price_cents"] = 999 }
     assert_raises(FrozenError) { policy.configuration["geography"]["zones"]["corsica"]["department_codes"] << "84" }
   end
 
   test "malformed configuration fails closed" do
-    [ "390", 3.90, -1, nil ].each do |invalid|
+    [ "350", 3.90, -1, nil ].each do |invalid|
       config = @policy.configuration.deep_dup
       config["delivery"]["relay"]["customer_price_cents"] = invalid
       assert_raises(CommercialPolicy::InvalidConfiguration) { CommercialPolicy.new(config) }

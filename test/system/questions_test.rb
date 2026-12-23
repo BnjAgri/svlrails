@@ -6,8 +6,8 @@ class QuestionsTest < ApplicationSystemTestCase
       page.current_window.resize_to(width, 1400)
       visit questions_url
       assert_selector "h1", count: 1, text: "Questions - Réponses"
-      assert_selector ".svl-questions h2", count: 5
-      assert_selector ".svl-questions-answer", count: 5
+      assert_selector ".svl-questions h2", count: 6
+      assert_selector ".svl-questions-answer", count: 6
       assert_no_text "Banaste"
       assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Horizontal overflow at #{width}px"
       if width >= 1200
@@ -28,7 +28,7 @@ class QuestionsTest < ApplicationSystemTestCase
           assert_equal index.even?, leftmost.has_selector?("img")
         else
           assert_operator positions[1]["top"], :>=, positions[0]["bottom"]
-          assert_equal [ true, false, false, true, true ].fetch(index), columns.first.has_selector?("img")
+          assert_equal [ true, false, false, true, true, true ].fetch(index), columns.first.has_selector?("img")
         end
       end
       all("img").each do |image|
@@ -37,6 +37,8 @@ class QuestionsTest < ApplicationSystemTestCase
           raise Capybara::ExpectationNotMet, "Image has not loaded: #{image[:src]}" unless image.evaluate_script("this.complete && this.naturalWidth > 0")
         end
       end
+      delivery_image = find("section[aria-labelledby=mondial-relay] img")
+      assert_equal [ 600, 600 ], delivery_image.evaluate_script("[this.naturalWidth, this.naturalHeight]")
       all(".svl-questions img").each do |image|
         dimensions = image.evaluate_script("({width: this.width, height: this.height, naturalWidth: this.naturalWidth, naturalHeight: this.naturalHeight, source: this.currentSrc})")
         assert_in_delta dimensions["naturalWidth"].fdiv(dimensions["naturalHeight"]), dimensions["width"].fdiv(dimensions["height"]), 0.02
@@ -61,6 +63,9 @@ class QuestionsTest < ApplicationSystemTestCase
       assert_current_path questions_path
       within("#question-4 + .svl-questions-answer") { click_link "la boutique de la ferme" }
       assert_current_path shop_path
+      visit questions_url(anchor: "mondial-relay")
+      within("section[aria-labelledby=mondial-relay]") { click_link "Voir la boutique" }
+      assert_current_path shop_path
       find(".navbar-toggler").click if width < 1200
       within "nav" do
         click_link "Des questions ?"
@@ -77,8 +82,8 @@ class QuestionsTest < ApplicationSystemTestCase
   test "all FAQ answers are visible with page JavaScript disabled" do
     page.driver.browser.execute_cdp("Emulation.setScriptExecutionDisabled", value: true)
     visit questions_url
-    assert_selector ".svl-questions h2", count: 5
-    assert_selector ".svl-questions-answer", count: 5
+    assert_selector ".svl-questions h2", count: 6
+    assert_selector ".svl-questions-answer", count: 6
     assert_text "En un mot, non…"
     assert_text "Duo de la Ferme"
     assert_selector ".svl-questions-contact a[href^='mailto:']"

@@ -134,7 +134,7 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
       end
       assert_response :see_other
       order = current_order
-      assert_equal 6389, order.total_cents
+      assert_equal 6349, order.total_cents
       assert order.promotion_reservation.held?
       assert order.stripe_checkout_attempts.sole.prepared?
       assert_empty @sessions.creates
@@ -143,7 +143,7 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
       assert_nil session[:checkout_order_id]
       follow_redirect!
       assert_select "#commercial-order-status", "Commande enregistrée"
-      assert_select "#checkout-total", "63,89 €"
+      assert_select "#checkout-total", "63,49 €"
       assert_select ".alert-warning", "Parcours de test : aucune expédition réelle."
       assert_select "button", text: "Continuer vers le paiement de test", count: 0
       # Even a UI test capability does not authorize Stripe emission.
@@ -319,7 +319,7 @@ class CommercialCheckoutConnectionTest < ActionDispatch::IntegrationTest
         assert_response :see_other
       end
       follow_redirect!
-      assert_select "#checkout-total", "63,89 €"
+      assert_select "#checkout-total", "63,49 €"
       assert_equal order.id, current_attempt.order_id
       # Explicit attempt scoping resumes the original generation after a new cart.
       post prepare_payment_commercial_checkout_path, params: { attempt_token: @attempt_token }

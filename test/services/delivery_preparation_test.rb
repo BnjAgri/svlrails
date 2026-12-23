@@ -13,7 +13,7 @@ class DeliveryPreparationTest < ActiveSupport::TestCase
   test "default wiring never fabricates addresses or carrier availability" do
     error = assert_raises(Delivery::Preparation::Error) { Delivery::Preparation.build.search(@request, owner: @owner) }
     assert_equal :not_configured, error.code
-    assert_equal "22E1-v1-draft", CommercialPolicy.load.version
+    assert_equal "22E1-v2-draft", CommercialPolicy.load.version
     assert_equal false, @service.policy.checkout_enabled?
   end
 

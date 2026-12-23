@@ -20,6 +20,9 @@ class CartTest < ActionDispatch::IntegrationTest
       assert_select ".line-total", "12,50 €"
     end
     assert_select "#cart-subtotal", "12,50 €"
+    assert_select "#cart-total-relay", "16,00 €"
+    assert_select "#cart-total-home", "18,40 €"
+    assert_select ".svl-cart-summary p", text: /Encore 47,50 €.*retrait offert/
   end
 
   test "adding the same product twice increments a single line" do

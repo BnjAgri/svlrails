@@ -50,10 +50,12 @@ class LegalAndRequestsTest < ActionDispatch::IntegrationTest
     assert_includes response.body, SalesTerms::VERSION
     get terms_path(format: :text)
     assert_response :success
-    assert_includes response.headers.fetch("Content-Disposition"), "cgv-b10-e2-2026-12-15-v6.txt"
+    assert_includes response.headers.fetch("Content-Disposition"), "cgv-b10-e2-2026-12-23-v7.txt"
     assert_equal SalesTerms.text, response.body
     assert_includes response.body, "Renoncer au contrat ici (#{withdrawal_address})"
     assert_includes response.body, "ANNEXE — Formulaire type de rétractation"
+    assert_includes response.body, "Point Relais ou Locker coûte 3,50 €"
+    assert_includes response.body, "La livraison à domicile coûte 5,90 €"
     assert_no_match(/commande en ligne[^.\n]*fermée/i, response.body)
     get commercial_checkout_path
     assert_response :forbidden

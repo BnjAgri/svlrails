@@ -17,8 +17,8 @@ class DeliveryPreviewSystemTest < ApplicationSystemTestCase
     click_link "Aperçu livraison"
     assert_text "Votre livraison"
     assert_text "Cet aperçu ne crée ni commande ni paiement"
-    assert_selector "label[for='delivery_mode_relay']", text: "3,90 € sous 60,00 € de produits après remise ; gratuit dès ce montant."
-    assert_selector "label[for='delivery_mode_home']", text: "8,90 €, sans seuil de gratuité."
+    assert_selector "label[for='delivery_mode_relay']", text: "3,50 € sous 60,00 € de produits après remise ; gratuit dès ce montant."
+    assert_selector "label[for='delivery_mode_home']", text: "5,90 €, sans seuil de gratuité."
     fill_recipient
     submit_preview "Vérifier les possibilités de livraison"
     assert_text "n’est pas encore configurée"

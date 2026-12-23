@@ -30,8 +30,8 @@ class StripeCheckoutRequestTest < ActiveSupport::TestCase
     before = order.order_items.sole.attributes
     payload = build(order).fetch(:request_payload)
     assert_equal [ [ 1, 1749 ], [ 2, 1750 ] ], technical_prices(payload)
-    assert_equal 390, shipping(payload)
-    assert_equal 5639, order.total_cents
+    assert_equal 350, shipping(payload)
+    assert_equal 5599, order.total_cents
     assert_equal before, order.order_items.sole.attributes
     assert_equal 1, order.order_items.count
     assert_equal 1, payload.fetch("line_items").map { |line| line.dig("price_data", "product_data", "metadata", "order_item_id") }.uniq.size
@@ -52,8 +52,8 @@ class StripeCheckoutRequestTest < ActiveSupport::TestCase
     payload = build(order).fetch(:request_payload)
     assert_equal 988, order.discount_cents
     assert_equal [ [ 2, 3456 ] ], technical_prices(payload)
-    assert_equal 890, shipping(payload)
-    assert_equal 7802, order.total_cents
+    assert_equal 590, shipping(payload)
+    assert_equal 7502, order.total_cents
     assert_equal "Livraison à domicile", payload.dig("shipping_options", 0, "shipping_rate_data", "display_name")
   end
 
@@ -61,8 +61,8 @@ class StripeCheckoutRequestTest < ActiveSupport::TestCase
     order = commercial_order(promotion: percent_promotion("100"))
     payload = build(order).fetch(:request_payload)
     assert_equal [ [ 2, 0 ] ], technical_prices(payload)
-    assert_equal 390, shipping(payload)
-    assert_equal 390, order.total_cents
+    assert_equal 350, shipping(payload)
+    assert_equal 350, order.total_cents
   end
 
   test "changed catalogue prices names and disabled products are never queried by builder" do

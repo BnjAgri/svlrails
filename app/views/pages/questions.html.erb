@@ -87,8 +87,26 @@
         </div>
       </section>
 
-      <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-5">
+      <section class="row svl-composition-row svl-questions-row" aria-labelledby="mondial-relay">
         <div class="col-lg-3">
+          <%= image_tag "legacy/retrait-colis-locker.webp", alt: "Une personne retire un colis dans une consigne automatique", width: 600, height: 600, class: "img-fluid svl-questions-image", loading: "lazy" %>
+        </div>
+        <div class="col-lg-9">
+          <div class="svl-composition-card">
+            <h2 id="mondial-relay">Pourquoi ai-je choisi Mondial Relay ?</h2>
+            <div class="svl-composition-card__body svl-questions-answer">
+              <p>Vous étiez nombreux à recevoir votre spiruline directement par La Poste. Mais les augmentations successives des tarifs d’expédition rendent ce mode d’envoi de plus en plus coûteux pour une petite exploitation comme la mienne.</p>
+              <p>J’ai donc choisi Mondial Relay pour continuer à vous proposer ma spiruline à un prix raisonnable, tout en maîtrisant les frais de livraison. Vous pouvez désormais récupérer votre commande chez un commerçant de proximité ou dans une consigne automatique (Locker).</p>
+              <p>De nombreux Lockers sont accessibles <strong class="text-nowrap">24 h/24 et 7 j/7</strong>. Plus besoin d’attendre le livreur ou de gérer un avis de passage : vous retirez votre colis à votre convenance grâce au code reçu par SMS ou par e-mail. Vous disposez de 5 jours calendaires pour récupérer votre colis.</p>
+              <p><strong>Livraison à 3,50 €</strong> en Point Relais ou Locker. <strong>La livraison en Point Relais ou Locker est offerte dès 60 € d’achat après remise.</strong> Si vous préférez recevoir votre spiruline directement chez vous, cette possibilité reste disponible pour 5,90 €.</p>
+            </div>
+          </div>
+          <p class="svl-composition-actions"><%= link_to "Voir la boutique", shop_path, class: "svl-composition-link" %></p>
+        </div>
+      </section>
+
+      <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-5">
+        <div class="col-lg-3 order-lg-last">
           <%= image_tag "legacy/boites.jpg", alt: "Pots de spiruline Ventoux Luberon et de Spirathlon", width: 320, height: 256, class: "img-fluid svl-questions-image", loading: "lazy" %>
         </div>
         <div class="col-lg-9">

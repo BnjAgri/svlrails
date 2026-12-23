@@ -59,7 +59,7 @@ class CommercialCheckoutLiveSystemTest < ApplicationSystemTestCase
       else
         choose_pickup_point
       end
-      assert_selector "#checkout-total", text: home ? "87,90 €" : "79,00 €"
+      assert_selector "#checkout-total", text: home ? "84,90 €" : "79,00 €"
       assert_selector "#checkout-summary", text: /2 × .*79,00 €/
       confirmed_path = page.current_path
       terms_window = window_opened_by { find("#checkout-accepted-terms-link").click }
@@ -69,7 +69,7 @@ class CommercialCheckoutLiveSystemTest < ApplicationSystemTestCase
       terms_window.close
       assert_current_path confirmed_path
       assert_field "guest_phone", with: @guest[:phone]
-      assert_selector "#checkout-total", text: home ? "87,90 €" : "79,00 €"
+      assert_selector "#checkout-total", text: home ? "84,90 €" : "79,00 €"
       check "terms_accepted"
       assert_current_path confirmed_path
       assert_button "checkout-pay", disabled: false

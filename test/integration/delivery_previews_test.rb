@@ -32,8 +32,8 @@ class DeliveryPreviewsTest < ActionDispatch::IntegrationTest
     assert_select "input[type=radio]", count: 2
     assert_select "form[action=?]", "/checkout", count: 0
     assert_select "script[src*='mondialrelay']", count: 0
-    assert_includes response.body, "3,90"
-    assert_includes response.body, "8,90"
+    assert_includes response.body, "3,50"
+    assert_includes response.body, "5,90"
   end
 
   test "default providers refuse unavailable integrations and preserve all commercial data" do

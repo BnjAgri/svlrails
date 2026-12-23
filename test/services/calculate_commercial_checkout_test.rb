@@ -11,11 +11,11 @@ class CalculateCommercialCheckoutTest < ActiveSupport::TestCase
 
   test "single product without discount extracts tax and adds only configured shipping" do
     result = calculate
-    assert_equal [ 1750, 0, 390, 2140 ], result.data.fetch("totals").values_at("subtotal_cents", "discount_cents", "shipping_cents", "total_cents")
+    assert_equal [ 1750, 0, 350, 2100 ], result.data.fetch("totals").values_at("subtotal_cents", "discount_cents", "shipping_cents", "total_cents")
     assert_equal [ 1659, 91 ], result.data.fetch("lines").first.values_at("total_excl_tax_cents", "tax_cents")
     assert_nil result.data.fetch("promotion")
     assert_equal "B10B-v1", result.data.fetch("algorithm_version")
-    assert_equal "22E1-v1-draft", result.data.dig("policy", "version")
+    assert_equal "22E1-v2-draft", result.data.dig("policy", "version")
     assert_invariants result
   end
 
@@ -40,7 +40,7 @@ class CalculateCommercialCheckoutTest < ActiveSupport::TestCase
     quote = calculate(lines: [ line(quantity: 10) ])
     assert_equal [ 17500, 2500, 0, 15000 ], quote.data.fetch("totals").values_at("subtotal_cents", "discount_cents", "shipping_cents", "total_cents")
     assert_equal [ 14218, 782 ], quote.data.fetch("lines").sole.values_at("total_excl_tax_cents", "tax_cents")
-    assert_equal 15890, calculate(lines: [ line(quantity: 10) ], delivery: @delivery.merge(mode: "home", relay_reference: nil)).data.dig("totals", "total_cents")
+    assert_equal 15590, calculate(lines: [ line(quantity: 10) ], delivery: @delivery.merge(mode: "home", relay_reference: nil)).data.dig("totals", "total_cents")
   end
 
   test "exactly four paillettes sachets cost 66 euros shipped in either mode" do
@@ -63,13 +63,13 @@ class CalculateCommercialCheckoutTest < ActiveSupport::TestCase
     home = @delivery.merge(mode: "home", relay_reference: nil)
     other = line(product_id: 2, sku: "SVL-COMP-100", unit_price_cents: 2250)
     lines = [ line(quantity: 4), other ]
-    assert_equal [ 400, 8850, 890, 9740 ], calculate(lines: lines, delivery: home).data.fetch("totals").values_at(
+    assert_equal [ 400, 8850, 590, 9440 ], calculate(lines: lines, delivery: home).data.fetch("totals").values_at(
       "quantity_discount_cents", "products_after_discount_cents", "shipping_cents", "total_cents")
-    assert_equal 390, calculate(lines: lines, promotion: promotion(fixed: 3000)).data.dig("totals", "shipping_cents")
+    assert_equal 350, calculate(lines: lines, promotion: promotion(fixed: 3000)).data.dig("totals", "shipping_cents")
     [ [ line(quantity: 3), other ], [ other.merge(quantity: 4) ],
       [ other.merge(sku: "SVL-SPIRATHLON-110", quantity: 4) ], [ line(quantity: 5) ], [ line(quantity: 8) ] ].each do |ineligible|
       quote = calculate(lines: ineligible, delivery: home)
-      assert_equal [ 0, 890 ], quote.data.fetch("totals").values_at("quantity_discount_cents", "shipping_cents")
+      assert_equal [ 0, 590 ], quote.data.fetch("totals").values_at("quantity_discount_cents", "shipping_cents")
     end
   end
 
@@ -115,8 +115,8 @@ class CalculateCommercialCheckoutTest < ActiveSupport::TestCase
   test "fixed discounts and percentages are applied only to products" do
     fixed = calculate(promotion: promotion(fixed: 500))
     percent = calculate(promotion: promotion(percent: "10"))
-    assert_equal [ 500, 1250, 390 ], fixed.data.fetch("totals").values_at("discount_cents", "products_after_discount_cents", "shipping_cents")
-    assert_equal [ 175, 1575, 390 ], percent.data.fetch("totals").values_at("discount_cents", "products_after_discount_cents", "shipping_cents")
+    assert_equal [ 500, 1250, 350 ], fixed.data.fetch("totals").values_at("discount_cents", "products_after_discount_cents", "shipping_cents")
+    assert_equal [ 175, 1575, 350 ], percent.data.fetch("totals").values_at("discount_cents", "products_after_discount_cents", "shipping_cents")
     assert_invariants fixed
     assert_invariants percent
   end
@@ -154,7 +154,7 @@ class CalculateCommercialCheckoutTest < ActiveSupport::TestCase
   test "fixed discounts are capped and 100 percent never discounts shipping" do
     [ promotion(fixed: 50_000), promotion(percent: "100") ].each do |promo|
       result = calculate(promotion: promo)
-      assert_equal [ 1750, 0, 390, 390 ], result.data.fetch("totals").values_at("discount_cents", "products_after_discount_cents", "shipping_cents", "total_cents")
+      assert_equal [ 1750, 0, 350, 350 ], result.data.fetch("totals").values_at("discount_cents", "products_after_discount_cents", "shipping_cents", "total_cents")
       assert_invariants result
     end
     zero = calculate(lines: [ line(unit_price_cents: 0) ], promotion: promotion(percent: "100"))
@@ -166,18 +166,18 @@ class CalculateCommercialCheckoutTest < ActiveSupport::TestCase
     promo = promotion(fixed: 1, minimum_subtotal_cents: 6000)
     result = calculate(lines: [ line(unit_price_cents: 6000) ], promotion: promo)
     assert_equal 5999, result.data.dig("totals", "products_after_discount_cents")
-    assert_equal 390, result.data.dig("totals", "shipping_cents")
-    assert_equal 6389, result.data.dig("totals", "total_cents")
+    assert_equal 350, result.data.dig("totals", "shipping_cents")
+    assert_equal 6349, result.data.dig("totals", "total_cents")
     assert_error(:insufficient_subtotal) { calculate(lines: [ line(unit_price_cents: 5999) ], promotion: promo) }
   end
 
   test "relay thresholds are inclusive and home remains paid" do
-    [ [ 5999, 390 ], [ 6000, 0 ], [ 6001, 0 ] ].each do |subtotal, expected|
+    [ [ 5999, 350 ], [ 6000, 0 ], [ 6001, 0 ] ].each do |subtotal, expected|
       assert_equal expected, calculate(lines: [ line(unit_price_cents: subtotal) ]).data.dig("totals", "shipping_cents")
     end
     result = calculate(lines: [ line(unit_price_cents: 17500) ], delivery: @delivery.merge(mode: "home", relay_reference: nil))
-    assert_equal 890, result.data.dig("totals", "shipping_cents")
-    assert_equal 18390, result.data.dig("totals", "total_cents")
+    assert_equal 590, result.data.dig("totals", "shipping_cents")
+    assert_equal 18090, result.data.dig("totals", "total_cents")
   end
 
   test "unavailable destinations modes and absent policies fail explicitly" do
@@ -229,7 +229,7 @@ class CalculateCommercialCheckoutTest < ActiveSupport::TestCase
 
   test "zero and sub minimum amounts are identified without changing the cents" do
     # Synthetic unit-test fixture only: no extra rate is proposed or published.
-    # With the real 21J relay rate a 100% discount still leaves 390 cents payable.
+    # With the real 21J relay rate a 100% discount still leaves 350 cents payable.
     config = @policy.configuration.deep_dup
     config["version"] = "technical-zero-shipping-fixture"
     config["delivery"]["relay"]["customer_price_cents"] = 0

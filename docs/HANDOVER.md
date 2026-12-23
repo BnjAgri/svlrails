@@ -2,7 +2,11 @@
 
 ## Reprise commerciale du 23 décembre
 
-Le ticket livraison reste dans l’arbre de travail sur `master`, à partir de `d7f7dfe`. La prochaine action est de l’intégrer dans son propre commit. Le checkout reste ouvert selon le dernier état consigné. [Ticket livraison](ROADMAP.md#1-livraison-et-argumentaire-commercial)
+Le ticket livraison est intégré à `master` localement. Il couvre le barème, le panier, le checkout, la boutique, la FAQ illustrée et les CGV v7. La FAQ utilise le WebP optimisé. [Ticket livraison](ROADMAP.md#1-livraison-et-argumentaire-commercial)
+
+**Dernière recette locale.** PostgreSQL isolé, 750 tests Rails et 17 112 assertions, puis 35 tests Chrome et 1 151 assertions. Les contrôles portent sur les montants du panier au paiement, le seuil après remise et le lot fidélité. Après les finitions, les tests ciblés de la boutique, de la FAQ et du panier passent. Les captures ont été relues à 390 et 1 440 px. Les fournisseurs ont été simulés pour ce ticket. La réorganisation des documents n’a exécuté aucun test applicatif.
+
+**Prochaine action.** Attendre l’autorisation de publication et de déploiement du ticket livraison. Le checkout reste ouvert selon le dernier état consigné. La feuille de route donne l’ordre des travaux suivants. [Priorités](ROADMAP.md#prochains-tickets-commerciaux)
 
 ## Production
 

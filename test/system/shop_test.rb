@@ -21,6 +21,16 @@ class ShopTest < ApplicationSystemTestCase
       page.current_window.resize_to(width, 1100)
       visit shop_url
       assert_selector "h1", count: 1
+      within ".svl-catalogue-intro" do
+        assert_selector "h2", text: "Point Relais ou Locker Mondial Relay"
+        assert_selector ".svl-catalogue-price", text: "3,50 € TTC"
+        assert_selector ".svl-cart-badge", text: /offerte dès 60 €/i
+        assert_text "de produits après remise"
+        assert_text "24 h/24 et 7 j/7"
+        assert_text "Livraison à domicile · 5,90 € TTC"
+        assert_link "Pourquoi ai-je choisi Mondial Relay ?", href: questions_path(anchor: "mondial-relay")
+        assert_link "Voir mon panier →", href: cart_path
+      end
       assert_selector ".svl-catalogue-card", count: 4
       assert_no_selector ".svl-catalogue-placeholder"
       assert_selector "#produits-unite .svl-catalogue-image img", count: 4
@@ -29,6 +39,10 @@ class ShopTest < ApplicationSystemTestCase
       assert_selector "#shop-product-#{@product.id} .svl-availability", text: "Temporairement indisponible"
       assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Shop overflow at #{width}px"
       page.save_screenshot("/tmp/svl21g-shop-#{width}.png") if [ 390, 1440 ].include?(width)
+      click_link "Pourquoi ai-je choisi Mondial Relay ?"
+      assert_selector "h2#mondial-relay", text: "Pourquoi ai-je choisi Mondial Relay ?"
+      assert_current_path questions_path
+      visit shop_url
       within "#shop-product-#{@product.id} h2" do
         find("a").send_keys(:enter)
       end

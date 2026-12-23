@@ -1,5 +1,5 @@
-# Owner-approved 22E1 delivery parameters. Public checkout remains closed.
-version: "22E1-v1-draft"
+# Owner-approved delivery rates. Checkout access is configured separately.
+version: "22E1-v2-draft"
 publication_state: draft
 commercial_checkout_enabled: false
 commercial_approval: provisional
@@ -9,10 +9,10 @@ prices_include_vat: true
 
 delivery:
   relay:
-    customer_price_cents: 390
+    customer_price_cents: 350
     free_from_products_after_discount_cents: 6000
   home:
-    customer_price_cents: 890
+    customer_price_cents: 590
     free_from_products_after_discount_cents: null
 
 geography:

@@ -40,6 +40,8 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     assert_select "#cart-product-#{@product.id}", text: /Pot.*250 g/m
     assert_select ".unit-price", "30,00 €"
     assert_select "#cart-subtotal", "60,00 €"
+    assert_select "#cart-total-relay", "60,00 €"
+    assert_select "#cart-total-home", "65,90 €"
     assert_select "button[disabled]", "Commander"
     assert_select "a[href=?]", "/checkout/new", count: 0
     assert_select "button[type=submit]", text: "Modifier"
@@ -59,15 +61,15 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
         assert_select ".svl-checkout-totals", text: /Offerte/
         @guest[:promotion_code] = promotion.code
         quote_relay
-        assert_select ".svl-checkout-totals", text: /59,99 €.*3,90 €/m
-        assert_select "#checkout-total", "63,89 €"
+        assert_select ".svl-checkout-totals", text: /59,99 €.*3,50 €/m
+        assert_select "#checkout-total", "63,49 €"
         assert_select "#checkout-summary", text: /2 × Pot fictif 250 g/
         assert_select "#checkout-summary", text: /2 place Fictive/
         digest = css_select("input[name=quote_digest]").sole["value"]
         attempt = CheckoutAttempt.find_by!(token: session[:checkout_cart_token])
         assert_equal digest, CommercialQuote.new(attempt.commercial_quote_snapshot).quote_digest
         assert_select "#terms_accepted:not([checked])"
-        assert_select "button", "Commander et payer 63,89 €"
+        assert_select "button", "Commander et payer 63,49 €"
       end
     end
   end
@@ -76,8 +78,10 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
     CommercialCheckoutUi.render_with(@fixture) do
       home = @guest.merge(mode: "home")
       get commercial_checkout_path
-      assert_select "label[for=guest_mode_relay]", text: /En Point Relais ou Locker.*3,90 € · Offert dès 60 € après remise/m
-      assert_select "label[for=guest_mode_home]", text: /À domicile.*8,90 €/m
+      assert_select "input#guest_mode_relay[checked]"
+      assert_select "label[for=guest_mode_relay]", text: /Recommandé.*24 h\/24 et 7 j\/7.*Pas besoin d’attendre le livreur/m
+      assert_select "label[for=guest_mode_relay]", text: /En Point Relais ou Locker.*3,50 € TTC · Livraison offerte dès 60 € d’achat après remise/m
+      assert_select "label[for=guest_mode_home]", text: /À domicile.*5,90 €/m
       assert_not_includes response.body, "Sous réserve de disponibilité pour votre adresse"
 
       @fixture.home.overrides["available"] = false
@@ -96,7 +100,7 @@ class CommercialCheckoutUiTest < ActionDispatch::IntegrationTest
       @fixture.home.failure = nil
       post search_commercial_checkout_path, params: { guest: home }
       assert_response :success
-      assert_select "#checkout-total", "68,90 €"
+      assert_select "#checkout-total", "65,90 €"
       assert_select "button[name=selection_token]", count: 0
     end
   end

@@ -55,7 +55,7 @@ class CommercialCheckoutConnectionSystemTest < ApplicationSystemTestCase
         find("button[data-guest-checkout-target=search]").send_keys(:enter)
         assert_current_path search_commercial_checkout_path
       end
-      total = javascript ? "63,89 €" : "68,89 €"
+      total = javascript ? "63,49 €" : "65,89 €"
       assert_selector "#checkout-summary-heading:focus"
       fill_in "Code promotionnel", with: @promotion.code
       find("button", text: "Appliquer", exact_text: true).send_keys(:enter)

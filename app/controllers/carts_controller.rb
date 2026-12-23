@@ -3,6 +3,7 @@ class CartsController < ApplicationController
     response.headers["Cache-Control"] = "private, no-store"
     response.headers["X-Robots-Tag"] = "noindex"
     @cart = SessionCart.new(session)
+    @delivery_policy = CommercialPolicy.load
   end
 
   def destroy

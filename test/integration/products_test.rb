@@ -108,7 +108,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
       css_select(".svl-product-usage strong").map(&:text)
     assert_select ".svl-purchase-form input[name=quantity][value='1']"
     assert_select ".svl-purchase-form input[type=submit][value='Ajouter au panier']"
-    assert_select ".svl-catalogue-shipping", "Livraison à domicile ou en Point Relais, calculée dans le panier."
+    assert_select ".svl-catalogue-shipping", "Livraison à domicile, en Point Relais ou en Locker. Estimation dans le panier."
     assert_select ".svl-product-detail__grid + .svl-product-details + #formats-paillettes" do
       assert_select "#format-quatre-sachets .svl-catalogue-price", "66,00 € TTC"
       assert_select "#lot-dix-sachets .svl-catalogue-price", "150,00 € TTC les dix sachets"
@@ -127,7 +127,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1 .text-nowrap", "110 g"
     assert_select ".svl-product-detail--compact-mobile .svl-catalogue-price", "25,00 € TTC"
-    assert_select ".svl-catalogue-shipping", "Livraison à domicile ou en Point Relais, calculée dans le panier."
+    assert_select ".svl-catalogue-shipping", "Livraison à domicile, en Point Relais ou en Locker. Estimation dans le panier."
     assert_select ".svl-purchase-form input[name=quantity][value='1']"
     assert_select ".svl-product-details .col-12.col-lg-7" do
       assert_select "#description-heading", "La sportive : ma spiruline associée à l'acérola"
@@ -147,7 +147,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "Spiruline en comprimés — 100 g"
     assert_select ".svl-product-detail--compact-mobile .svl-catalogue-price", "22,50 € TTC"
-    assert_select ".svl-catalogue-shipping", "Livraison à domicile ou en Point Relais, calculée dans le panier."
+    assert_select ".svl-catalogue-shipping", "Livraison à domicile, en Point Relais ou en Locker. Estimation dans le panier."
     assert_select ".svl-purchase-form input[name=quantity][value='1']"
     assert_select ".svl-purchase-form input[type=submit][value='Ajouter au panier']"
     assert_select ".svl-product-details .col-12.col-lg-7" do
@@ -179,7 +179,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     end
     assert_select ".svl-product-details .col-12.col-lg-5 > .svl-product-usage"
     assert_equal sachet_advice, css_select(".svl-product-usage").sole.to_html
-    assert_select ".svl-catalogue-shipping", "Livraison à domicile ou en Point Relais, calculée dans le panier."
+    assert_select ".svl-catalogue-shipping", "Livraison à domicile, en Point Relais ou en Locker. Estimation dans le panier."
     assert_select ".svl-purchase-form input[name=quantity][value='1']"
     assert_select ".svl-product-details + section[aria-labelledby='pot-duo-heading']" do
       assert_select "strong", "Duo de la Ferme : 2 pots de 250 g pour 79 € TTC"

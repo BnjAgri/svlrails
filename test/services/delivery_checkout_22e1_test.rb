@@ -11,7 +11,7 @@ class DeliveryCheckout22e1Test < ActiveSupport::TestCase
   test "simple continental relay order preserves the selected point and shipping snapshots through import" do
     basket("SVL-PAIL-S100" => 1)
     @order = quote_and_create
-    assert_equal [ 1750, 390, 2140 ], @order.attributes.values_at("subtotal_cents", "shipping_cents", "total_cents")
+    assert_equal [ 1750, 350, 2100 ], @order.attributes.values_at("subtotal_cents", "shipping_cents", "total_cents")
     body = paid_import
     assert_equal "000042", body.dig("service_point_details", "id")
     assert_equal "Mondial Relay Point Relais", body.dig("shipping_details", "delivery_indicator")
@@ -49,17 +49,17 @@ class DeliveryCheckout22e1Test < ActiveSupport::TestCase
   test "a discount under sixty euros restores paid relay delivery" do
     @promotion.update!(fixed_amount_cents: 1901)
     @order = quote_and_create(promotion: true)
-    assert_equal [ 1901, 390, 6389 ], @order.attributes.values_at("discount_cents", "shipping_cents", "total_cents")
+    assert_equal [ 1901, 350, 6349 ], @order.attributes.values_at("discount_cents", "shipping_cents", "total_cents")
     payload = checkout.prepare!.request_payload
     assert_equal({ "enabled" => false }, payload["automatic_tax"])
-    assert_equal 6389, @order.total_cents
+    assert_equal 6349, @order.total_cents
     assert_equal @order.total_cents, @order.tax_breakdown.sum { |group| group.fetch("total_excl_tax_cents") + group.fetch("tax_cents") }
   end
 
   test "Corsica 2A Home uses Mondial Relay without a fictitious point and keeps the same TTC" do
     destination("2A", mode: "home")
     @order = quote_and_create
-    assert_equal [ 7900, 890, 8790 ], @order.attributes.values_at("subtotal_cents", "shipping_cents", "total_cents")
+    assert_equal [ 7900, 590, 8490 ], @order.attributes.values_at("subtotal_cents", "shipping_cents", "total_cents")
     assert_equal 210, @order.order_items.sole.tax_rate_bps
     assert_equal 210, @order.delivery_snapshot["tax_rate_bps"]
     assert_includes @order.fiscal_snapshot["reference"], "corsica"
@@ -69,7 +69,7 @@ class DeliveryCheckout22e1Test < ActiveSupport::TestCase
     assert_equal "Mondial Relay Domicile", body.dig("shipping_details", "delivery_indicator")
     assert_equal "20000", body.dig("shipping_address", "postal_code")
     assert_equal "1 rue Fictive", body.dig("shipping_address", "address_line_1")
-    assert_equal 87.9, body.dig("payment_details", "total_price", "value")
+    assert_equal 84.9, body.dig("payment_details", "total_price", "value")
     @requests.select { |request| request.path == "/api/v3/shipping-options" }.each do |request|
       payload = JSON.parse(request.body)
       assert_nil payload["to_service_point"]

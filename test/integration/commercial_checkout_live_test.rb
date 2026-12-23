@@ -161,14 +161,18 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
   end
 
   test "single pot locker and Home with territorial tax preserve commercial totals" do
-    [ [ 1, "relay", "84", false, 4340, 390, 550 ],
+    [ [ 1, "relay", "84", false, 4300, 350, 550 ],
+      [ 1, "relay", "84", true, 4300, 350, 550 ],
       [ 2, "relay", "84", true, 7900, 0, 550 ],
-      [ 2, "home", "84", false, 8790, 890, 550 ],
-      [ 2, "home", "2A", false, 8790, 890, 210 ],
-      [ 2, "home", "2B", false, 8790, 890, 210 ] ].each do |quantity, mode, department, locker, total, shipping, rate|
+      [ 2, "home", "84", false, 8490, 590, 550 ],
+      [ 2, "home", "2A", false, 8490, 590, 210 ],
+      [ 2, "home", "2B", false, 8490, 590, 210 ] ].each do |quantity, mode, department, locker, total, shipping, rate|
       reset!
       live_checkout do
         accept_live_quote(quantity: quantity, mode: mode, department: department, locker: locker)
+        quoted_total = css_select("#checkout-total").sole.text
+        get cart_path
+        assert_select "#cart-total-#{mode}", quoted_total
         create_live_order
         assert_equal [ total, shipping ], [ @order.total_cents, @order.shipping_cents ]
         assert_equal mode == "home" ? @guest.fetch(:street) : "2 rue Fictive", @order.shipping_address
@@ -214,7 +218,7 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
     live_checkout do
       assert_no_difference [ "Order.count", "StripeCheckoutAttempt.count" ] do
         accept_live_quote(mode: "home")
-        assert_select "#checkout-total", "87,90 €"
+        assert_select "#checkout-total", "84,90 €"
         assert_select "#checkout-summary", text: /Lieu-dit Fictif/
         option_requests = @requests.select { |request| request.path == "/api/v3/shipping-options" }
         assert option_requests.any?

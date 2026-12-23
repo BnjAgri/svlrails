@@ -2,6 +2,7 @@
 <% content_for :full_width, "true" %>
 <% items = @cart.items %>
 <% subtotal = @cart.subtotal_cents %>
+<% loyalty_order = @cart.paillettes_loyalty_order? %>
 <div class="svl-cart svl-checkout container py-4 py-lg-5 mx-auto">
   <h1 class="svl-editorial-heading mb-4">Votre panier</h1>
   <div class="row g-4 align-items-start">
@@ -23,10 +24,30 @@
           <dd id="cart-subtotal" class="svl-cart-subtotal fw-bold mb-0"><%= subtotal ? shop_price(subtotal) : "À vérifier" %></dd>
         </dl>
         <% if items.any? %>
-          <% if @cart.paillettes_loyalty_order? %>
+          <% if loyalty_order %>
             <p id="cart-loyalty-delivery" class="fw-semibold small mb-2">Livraison Mondial Relay offerte à domicile ou en Point Relais / Locker.</p>
           <% end %>
-          <p class="small text-body-secondary mb-3">Le montant final, livraison comprise, sera indiqué dans le devis avant confirmation.</p>
+          <% if items.all?(&:available?) && subtotal&.between?(0, CommercialMoney::MAX_CENTS) %>
+            <h3 id="cart-delivery-heading" class="h6">Totaux estimés TTC, livraison comprise</h3>
+            <dl class="small mb-2" aria-labelledby="cart-delivery-heading">
+              <% { "relay" => "En Point Relais ou Locker", "home" => "À domicile" }.each do |mode, label| %>
+                <% shipping = @delivery_policy.shipping_cents(mode: mode, products_after_discount_cents: subtotal, loyalty_order: loyalty_order) %>
+                <% recommended = mode == "relay" %>
+                <div class="<%= class_names("d-flex flex-wrap justify-content-between column-gap-2", recommended ? "svl-cart-delivery-recommended align-items-center rounded-3 p-2 mb-2" : "align-items-baseline px-2") %>">
+                  <dt>
+                    <% if recommended %><span class="d-block small fw-normal text-body-secondary">Recommandé</span><% end %>
+                    <%= label %> <span class="<%= class_names("fw-normal text-body-secondary", "d-block" => recommended) %>">(<%= shipping.zero? ? "port offert" : "#{shop_price(shipping)} de port" %>)</span>
+                  </dt>
+                  <dd id="cart-total-<%= mode %>" class="<%= class_names("fw-bold mb-0 text-nowrap", "svl-cart-subtotal" => recommended) %>"><%= shop_price(subtotal + shipping) %></dd>
+                </div>
+              <% end %>
+            </dl>
+            <% remaining = @delivery_policy.configuration.dig("delivery", "relay", "free_from_products_after_discount_cents") - subtotal %>
+            <% if remaining.positive? && !loyalty_order %>
+              <p class="small mb-2">Encore <strong><%= shop_price(remaining) %></strong> de produits pour bénéficier du retrait offert.</p>
+            <% end %>
+          <% end %>
+          <p class="small text-body-secondary mb-3">Le devis confirme le montant final selon la livraison choisie et les remises appliquées lors de la commande.</p>
         <% end %>
         <div class="d-grid gap-2">
           <% if items.any? %>

@@ -130,7 +130,7 @@ class CommercialCheckoutPaymentSystemTest < ApplicationSystemTestCase
       assert_no_stripe_referrer stripe_request
       assert_equal commercial_checkout_path, URI(stripe_request.fetch("redirectResponse").fetch("url")).path
       order = browser_order
-      assert_equal [ 7900, home ? 890 : 0, home ? 8790 : 7900 ],
+      assert_equal [ 7900, home ? 590 : 0, home ? 8490 : 7900 ],
         [ order.subtotal_cents, order.shipping_cents, order.total_cents ]
       assert_equal 1, @sessions.creates.size
       assert_equal 1, order.stripe_checkout_attempts.count
@@ -138,7 +138,7 @@ class CommercialCheckoutPaymentSystemTest < ApplicationSystemTestCase
       assert_nil order.paid_at
       status_url = status_commercial_checkout_url(attempt_token: order.checkout_attempt.token)
       visit status_url
-      assert_selector "#checkout-total", text: home ? "87,90 €" : "79,00 €"
+      assert_selector "#checkout-total", text: home ? "84,90 €" : "79,00 €"
       assert_button "Vérifier et annuler la commande"
       # Resubmit the original signed form, as browser history or a double click can.
       page.execute_script(<<~JS, commercial_checkout_path, command)

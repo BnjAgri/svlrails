@@ -23,6 +23,9 @@ class CartSystemTest < ApplicationSystemTestCase
       within("#duo-de-la-ferme") { click_button "Ajouter le Duo — 2 pots" }
       assert_current_path cart_path
       assert_selector "#cart-subtotal", exact_text: "79,00 €"
+      assert_selector "#cart-total-relay", exact_text: "79,00 €"
+      assert_selector "#cart-total-home", exact_text: "84,90 €"
+      assert_selector ".svl-cart-delivery-recommended", text: /Recommandé.*Point Relais ou Locker.*port offert/m
       assert_button "Commander", disabled: true
       assert_text "Les commandes en ligne sont actuellement fermées."
       assert_cart_quantity(2)
@@ -42,6 +45,8 @@ class CartSystemTest < ApplicationSystemTestCase
       within("#format-quatre-sachets") { click_button "Ajouter les 4 sachets au panier" }
       assert_current_path cart_path
       assert_selector "#cart-subtotal", exact_text: "66,00 €"
+      assert_selector "#cart-total-relay", exact_text: "66,00 €"
+      assert_selector "#cart-total-home", exact_text: "66,00 €"
       assert_selector "#cart-loyalty-delivery"
       assert_cart_quantity(4)
 
@@ -51,6 +56,7 @@ class CartSystemTest < ApplicationSystemTestCase
       within("#shop-product-#{pot.id}") { click_button "Ajouter 1 pot" }
       assert_current_path cart_path
       assert_selector "#cart-subtotal", exact_text: "105,50 €"
+      assert_selector "#cart-total-home", exact_text: "111,40 €"
       assert_no_selector "#cart-loyalty-delivery"
       assert_selector ".svl-cart-line img", count: 2
       assert_text "Tarif fidélité appliqué pour les quatre sachets."
@@ -89,6 +95,9 @@ class CartSystemTest < ApplicationSystemTestCase
         product_cta_colors = button_colors(".svl-purchase-form .svl-shop-button")
         click_button "Ajouter au panier"
         assert_current_path cart_path
+        assert_selector ".svl-cart-delivery-recommended #cart-total-relay", exact_text: "43,00 €"
+        assert_selector "#cart-total-home", exact_text: "45,40 €"
+        assert_text "Encore 20,50 € de produits pour bénéficier du retrait offert."
         assert_link "Commander", href: commercial_checkout_path
         assert_selector ".svl-cart-summary .svl-shop-button + .svl-shop-link", text: "Ajouter d’autres produits"
         assert_no_selector "#checkout-closed"

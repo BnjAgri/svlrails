@@ -6,6 +6,8 @@ Les ventes en ligne sont très faibles depuis la migration WordPress vers Rails 
 
 ### 1. Livraison et argumentaire commercial
 
+**Implémenté et recetté en local, en attente de publication.** Le barème, les estimations panier, la mise en avant du retrait, la FAQ illustrée et les CGV v7 sont intégrés dans le même commit. [Recette](HANDOVER.md#reprise-commerciale-du-23-décembre)
+
 - Abaisser le tarif TTC à domicile de 8,90 € à 5,90 € et celui du Point Relais et du Locker de 3,90 € à 3,50 €. Le Point Relais et le Locker restent offerts dès 60 € de produits après remise. Conserver les prix des produits et les offres en vigueur. Le lot fidélité de quatre sachets de paillettes 100 g reste à 66 €, port compris dans les trois modes s’il constitue toute la commande. Dans un panier mixte, le lot garde son prix et le barème habituel s’applique au port. [Règles actuelles du lot et de la livraison](DECISIONS.md#livraison-et-calcul-commercial)
 - Afficher les tarifs et les conditions de gratuité dès la boutique. Présenter dans le panier les totaux TTC estimés après remise pour chaque mode, à partir du barème existant. Au checkout, mettre en valeur le Point Relais et le Locker et conserver la confirmation du total par le devis Rails.
 - Expliquer le choix de Mondial Relay dans la FAQ et y renvoyer depuis la boutique. Mettre en avant la souplesse des horaires selon le point choisi, les économies et la simplicité du retrait. Harmoniser les tarifs et mentions sur le site, notamment dans les fiches produits, la FAQ et les CGV applicables aux nouvelles commandes. Préserver les CGV déjà acceptées et l’historique.

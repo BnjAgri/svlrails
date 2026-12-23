@@ -63,11 +63,15 @@
             <label class="card h-100 p-3 svl-delivery-option" for="guest_mode_relay">
               <span><%= form.radio_button :mode, "relay", checked: @form.mode == "relay",
                 data: { action: "click->guest-checkout#recordDeliveryChoice" } %> <strong>En Point Relais ou Locker</strong></span>
+              <span class="small fw-semibold mt-1">Recommandé</span>
               <% if loyalty_order %>
                 <span class="small mt-2">Offerte avec votre lot de quatre sachets.</span>
               <% else %>
-                <span class="small mt-2"><%= shop_price(rules.dig("relay", "customer_price_cents")) %> · Offert dès <%= shop_price(rules.dig("relay", "free_from_products_after_discount_cents"), strip_insignificant_zeros: true) %> après remise</span>
+                <span class="small fw-semibold mt-2"><%= shop_price(rules.dig("relay", "customer_price_cents")) %> TTC · Livraison offerte dès <%= shop_price(rules.dig("relay", "free_from_products_after_discount_cents"), strip_insignificant_zeros: true) %> d’achat après remise</span>
               <% end %>
+              <span class="small mt-2">Retrait près de chez vous ou de votre travail.</span>
+              <span class="small">De nombreux Lockers sont accessibles 24 h/24 et 7 j/7.</span>
+              <span class="small">Pas besoin d’attendre le livreur.</span>
             </label>
           </div>
           <div class="col-md-6">
@@ -77,7 +81,7 @@
               <% if loyalty_order %>
                 <span class="small mt-2">Offerte avec votre lot de quatre sachets.</span>
               <% else %>
-                <span class="small mt-2"><%= shop_price(rules.dig("home", "customer_price_cents")) %></span>
+                <span class="small mt-2"><%= shop_price(rules.dig("home", "customer_price_cents")) %> TTC</span>
               <% end %>
             </label>
           </div>

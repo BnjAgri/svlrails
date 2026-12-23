@@ -46,7 +46,7 @@
           <% end %>
         </dl>
         <p class="svl-catalogue-price"><%= shop_price(@product.price_cents) %> <small>TTC</small></p>
-        <p class="svl-catalogue-shipping"><%= with_usage_advice ? "Livraison à domicile ou en Point Relais, calculée dans le panier." : "Hors frais de livraison" %></p>
+        <p class="svl-catalogue-shipping"><%= with_usage_advice ? "Livraison à domicile, en Point Relais ou en Locker. Estimation dans le panier." : "Hors frais de livraison" %></p>
         <%= render "products/purchase", product: @product, quantity_selector: true, preview: @preview %>
       </div>
     </article>
