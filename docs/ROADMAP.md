@@ -26,8 +26,8 @@ Les ventes en ligne sont très faibles depuis la migration WordPress vers Rails.
 
 ## Emails et expédition
 
-- **Harmoniser les emails clients.** Maquette validée, intégration et recette locale terminées. Diff et présentation validés. Fusion et publication en attente d’autorisation. [Inventaire et proposition](EMAILS_TRANSACTIONNELS.md)
-- **Automatiser la confirmation d’expédition.** Lors du prochain ticket Sendcloud, définir l’événement de prise en charge, le rapprochement avec la commande, la transition et la prévention des doublons. Intitulé client retenu « Votre spiruline est en route ! » et signature « Benjamin, artisan spirulinier ». [Parcours historique](EMAILS_TRANSACTIONNELS.md#futur-webhook-sendcloud)
+- **Harmoniser les emails clients.** Maquette validée, intégration et recette locale terminées. Ticket validé par le propriétaire. Le contrôle de publication se fait sans envoi réel. [Inventaire et proposition](EMAILS_TRANSACTIONNELS.md)
+- **Automatiser la confirmation d’expédition.** Prochain chantier. Définir l’événement de prise en charge, le rapprochement avec la commande, la transition et la prévention des doublons. Intitulé client retenu « Votre spiruline est en route ! » et signature « Benjamin, artisan spirulinier ». [Parcours historique](EMAILS_TRANSACTIONNELS.md#futur-webhook-sendcloud)
 
 ## 5. Travaux ultérieurs
 
