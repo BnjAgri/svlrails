@@ -1,0 +1,4 @@
+<p>Bonjour<%= " #{@resource.first_name.strip}" if @resource.first_name.present? %>,</p>
+<p>Confirmez votre adresse email pour l’utiliser avec votre compte Spiruline Ventoux Luberon.</p>
+<%= render "customer_mailer/action", label: "Confirmer mon adresse email", url: confirmation_url(@resource, confirmation_token: @token) %>
+<p>À bientôt,<br>Benjamin, artisan spirulinier</p>

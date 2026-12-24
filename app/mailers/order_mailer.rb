@@ -1,9 +1,9 @@
 class OrderMailer < ApplicationMailer
+  include BuyerMailBranding
   helper OrderMailerHelper
   self.delivery_job = OrderMailDeliveryJob
   self.deliver_later_queue_name = :mailers
   SHOP_EMAIL = "spirulineventoux@gmail.com".freeze
-  LOGO_FILENAME = "Logo_footer.png".freeze
 
   # Kept for mail jobs already serialized by previous releases.
   def order_created(order)
@@ -21,7 +21,7 @@ class OrderMailer < ApplicationMailer
     if order.user_id.nil?
       @claim_order_url = claim_order_url(host: host, claim_token: order.signed_id(purpose: :guest_order_claim, expires_in: 90.days))
     end
-    customer_message(order, "Commande payée", "Votre paiement a été confirmé. Merci pour votre commande !", html: true)
+    customer_message(order, "Votre commande est confirmée", "Votre paiement a été confirmé. Merci pour votre commande !", html: true)
   end
 
   def order_sent(order)
@@ -29,7 +29,7 @@ class OrderMailer < ApplicationMailer
   end
 
   def order_done(order)
-    customer_message(order, "Commande terminée", "Votre commande est terminée. Merci pour votre confiance.")
+    customer_message(order, "Commande terminée", "Votre commande est terminée. Merci pour votre confiance.", html: true)
   end
 
   def order_cancelled(order)
@@ -124,8 +124,7 @@ class OrderMailer < ApplicationMailer
 
   def buyer_message(to:, subject:, template_name:, title: subject)
     @title = title
-    attachments.inline[LOGO_FILENAME] = File.binread(Rails.root.join("app/assets/images/legacy", LOGO_FILENAME))
-    @logo_url = attachments[LOGO_FILENAME].url
+    attach_buyer_logo
     mail(to: to, subject: subject) do |format|
       format.text { render template_name }
       format.html { render template_name, layout: "buyer_mailer" }

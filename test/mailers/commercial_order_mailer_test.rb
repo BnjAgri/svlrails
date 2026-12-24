@@ -34,7 +34,7 @@ class CommercialOrderMailerTest < ActiveSupport::TestCase
     assert_equal [ "guest@example.test" ], email.to
     assert_equal [ "spirulineventoux@gmail.com" ], email.from
     assert_equal [ "spirulineventoux@gmail.com" ], email.reply_to
-    assert_equal "Commande payée — Commande n°#{@order.id}", email.subject
+    assert_equal "Votre commande est confirmée — Commande n°#{@order.id}", email.subject
     body = email.text_part.body.decoded
     [ "Produit fictif 21O-A", sku, "2 × 17,50 € TTC", "34,00 €", "35,00 €", "−1,00 €", @promotion.code,
       "Frais de livraison TTC : 3,90 €", "Total TTC encaissé : 37,90 €", "Point Relais / Locker",

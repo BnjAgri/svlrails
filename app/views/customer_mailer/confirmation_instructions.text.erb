@@ -1,0 +1,11 @@
+Bonjour<%= " #{@resource.first_name.strip}" if @resource.first_name.present? %>,
+
+Confirmez votre adresse email pour l’utiliser avec votre compte Spiruline Ventoux Luberon.
+
+Confirmer mon adresse email
+<%= confirmation_url(@resource, confirmation_token: @token) %>
+
+À bientôt,
+Benjamin, artisan spirulinier
+
+Pour toute question, écrivez à <%= OrderMailer::SHOP_EMAIL %>.

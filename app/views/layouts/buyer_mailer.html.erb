@@ -11,21 +11,21 @@
         <td align="center" style="padding:16px 8px;">
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px; background:#ffffff;">
             <tr>
-              <td bgcolor="#004442" style="background:#004442; padding:16px 24px; border-bottom:4px solid #88B022; color:#ffffff;">
+              <td bgcolor="#005553" style="background:#005553; padding:16px 24px; border-bottom:4px solid #88B022; color:#ffffff;">
                 <%= image_tag @logo_url, alt: "Spiruline Ventoux Luberon", width: 114, height: 74,
                   style: "display:block; border:0; color:#ffffff; font-size:14px;" %>
               </td>
             </tr>
             <tr>
               <td style="padding:22px 24px;">
-                <h1 style="margin:0 0 16px; color:#004442; font-size:26px; line-height:1.2;"><%= @title %></h1>
+                <h1 style="margin:0 0 16px; color:#005553; font-size:26px; line-height:1.2;"><%= @title %></h1>
                 <%= yield %>
               </td>
             </tr>
             <tr>
               <td style="padding:16px 24px; border-top:1px solid #dde4de; color:#384744; font-size:14px;">
                 Spiruline Ventoux Luberon<br>
-                <%= mail_to OrderMailer::SHOP_EMAIL, style: "color:#004442; text-decoration:underline;" %>
+                <%= mail_to OrderMailer::SHOP_EMAIL, style: "color:#005553; text-decoration:underline;" %>
               </td>
             </tr>
           </table>

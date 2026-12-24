@@ -32,7 +32,7 @@ class OrderMailerTest < ActionMailer::TestCase
       assert_includes body, "Commande n°#{@order.id}"
       assert_includes body, "25,00 €"
       assert_includes body, message
-      if %i[order_paid order_cancelled].include?(method)
+      if %i[order_paid order_done order_cancelled].include?(method)
         assert_includes email.html_part.body.decoded, message
         assert_includes email.html_part.body.decoded, "25,00 €"
         logo = email.attachments.sole
@@ -63,6 +63,11 @@ class OrderMailerTest < ActionMailer::TestCase
       email = OrderMailer.order_paid(order)
       assert_includes email.html_part.body.decoded, "href=\"#{expected_url}\">Exercer votre droit de rétractation</a>"
       assert_includes email.text_part.body.decoded, "Pour exercer votre droit de rétractation : #{expected_url}"
+      links = Nokogiri::HTML(email.html_part.body.decoded).css("a")
+      claim_url = links.find { |link| link.text == "Ajouter cette commande à votre historique" }.[]("href")
+      token = Rack::Utils.parse_query(URI.parse(claim_url).query).fetch("claim_token")
+      assert_equal order, Order.find_signed!(token, purpose: :guest_order_claim)
+      assert_includes email.text_part.body.decoded, claim_url
       attachment = email.attachments.reject(&:inline?).sole
       assert_equal "cgv-#{order.terms_version}.txt", attachment.filename
       assert_equal order.terms_text, attachment.decoded

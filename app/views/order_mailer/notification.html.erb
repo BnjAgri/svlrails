@@ -1,7 +1,7 @@
 <p style="margin:0 0 8px;">Bonjour<%= " #{@order.shipping_first_name}" if @order.shipping_first_name.present? %>,</p>
 <p style="margin:0 0 16px;"><%= @message %></p>
 
-<h2 style="margin:0 0 8px; color:#004442; font-size:19px;">Commande n°<%= @order.id %></h2>
+<h2 style="margin:0 0 8px; color:#005553; font-size:19px;">Commande n°<%= @order.id %></h2>
 <ul style="margin:0 0 16px; padding-left:20px;">
   <% @items.each do |item| %>
     <li style="margin-bottom:6px;">
@@ -20,14 +20,14 @@
     Remise totale<%= " (#{@order.promotion_snapshot['code']})" if @order.promotion_snapshot&.fetch("code", nil).present? %> : −<%= order_mail_amount(@order.discount_cents) %><br>
   <% end %>
   Frais de livraison TTC : <%= @order.shipping_cents.zero? ? "Offerts" : order_mail_amount(@order.shipping_cents) %><br>
-  <strong style="color:#004442;"><%= @payment_confirmation ? "Total TTC encaissé" : "Total de la commande TTC" %> : <%= order_mail_amount(@order.total_cents) %></strong>
+  <strong style="color:#005553;"><%= @payment_confirmation ? "Total TTC encaissé" : "Total de la commande TTC" %> : <%= order_mail_amount(@order.total_cents) %></strong>
   <% if @order.tax_breakdown.present? %>
     <br>Total HT : <%= order_mail_amount(@order.tax_breakdown.sum { |group| group.fetch("total_excl_tax_cents") }) %>
     <br>Dont TVA : <%= order_mail_amount(@order.tax_breakdown.sum { |group| group.fetch("tax_cents") }) %>
   <% end %>
 </p>
 
-<h2 style="margin:0 0 8px; color:#004442; font-size:19px;">Livraison</h2>
+<h2 style="margin:0 0 8px; color:#005553; font-size:19px;">Livraison</h2>
 <% if @delivery["mode"] == "relay" %>
   <p style="margin:0 0 12px;">
     <strong><%= @service["kind"] == "locker" ? "Locker" : "Point Relais" %></strong><br>
@@ -54,10 +54,10 @@
 
 <% if @payment_confirmation && @order.terms_version.present? %>
   <p style="margin:0;">Les conditions générales de vente acceptées et le formulaire de rétractation sont joints à cet e-mail.
-    <br><%= link_to "Exercer votre droit de rétractation", @withdrawal_url, style: "color:#004442; text-decoration:underline;" %></p>
+    <br><%= link_to "Exercer votre droit de rétractation", @withdrawal_url, style: "color:#005553; text-decoration:underline;" %></p>
 <% end %>
 
 <% if @claim_order_url %>
-  <p style="margin:16px 0 0;"><%= link_to "Ajouter cette commande à votre historique", @claim_order_url, style: "color:#004442; text-decoration:underline;" %><br>
+  <p style="margin:16px 0 0;"><%= link_to "Ajouter cette commande à votre historique", @claim_order_url, style: "color:#005553; text-decoration:underline;" %><br>
     Utilisez un compte dont l’adresse e-mail vérifiée correspond à celle de cet achat.</p>
 <% end %>
