@@ -2,6 +2,7 @@ module Delivery
   # One explicit import and on-demand reads. No label client, history or background work.
   class SendcloudOrders
     INCOMING_URL = "https://app.sendcloud.com".freeze
+    TRANSIT_CODES = %w[PICKED_UP_BY_DRIVER TO_SORTING SORTED UNSORTED SORTING SHIPMENT_ON_ROUTE DRIVER_ON_ROUTE AT_CUSTOMS AT_SORTING_CENTRE].freeze
     STATUSES = {
       "READY_TO_SEND" => "Étiquette créée", "ANNOUNCED" => "Étiquette créée", "ANNOUNCED_UNCOLLECTED" => "Étiquette créée",
       "PICKED_UP_BY_DRIVER" => "Expédiée",
@@ -74,18 +75,8 @@ module Delivery
       authorize!(administrator)
       unavailable = { label: "Suivi indisponible", checked_at: Time.current }
       return unavailable unless order.sendcloud_order_id && order.sendcloud_integration_id
-      remote = @http.get("orders/#{order.sendcloud_order_id}").fetch("data")
-      invalid! unless remote.is_a?(Hash) && normalized_order_id(remote["id"]) == order.sendcloud_order_id && remote["order_id"] == reference(order) &&
-        remote["order_number"] == order.id.to_s && remote.dig("order_details", "integration", "id") == order.sendcloud_integration_id
-      shipments = list!("shipments", integration_id: order.sendcloud_integration_id, order_number: remote.fetch("order_number"), page_size: 2)
-      return { label: "Importée", note: "Aucun colis rattaché trouvé. Vérifiez Sendcloud si une étiquette a déjà été préparée.", checked_at: Time.current } if shipments.empty?
-      return unavailable unless shipments.one?
-      shipment = shipments.sole
-      return unavailable unless shipment.is_a?(Hash) && shipment["order_number"] == remote["order_number"] && shipment["errors"] == []
-      parcels = shipment["parcels"]
-      return unavailable unless parcels.is_a?(Array) && parcels.one? && parcels.sole.is_a?(Hash)
-      parcel = parcels.sole
-      return unavailable unless positive_id?(parcel["id"])
+      parcel = linked_parcel(order)
+      return { label: "Importée", note: "Aucun colis rattaché trouvé. Vérifiez Sendcloud si une étiquette a déjà été préparée.", checked_at: Time.current } if parcel.nil?
       code = parcel.dig("status", "code")
       label = STATUSES[code]
       return unavailable unless label
@@ -96,6 +87,24 @@ module Delivery
       { label: label, code: code, checked_at: Time.current }
     rescue Preparation::Error, KeyError, TypeError, NoMethodError
       { label: "Suivi indisponible", checked_at: Time.current }
+    end
+
+    def linked_parcel(order)
+      remote = @http.get("orders/#{order.sendcloud_order_id}").fetch("data")
+      invalid! unless remote.is_a?(Hash) && normalized_order_id(remote["id"]) == order.sendcloud_order_id && remote["order_id"] == reference(order) &&
+        remote["order_number"] == order.id.to_s && remote.dig("order_details", "integration", "id") == order.sendcloud_integration_id
+      shipments = list!("shipments", integration_id: order.sendcloud_integration_id, order_number: remote.fetch("order_number"), page_size: 2)
+      return if shipments.empty?
+      invalid! unless shipments.one?
+      shipment = shipments.sole
+      invalid! unless shipment.is_a?(Hash) && shipment["order_number"] == remote["order_number"] && shipment["errors"] == []
+      parcels = shipment["parcels"]
+      invalid! unless parcels.is_a?(Array) && parcels.one? && parcels.sole.is_a?(Hash)
+      parcel = parcels.sole
+      invalid! unless positive_id?(parcel["id"])
+      parcel
+    rescue KeyError, TypeError, NoMethodError
+      invalid!
     end
 
     private

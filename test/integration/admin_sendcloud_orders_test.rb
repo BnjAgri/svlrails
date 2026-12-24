@@ -51,6 +51,14 @@ class AdminSendcloudOrdersTest < ActionDispatch::IntegrationTest
         assert_equal %w[GET GET], @orders_requests.map(&:method)
         assert @order.reload.paid?
         assert_nil @order.sent_at
+        shipped_at = 1.minute.ago.change(usec: 0)
+        @order.update!(status: :sent, sent_at: shipped_at)
+        assert_no_enqueued_emails { post refresh_sendcloud_status_admin_order_path(@order) }
+        assert_response :success
+        assert_select "#sendcloud-title ~ [role=status]", text: "Expédiée"
+        assert_select "form[action=?]", mark_done_admin_order_path(@order), count: 0
+        assert @order.reload.sent?
+        assert_equal shipped_at, @order.sent_at
       end
     end
   end

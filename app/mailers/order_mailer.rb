@@ -28,6 +28,12 @@ class OrderMailer < ApplicationMailer
     customer_message(order, "Commande expédiée", "Votre commande a été expédiée.")
   end
 
+  def commercial_order_sent(order, carrier, mode, tracking_number, tracking_url)
+    reject_sandbox!(order)
+    @order, @carrier, @mode, @tracking_number, @tracking_url = order, carrier, mode, tracking_number, tracking_url
+    buyer_message(to: order.customer_email, subject: "Votre spiruline est en route !", template_name: "commercial_order_sent")
+  end
+
   def order_done(order)
     customer_message(order, "Commande terminée", "Votre commande est terminée. Merci pour votre confiance.", html: true)
   end

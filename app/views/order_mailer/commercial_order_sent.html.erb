@@ -1,0 +1,8 @@
+<p>Bonjour<%= " #{@order.shipping_first_name}" if @order.shipping_first_name.present? %>,</p>
+<p><%= @carrier %> a pris en charge votre colis.</p>
+<p><strong>Commande n°<%= @order.id %></strong><br>
+  Transporteur : <%= @carrier %><br>
+  Mode de livraison : <%= @mode %><br>
+  Numéro de suivi : <%= @tracking_number %></p>
+<%= render "customer_mailer/action", label: "Suivre mon colis", url: @tracking_url %>
+<p>À bientôt,<br>Benjamin, artisan spirulinier</p>

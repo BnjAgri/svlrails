@@ -21,6 +21,11 @@ class TransactionalMailerPreview < ActionMailer::Preview
     preview_order(:order_sent, :sent)
   end
 
+  def expedition_sendcloud
+    preview_order(:commercial_order_sent, :sent, "Mondial Relay", "Locker", "FICTIF123",
+      "https://tracking.sendcloud.sc/forward?code=FICTIF123")
+  end
+
   def commande_terminee
     preview_order(:order_done, :done)
   end
@@ -45,7 +50,7 @@ class TransactionalMailerPreview < ActionMailer::Preview
     User.new(email: "camille@example.test", first_name: "Camille", last_name: "Exemple")
   end
 
-  def preview_order(notification, status, commercial: false)
+  def preview_order(notification, status, *arguments, commercial: false)
     message = nil
     Order.transaction(requires_new: true) do
       attributes = {
@@ -65,7 +70,7 @@ class TransactionalMailerPreview < ActionMailer::Preview
       product = Product.create!(name: "Spiruline en paillettes, sachet 100 g",
         slug: "apercu-#{SecureRandom.hex(6)}", price_cents: 1750)
       order.order_items.create!(product: product, quantity: 1, unit_price_cents: 1750)
-      message = OrderMailer.public_send(notification, order).message
+      message = OrderMailer.public_send(notification, order, *arguments).message
       raise ActiveRecord::Rollback
     end
     message

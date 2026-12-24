@@ -72,6 +72,7 @@ Rails.application.routes.draw do
   end
 
   post "webhooks/stripe", to: "stripe_webhooks#create", as: :stripe_webhook
+  post "webhooks/sendcloud", to: ->(env) { Delivery::SendcloudWebhook.call(env) }, as: :sendcloud_webhook
 
   resource :commercial_checkout, path: "commande", only: [ :show, :create ], controller: "commercial_checkouts" do
     post :draft, path: "brouillon"

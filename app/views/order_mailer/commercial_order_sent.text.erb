@@ -1,0 +1,16 @@
+Bonjour<%= " #{@order.shipping_first_name}" if @order.shipping_first_name.present? %>,
+
+<%= @carrier %> a pris en charge votre colis.
+
+Commande n°<%= @order.id %>
+Transporteur : <%= @carrier %>
+Mode de livraison : <%= @mode %>
+Numéro de suivi : <%= @tracking_number %>
+
+Suivre mon colis
+<%= @tracking_url %>
+
+À bientôt,
+Benjamin, artisan spirulinier
+Spiruline Ventoux Luberon
+<%= OrderMailer::SHOP_EMAIL %>
