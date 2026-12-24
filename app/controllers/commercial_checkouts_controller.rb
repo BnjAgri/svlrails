@@ -177,6 +177,7 @@ class CommercialCheckoutsController < ApplicationController
       raise StripeCheckoutRequest::Invalid, :session_mismatch
     end
     redirect_to uri.to_s, allow_other_host: true, status: :see_other
+    UmamiJob.record("stripe_redirect") if live && request.host == UmamiJob::HOST
   rescue URI::InvalidURIError
     payment_unavailable
   end

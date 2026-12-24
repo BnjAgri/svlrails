@@ -1,5 +1,5 @@
 <% totals = quote.data.fetch("totals"); selection = quote.data.dig("delivery", "selection"); service = selection.fetch("service") %>
-<ul class="list-unstyled">
+<ul class="list-unstyled" data-delivery-kind="<%= service.fetch("kind") %>">
   <% quote.data.fetch("lines").each do |line| %><li><%= line.fetch("quantity") %> × <%= line.fetch("name") %> — <%= shop_price(line.fetch("gross_cents")) %> TTC</li><% end %>
 </ul>
 <div class="svl-checkout-destinations">

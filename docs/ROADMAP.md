@@ -12,9 +12,7 @@ Sur mobile et ordinateur, rapprocher les tarifs annoncés en boutique, les estim
 
 ### 2. Mesure d’audience et analyse de la conversion
 
-**Arbitrage à rendre avant intégration.** Matomo Cloud en mode CNIL (dès 22 € HT/mois) couvre l’audience et la navigation dans le périmètre de l’exemption, sous réserve de valider la configuration. Umami Cloud Hobby (0 $, un site, 100 000 événements par mois, six mois d’historique) couvre les campagnes UTM et les entonnoirs si cette mesure est soumise au consentement. [Cadre CNIL](https://www.cnil.fr/fr/cookies-solutions-pour-les-outils-de-mesure-daudience) · [Mode CNIL de Matomo](https://matomo.org/faq/how-to/how-do-i-configure-matomo-without-tracking-consent-for-french-visitors-cnil-exemption/) · [Tarifs Matomo](https://fr.matomo.org/pricing/) · [Tarifs Umami](https://umami.is/pricing)
-
-Garder les paiements vérifiés dans Rails comme référence. Distinguer les volumes d’événements, les abandons observés dans l’entonnoir et l’attribution des ventes. Après deux semaines puis un mois de collecte, présenter les résultats et les limites dues au faible trafic, aux provenances inconnues et, le cas échéant, au consentement.
+**Umami Cloud Hobby, région UE.** Code validé. Le propriétaire crée le compte et le site en région UE, valide la conformité puis autorise la configuration de `UMAMI_WEBSITE_ID`. Vérifier ensuite les rapports natifs, les sorties par page et l’export avant six mois. Après deux semaines puis un mois, comparer les parcours par source et appareil jusqu’au devis, les volumes de redirections Stripe et les paiements vérifiés dans Rails. [Périmètre](DECISIONS.md#mesure-daudience) · [Rapports](ARCHITECTURE.md#mesure-daudience-umami)
 
 ### 3. Recetter la commande de bout en bout
 

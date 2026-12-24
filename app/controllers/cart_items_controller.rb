@@ -6,6 +6,9 @@ class CartItemsController < ApplicationController
 
   def create
     @cart.add(params[:product_id], params.fetch(:quantity, 1))
+    if UmamiJob.website(request.host)
+      flash[:added_product] = @cart.items.find { |item| item.product_id == params[:product_id].to_s }&.product&.sku || "product"
+    end
     redirect_to cart_path, notice: "Produit ajouté au panier.", status: :see_other
   end
 

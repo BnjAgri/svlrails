@@ -1,9 +1,11 @@
 require "application_system_test_case"
+require_relative "../support/umami_browser"
 require_relative "../support/sendcloud_picker_browser"
 require_relative "../support/commercial_checkout_ui"
 
 class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
   include SendcloudPickerBrowser
+  include UmamiBrowser
   self.use_transactional_tests = false
 
   setup do
@@ -134,6 +136,22 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
       assert_selector "#checkout-summary", text: "3 rue Fictive"
       assert_selector "#checkout-total", text: "65,90 €"
       assert_current_path commercial_checkout_path
+    end
+  end
+
+  test "checkout records one view and each confirmed change of delivery mode" do
+    @fixture = CommercialCheckoutUi::Fixture.new(@product, relay: DeliveryFakes::NearbyPoints.new)
+    add_cart
+    CommercialCheckoutUi.render_with(@fixture) do
+      simulate_umami do
+        visit commercial_checkout_url
+        fill_guest
+        choose_pickup_point(reference: "000043")
+        assert_selector "#checkout-summary", text: "Locker fictif de test"
+        choose_pickup_point(button: "Changer le point de retrait")
+        assert_selector "#checkout-summary", text: "Relais fictif de test"
+        assert_equal [ "/commande", "locker", "relay" ], page.evaluate_script("metrics.map(m => m.data?.mode || m.url)")
+      end
     end
   end
 

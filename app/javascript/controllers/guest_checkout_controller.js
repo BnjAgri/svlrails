@@ -197,6 +197,8 @@ export default class extends Controller {
       const checkout = html.querySelector('[data-controller="guest-checkout"]')
       if (!checkout) throw new Error()
 
+      const mode = checkout.querySelector("[data-delivery-kind]")?.dataset.deliveryKind
+      if (response.ok && mode) document.dispatchEvent(new CustomEvent("svl:delivery", { detail: mode }))
       const active = document.activeElement
       const destination = checkout.querySelector("[autofocus]")
       if (automatic && active?.id && !checkout.querySelector("#checkout-errors")) {

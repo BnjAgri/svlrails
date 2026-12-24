@@ -27,6 +27,7 @@ class AdminAccessTest < ActionDispatch::IntegrationTest
     get admin_root_path
     assert_response :success
     assert_select "h1", "Tableau de bord"
+    assert_select 'a.btn.btn-primary[href="https://cloud.umami.is/login"][target="_blank"][rel="noopener noreferrer"]', text: "Statistiques", count: 1
   end
 
   test "unconfirmed administrators cannot access the dashboard, newsletter export or Sendcloud" do

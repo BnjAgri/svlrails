@@ -8,7 +8,7 @@ Le checkout est ouvert depuis la bascule WordPress vers Rails du 12 décembre, s
 
 ## Reprise
 
-**Mesure d’audience.** Comparatif terminé. Attendre l’arbitrage du propriétaire entre une mesure d’audience limitée à la navigation et un suivi des campagnes et des conversions soumis au consentement. [Options et coût](ROADMAP.md#2-mesure-daudience-et-analyse-de-la-conversion)
+**Mesure d’audience.** Diff validé par le propriétaire. Recette initiale de 103 tests incluant la suite système boutique. Recette de revue de 101 tests avec les contrôles supplémentaires d’activation et de référent, sans rejouer cette suite boutique. `public_suffix` 7.0.5 est maintenant déclaré dans le bundle de production et le tableau de bord admin propose « Statistiques ». Pour activer, le propriétaire crée le compte et le site Umami Hobby en région UE, valide la conformité puis autorise la configuration de `UMAMI_WEBSITE_ID` et la vérification des rapports. [Configuration](ARCHITECTURE.md#mesure-daudience-umami)
 
 - Lors d’une recette autorisée, relever la release Heroku et le SHA actif, puis vérifier les tarifs et les estimations de livraison sur mobile et ordinateur. Les tests Rails et Chrome du ticket sont passés en local avec les fournisseurs simulés. [Critères de recette](ROADMAP.md#1-livraison-et-argumentaire-commercial)
 - Le propriétaire a confirmé la première commande réelle et l’impression de l’étiquette. Rapprocher le paiement, les e-mails et le suivi jusqu’au premier scan. [Recette de bout en bout](ROADMAP.md#3-recetter-la-commande-de-bout-en-bout)

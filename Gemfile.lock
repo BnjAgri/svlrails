@@ -385,6 +385,7 @@ DEPENDENCIES
   minitest-mock (~> 5.27)
   pg (~> 1.1)
   propshaft
+  public_suffix (~> 7.0)
   puma (>= 5.0)
   rails (~> 8.1.4, >= 8.1.4.1)
   rails-i18n (~> 8.1.0)

@@ -7,6 +7,7 @@ gem "rails", "~> 8.1.4", ">= 8.1.4.1"
 gem "rails-i18n", "~> 8.1.0"
 # Rails 8.1 passes positional options to JSON.parse; JSON 3 requires keywords.
 gem "json", "~> 2.18"
+gem "public_suffix", "~> 7.0"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
 # Use postgresql as the database for Active Record

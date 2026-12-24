@@ -105,6 +105,7 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
   end
 
   test "Duo uses production factories measured parcel canonical owned return and signed live settlement once" do
+    host! UmamiJob::HOST
     live_checkout do
       accept_live_quote(promotion: true)
       assert_equal 0, @client_constructions
@@ -139,22 +140,26 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
       assert @order.reload.pending?
       assert_select "button", text: "Continuer vers le paiement"
       assert_not_includes response.body, "Aperçu de test"
-      emit_live_payment
-      assert_equal [ false, false ], @sessions.transactions
-      event = live_event
-      signed_live_request(event, signature: false)
-      assert_response :bad_request
-      assert @order.reload.pending?
-      assert_difference "SolidQueue::Job.count", 2 do
-        signed_live_request(event)
-        assert_response :ok
+      events = []
+      UmamiJob.stub(:record, ->(name) { events << name }) do
+        emit_live_payment
+        assert_equal [ false, false ], @sessions.transactions
+        event = live_event
+        signed_live_request(event, signature: false)
+        assert_response :bad_request
+        assert @order.reload.pending?
+        assert_difference "SolidQueue::Job.count", 2 do
+          signed_live_request(event)
+          assert_response :ok
+        end
+        assert @order.reload.paid?
+        assert @order.promotion_reservation.reload.confirmed?
+        assert_no_difference [ "SolidQueue::Job.count", "PromotionCodeRedemption.count" ] do
+          signed_live_request(event)
+          assert_response :ok
+        end
       end
-      assert @order.reload.paid?
-      assert @order.promotion_reservation.reload.confirmed?
-      assert_no_difference [ "SolidQueue::Job.count", "PromotionCodeRedemption.count" ] do
-        signed_live_request(event)
-        assert_response :ok
-      end
+      assert_equal [ "stripe_redirect", "purchase" ], events
       assert Delivery::SendcloudOrders.importable?(@order)
       assert @requests.none? { |request| request.path.match?(/orders|shipments|labels/) }
     end

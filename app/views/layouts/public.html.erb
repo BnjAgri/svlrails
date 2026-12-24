@@ -8,6 +8,7 @@
     <%= stylesheet_link_tag "site", "data-turbo-track": "reload" %>
   </head>
   <body class="svl-public" data-controller="form-validation<%= " client-auth" unless user_signed_in? %>" data-action="invalid->form-validation#translate:capture input->form-validation#clear change->form-validation#clear<%= " click->client-auth#open" unless user_signed_in? %>">
+    <%= umami_page %>
     <a class="visually-hidden-focusable svl-skip-link" href="#main-content">Aller au contenu</a>
     <%= render "shared/navbar" %>
     <main id="main-content" class="svl-main" tabindex="-1">
