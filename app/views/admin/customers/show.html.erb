@@ -1,0 +1,36 @@
+<h1><%= @name.presence || @email %></h1>
+<p class="text-break"><%= @email %></p>
+<% if @guest %>
+  <p>Acheteur invité</p>
+<% else %>
+  <p>Compte <%= @customer.confirmed? ? "confirmé" : "non confirmé" %> · inscrit le <%= l(@customer.created_at.to_date, format: :default) %></p>
+<% end %>
+
+<dl class="d-flex flex-wrap gap-4 mb-3">
+  <div><dt>Commandes payées</dt><dd><%= @metrics.order_count %></dd></div>
+  <div><dt>CA TTC</dt><dd><%= shop_price(@metrics.total_cents) %></dd></div>
+  <div><dt>Panier moyen TTC</dt><dd><%= @metrics.average_cents ? shop_price(@metrics.average_cents.to_i) : "—" %></dd></div>
+</dl>
+<p class="text-body-secondary small">Montants TTC port compris, hors déduction des remboursements manuels traités dans Stripe.</p>
+
+<h2>Historique des commandes</h2>
+<% if @orders.any? %>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+      <thead><tr><th scope="col">Commande</th><th scope="col">Date</th><th scope="col">Statut</th><th scope="col">Total TTC</th></tr></thead>
+      <tbody>
+        <% @orders.each do |order| %>
+          <tr>
+            <th scope="row"><%= link_to "N°#{order.id}", admin_order_path(order) %></th>
+            <td><%= l(order.created_at.to_date, format: :default) %></td>
+            <td><%= order_status_label(order.status) %></td>
+            <td class="text-nowrap"><%= shop_price(order.total_cents) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <p>Aucune commande.</p>
+<% end %>
+<%= link_to "Retour à la liste", admin_customers_path(group: ("guests" if @guest)) %>

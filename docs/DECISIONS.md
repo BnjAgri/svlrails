@@ -34,6 +34,12 @@ Le lot de quatre correspond à l’offre des clients habitués. Le lot de dix do
 - **Remboursement.** Le propriétaire traite les rares remboursements manuellement dans le Dashboard Stripe, y compris lorsqu’une rétractation acceptée l’exige. Avant de rembourser, bloquer l’expédition dans Rails et vérifier Sendcloud si la commande a déjà été importée. Un processus Rails dédié serait disproportionné au volume prévu. La trace nécessaire au bilan est inscrite dans les [travaux ultérieurs](ROADMAP.md#5-travaux-ultérieurs). [Note de passation du 3 décembre](passation/SVL-rails_PASSATION.md) · [Traitement des rétractations](TICKET_B10E2_INTEGRATION_LOCALE.md)
 - **Accès à la rétractation.** Le lien « CGV et rétractation » du pied de page mène aux CGV. Les CGV et la page de contact donnent un accès direct au formulaire en ligne sans compte. Le formulaire type figure en annexe des CGV téléchargeables et de la copie jointe à la confirmation de commande. [CGV v7](../config/sales_terms/b10-e2-2026-12-23-v7.txt)
 
+## Indicateurs clients
+
+Le CA cumulé et le panier moyen TTC utilisent les totaux de commande après remises, port TTC compris. Sont retenus les paiements enregistrés dans Rails avec une date de paiement et un statut payé, expédié ou terminé. Cela inclut les paiements historiques vérifiés. Les commandes du banc Stripe sandbox sont exclues. Les remboursements manuels Stripe ne sont pas déduits de ces indicateurs. Le panier moyen est arrondi au centime.
+
+Les comptes administratifs sans achat vérifié sont exclus du répertoire. Les achats invités sont regroupés par email normalisé tant que la commande reste sans compte. Après rattachement, la commande entre uniquement dans les indicateurs du compte lié.
+
 ## Édition et continuité du site
 
 - Conserver les contenus validés, la voix du producteur, le récit de production artisanale et les repères éprouvés au marché. Respecter la hiérarchie commerciale. L’accueil présente la vente directe et les contenus pédagogiques avant la boutique. Les fiches mettent l’achat et les informations utiles à portée sur mobile. Les conseils restent visibles et les compositions et recommandations validées sont reprises dans les fiches. Lors d’une revue visuelle, comparer mobile et ordinateur avant d’appliquer les arbitrages. [Refonte et fiches](passation/SVL-rails_PASSATION.md) · [Accueil](../app/views/home/index.html.erb) · [Fiches](../app/views/products/show.html.erb)

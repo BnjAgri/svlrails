@@ -8,7 +8,9 @@ Le checkout est ouvert depuis la bascule WordPress vers Rails du 12 décembre, s
 
 ## Reprise
 
-**Webhook Sendcloud.** Implémentation locale sur `sendcloud-webhook` depuis `8f81436`. 42 tests et 710 assertions réussis après revue, dont parcours admin et client après expédition et reprise sur retard Shipments. Les deux captures validées correspondent au même rendu. Diff validé par le propriétaire. Activation distincte après déploiement, puis recette du premier scan Mondial Relay. [Activation et désactivation](SENDCLOUD_WEBHOOK.md)
+**Webhook Sendcloud.** Le propriétaire confirme l’activation et le succès du test de connexion. La recette du premier scan transporteur réel reste à effectuer. [Procédure](SENDCLOUD_WEBHOOK.md)
+
+**Back-office Clients.** Ticket validé avec les dernières retouches. Recette locale de 26 tests et 307 assertions. Fiche client et référence de commande Rails contrôlées dans Chrome à 390 et 1 440 px avec des données fictives. Reprendre directement le ticket « Bilan annuel et export comptable ». [Priorités](ROADMAP.md)
 
 Le propriétaire confirme la recette réelle de la chaîne de commande, les tarifs de livraison et l’activation d’Umami Cloud avec réception de pages vues et d’ajouts au panier. Le précédent contrôle technique a vérifié que la release Heroku `v82` réutilise le slug de `v81`, déployé depuis `10853c8`. La recette emails n’a relu ni les commandes réelles ni les données Umami.
 

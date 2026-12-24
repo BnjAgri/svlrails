@@ -6,15 +6,19 @@
 
 ### 1. Webhook Sendcloud et confirmation d’expédition
 
-À la prise en charge effective du colis par le transporteur, passer la commande au statut « Expédiée » et envoyer « Votre spiruline est en route ! ». Vérifier l’authenticité du webhook et prévenir les doubles transitions et les doubles envois. Réutiliser le layout email commun et la signature « Benjamin, artisan spirulinier ». Code validé. Activation et recette fournisseur dans une étape distincte. [Périmètre et activation](SENDCLOUD_WEBHOOK.md)
+À la prise en charge effective du colis par le transporteur, passer la commande au statut « Expédiée » et envoyer « Votre spiruline est en route ! ». Vérifier l’authenticité du webhook et prévenir les doubles transitions et les doubles envois. Réutiliser le layout email commun et la signature « Benjamin, artisan spirulinier ». Activation et test de connexion confirmés par le propriétaire. Recette du premier scan réel en attente. [Périmètre et activation](SENDCLOUD_WEBHOOK.md)
 
 ### 2. Back-office — Gestion des clients
+
+**Ticket validé.** Les comptes administratifs sans achat sont exclus et les indicateurs figurent sur la fiche.
 
 - Ajouter une rubrique « Clients » avec la liste des comptes, leur statut de confirmation, leur date d’inscription et la date de leur dernière commande payée. Permettre la recherche par nom ou email.
 - Afficher le nombre de commandes payées, le CA cumulé TTC et le panier moyen TTC. Prévoir le tri des colonnes, l’accès à l’historique des commandes et l’export CSV.
 - Distinguer les acheteurs invités. Utiliser les modèles `User` et `Order` existants et compter une seule fois les commandes invitées rattachées à un compte.
 
 ### 3. Bilan annuel et export comptable
+
+**Prochain ticket.**
 
 Synthétiser les commandes payées, le CA HT et TTC, la TVA collectée et les frais de livraison. Retracer les remboursements Stripe manuels et produire un export CSV. Réutiliser les calculs existants lorsqu’ils conviennent au bilan.
 

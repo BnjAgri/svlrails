@@ -1,0 +1,96 @@
+<h1><%= @guests ? "Acheteurs invités" : "Clients" %></h1>
+
+<nav class="nav nav-pills flex-wrap gap-2 mb-3" aria-label="Rubrique Clients">
+  <%= link_to "Comptes enregistrés", admin_customers_path, class: class_names("nav-link", active: !@guests), aria: { current: ("page" unless @guests) } %>
+  <%= link_to "Acheteurs invités", admin_customers_path(group: "guests"), class: class_names("nav-link", active: @guests), aria: { current: ("page" if @guests) } %>
+</nav>
+
+<% columns = { "name" => "Nom", "first_name" => "Prénom", "email" => "Email" } %>
+<% columns.merge!("registered" => "Inscription", "confirmed" => "Confirmation") unless @guests %>
+<% columns.merge!("last_order" => "Dernière commande payée", "orders" => "Commandes payées",
+    "revenue" => "CA TTC", "average" => "Panier moyen TTC") %>
+<%= form_with url: admin_customers_path, method: :get, class: "d-flex flex-wrap gap-2 align-items-end mb-3" do |form| %>
+  <%= form.hidden_field :group, value: "guests" if @guests %>
+  <div>
+    <%= form.label :customer_search, "Nom, prénom ou email", class: "form-label" %>
+    <%= form.search_field :customer_search, value: @search, maxlength: 254, class: "form-control" %>
+  </div>
+  <div class="d-md-none">
+    <%= form.label :sort, "Trier par", class: "form-label" %>
+    <%= form.select :sort, columns.map { |key, label| [label, key] }, { selected: @sort }, class: "form-select" %>
+  </div>
+  <div class="d-md-none">
+    <%= form.label :direction, "Ordre", class: "form-label" %>
+    <%= form.select :direction, [["Croissant", "asc"], ["Décroissant", "desc"]], { selected: @direction }, class: "form-select" %>
+  </div>
+  <%= form.submit "Rechercher", class: "btn btn-primary" %>
+  <%= link_to "Exporter en CSV", export_admin_customers_path(@directory_filters), class: "btn btn-outline-primary" %>
+<% end %>
+
+<p class="text-body-secondary small">Montants TTC port compris, hors déduction des remboursements manuels traités dans Stripe.</p>
+<p><%= pluralize(@result_count, @guests ? "acheteur invité" : "compte", @guests ? "acheteurs invités" : "comptes") %></p>
+
+<% if @customers.any? %>
+  <div class="table-responsive d-none d-md-block" tabindex="0" role="region" aria-label="Liste des clients et achats">
+    <table class="table table-sm table-hover align-middle">
+      <thead>
+        <tr>
+          <% columns.each do |key, label| %>
+            <% active = @sort == key %>
+            <% next_direction = active && @direction == "asc" ? "desc" : "asc" %>
+            <%= tag.th scope: "col", aria: { sort: (active ? (@direction == "asc" ? "ascending" : "descending") : nil) } do %>
+              <%= link_to admin_customers_path(@directory_filters.merge(sort: key, direction: next_direction)) do %>
+                <%= label %><% if active %><span aria-hidden="true"> <%= @direction == "asc" ? "↑" : "↓" %></span><% end %>
+              <% end %>
+            <% end %>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody>
+        <% @customers.each do |customer| %>
+          <% detail = admin_customer_path(customer.id, group: ("guests" if @guests)) %>
+          <tr>
+            <th scope="row"><%= link_to customer.last_name.presence || "Voir la fiche", detail %></th>
+            <td><%= customer.first_name.presence || "—" %></td>
+            <td class="text-break"><%= customer.email %></td>
+            <% unless @guests %>
+              <td class="text-nowrap"><%= l(customer.registered_at.to_date, format: :default) %></td>
+              <td><%= customer.confirmed_at ? "Confirmé" : "Non confirmé" %></td>
+            <% end %>
+            <td class="text-nowrap"><%= customer.last_paid_at ? l(customer.last_paid_at.in_time_zone("Europe/Paris").to_date, format: :default) : "—" %></td>
+            <td class="text-end"><%= customer.order_count %></td>
+            <td class="text-end text-nowrap"><%= shop_price(customer.total_cents) %></td>
+            <td class="text-end text-nowrap"><%= customer.average_cents ? shop_price(customer.average_cents.to_i) : "—" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <ul class="list-group d-md-none mb-3">
+    <% @customers.each do |customer| %>
+      <li class="list-group-item">
+        <% name = [ customer.first_name, customer.last_name ].compact_blank.join(" ") %>
+        <%= link_to name.presence || customer.email, admin_customer_path(customer.id, group: ("guests" if @guests)), class: "fw-semibold text-break" %>
+        <% if name.present? %><div class="text-break"><%= customer.email %></div><% end %>
+        <% unless @guests %>
+          <div class="small text-body-secondary"><%= customer.confirmed_at ? "Confirmé" : "Non confirmé" %> · inscrit le <%= l(customer.registered_at.to_date, format: :default) %></div>
+        <% end %>
+        <dl class="small mt-2 mb-0">
+          <div class="d-flex justify-content-between gap-2"><dt>Dernière commande payée</dt><dd class="mb-1"><%= customer.last_paid_at ? l(customer.last_paid_at.in_time_zone("Europe/Paris").to_date, format: :default) : "—" %></dd></div>
+          <div class="d-flex justify-content-between gap-2"><dt>Commandes payées</dt><dd class="mb-1"><%= customer.order_count %></dd></div>
+          <div class="d-flex justify-content-between gap-2"><dt>CA TTC</dt><dd class="mb-1"><%= shop_price(customer.total_cents) %></dd></div>
+          <div class="d-flex justify-content-between gap-2"><dt>Panier moyen TTC</dt><dd class="mb-0"><%= customer.average_cents ? shop_price(customer.average_cents.to_i) : "—" %></dd></div>
+        </dl>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+
+<% if @page_count > 1 %>
+  <nav class="d-flex flex-wrap gap-3 mb-3" aria-label="Pagination">
+    <%= link_to "Précédente", admin_customers_path(@directory_filters.merge(page: @page - 1)) if @page > 1 %>
+    <span>Page <%= @page %> sur <%= @page_count %></span>
+    <%= link_to "Suivante", admin_customers_path(@directory_filters.merge(page: @page + 1)) if @page < @page_count %>
+  </nav>
+<% end %>
+<%= link_to "Tableau de bord", admin_root_path %>

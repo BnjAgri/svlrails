@@ -1,7 +1,10 @@
 class Order < ApplicationRecord
+  PAID_STATUSES = %w[paid sent done].freeze
+
   belongs_to :user, optional: true
   has_one :stripe_sandbox_run, dependent: :restrict_with_exception
   scope :commercial_sales, -> { where.not(id: StripeSandboxRun.where.not(order_id: nil).select(:order_id)) }
+  scope :verified_sales, -> { commercial_sales.where(status: PAID_STATUSES).where.not(paid_at: nil) }
   has_many :order_items, dependent: :destroy
   has_many :products, through: :order_items
   has_many :stripe_payment_incidents, dependent: :restrict_with_exception
@@ -17,7 +20,7 @@ class Order < ApplicationRecord
   validates :terms_accepted_at, :terms_text, :delivery_commitment, presence: true, if: -> { terms_version.present? }
 
   def payment_recorded?
-    paid_at.present? && (paid? || sent? || done?)
+    paid_at.present? && PAID_STATUSES.include?(status)
   end
 
   def claimable_payment?

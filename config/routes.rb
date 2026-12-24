@@ -110,6 +110,9 @@ Rails.application.routes.draw do
       patch :publish, on: :member
       patch :unpublish, on: :member
     end
+    resources :customers, path: "clients", only: [ :index, :show ] do
+      get :export, on: :collection
+    end
     resources :orders, only: [ :index, :show ] do
       post :prepare_parcel, on: :member
       post :transmit_to_sendcloud, on: :member

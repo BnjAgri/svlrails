@@ -5,7 +5,7 @@
 # See the ActiveSupport::ParameterFilter documentation for supported notations and behaviors.
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :session_id, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
-  :first_name, :last_name, :address, :postcode, :city, :street, :phone,
+  :first_name, :last_name, :customer_search, :address, :postcode, :city, :street, :phone,
   :customer_draft, :commercial_quote_snapshot, :delivery_snapshot, :promotion_snapshot, :request_payload,
   :authorization, :remote_user, :recipe_access_username,
   :message, :purchase_details, :order_reference, :terms_text, :name,
