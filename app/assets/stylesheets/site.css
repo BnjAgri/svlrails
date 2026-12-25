@@ -3,6 +3,7 @@
   --svl-hero: #005553;
   --svl-secondary: #88B022;
   --svl-accent: #E4F39F;
+  --svl-page-background: #f4f8e8;
   --svl-orange: #F99720;
   --svl-text: #232727;
   --svl-body-font: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -164,9 +165,9 @@
 }
 .svl-public .svl-home-cta:hover { background: #fff; color: var(--svl-header); }
 .svl-public .svl-home-cta:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-.svl-public .svl-home-divider { display: block; width: 100%; height: 28px; margin-top: 12px; fill: #f4f8e8; pointer-events: none; }
+.svl-public .svl-home-divider { display: block; width: 100%; height: 28px; margin-top: 12px; fill: var(--svl-page-background); pointer-events: none; }
 
-.svl-public .svl-editorial-section { padding: 22px 0 32px; background: #f4f8e8; }
+.svl-public .svl-editorial-section { padding: 22px 0 32px; background: var(--svl-page-background); }
 .svl-public .svl-editorial-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .svl-public .svl-editorial-card { display: flex; flex-direction: column; min-width: 0; padding: 16px; border: 1px solid #dce2d4; border-radius: 6px; background: #fff; }
 .svl-public .svl-editorial-card__heading { margin: 0 0 12px; min-height: 2.7em; color: var(--svl-header); font: 700 18px/1.35 var(--svl-editorial-font); }
@@ -246,8 +247,8 @@
 .svl-public .svl-composition-banner { background: var(--svl-hero); color: #fff; padding-top: 41px; }
 .svl-public .svl-composition-banner h1 { font-family: var(--svl-editorial-font); font-size: 26px; font-weight: 400; line-height: 1.4; margin: 0; }
 .svl-public .svl-composition-subtitle { font-family: var(--svl-decorative-font); font-size: 42px; line-height: 1.15; text-align: right; margin: 0 0 10px; }
-.svl-public .svl-composition-divider { display: block; width: 100%; height: 100px; fill: var(--svl-accent); pointer-events: none; }
-.svl-public .svl-composition-content { background: var(--svl-accent); border-top: 1px solid transparent; padding-bottom: 54px; }
+.svl-public .svl-composition-divider { display: block; width: 100%; height: 100px; fill: var(--svl-page-background); pointer-events: none; }
+.svl-public .svl-composition-content { background: var(--svl-page-background); border-top: 1px solid transparent; padding-bottom: 54px; }
 .svl-public .svl-composition-illustration { height: 190px; display: flex; align-items: flex-start; justify-content: center; padding-top: 10px; }
 .svl-public .svl-composition img { max-width: 100%; height: auto; }
 .svl-public .svl-composition-card { background: #fff; border-top: 5px solid var(--svl-secondary); box-shadow: 0 12px 14px -10px rgb(0 0 0 / 30%); }

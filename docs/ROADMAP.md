@@ -38,4 +38,6 @@ Synthétiser les commandes payées, le CA HT et TTC, la TVA collectée et les fr
 
 ## Historique
 
+Le 25 décembre, le fond des quatre pages éditoriales a été harmonisé avec le gris chaud de l’accueil et vérifié en local. [Recette](HANDOVER.md#dernière-recette-locale)
+
 Bascule WordPress vers Rails et ouverture du checkout le 12 décembre. Filtre antispam du contact et suivi Sendcloud dans la fiche admin déployés le 22 décembre. Push Heroku du ticket livraison confirmé par le propriétaire. [Ancienne feuille de route et recettes](https://github.com/BnjAgri/svlrails/blob/88877766b96228229a9a38588ef0e65ffb43a465/docs/ROADMAP.md)

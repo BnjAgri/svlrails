@@ -1,4 +1,8 @@
-# Passation de SVL Rails — 24 décembre 2026
+# Passation de SVL Rails — 25 décembre 2026
+
+## Dernière recette locale
+
+Le fond gris chaud `#f4f8e8` de l’accueil remplace le vert anis sur « Comment la consommer », « Ma ferme », « Questions » et « Composition ». Les fonds et les raccords avec les bandeaux ont été vérifiés dans Chrome à 390 et 1 440 px avec le CSS servi par Rails. Les tests du gabarit public passent avec 163 assertions sur 3 tests. Le changement est local.
 
 ## Production
 
