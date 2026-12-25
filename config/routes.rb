@@ -95,6 +95,7 @@ Rails.application.routes.draw do
 
   namespace :admin do
     root "dashboard#index"
+    resource :annual_report, path: "bilan-annuel", only: :show
     resources :newsletter_subscriptions, path: "newsletter", only: :index do
       get :export, on: :collection
     end

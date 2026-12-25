@@ -1,0 +1,51 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h1 class="mb-0">Bilan annuel</h1>
+  <%= link_to "Tableau de bord", admin_root_path, class: "btn btn-outline-secondary" %>
+</div>
+<%= form_with url: admin_annual_report_path, method: :get, class: "d-flex flex-wrap align-items-end gap-2 mb-4" do |form| %>
+  <div>
+    <%= form.label :year, "Année", class: "form-label" %>
+    <%= form.number_field :year, value: @year, min: 1, max: 9998, required: true, class: "form-control", style: "width: 8rem" %>
+  </div>
+  <%= form.submit "Afficher", class: "btn btn-primary" %>
+  <% if @report.available? %>
+    <%= link_to "Exporter le CSV", admin_annual_report_path(year: @year, format: :csv), class: "btn btn-outline-primary", data: { turbo: false } %>
+  <% end %>
+<% end %>
+<p>Opérations des commandes Rails en euros, port facturé compris. Dates des mouvements du solde Stripe, dans le fuseau Europe/Paris. Statuts vérifiés au <%= l @report.generated_at.in_time_zone("Europe/Paris"), format: :long %>.</p>
+<% if @year == 2026 %>
+  <div class="alert alert-info">Le site Rails est en production depuis le 12 décembre 2026. Ce bilan couvre les commandes Rails enregistrées. Les ventes historiques WordPress ne sont pas incluses.</div>
+<% end %>
+<% if @report.warnings.any? %>
+  <div class="alert alert-warning" role="status">
+    <h2 class="h5">Bilan à compléter</h2>
+    <ul class="mb-0">
+      <% @report.warnings.each do |warning| %><li><%= warning %></li><% end %>
+    </ul>
+  </div>
+<% end %>
+<div class="row g-3 mb-4">
+  <% @report.totals.each do |key, value| %>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="card h-100"><div class="card-body">
+        <h2 class="h6 text-body-secondary"><%= Admin::AnnualReport::METRICS.fetch(key) %></h2>
+        <p class="fs-4 mb-0" data-metric="<%= key %>"><%= annual_report_value(key, value) %></p>
+      </div></div>
+    </div>
+  <% end %>
+</div>
+<h2 class="h4">Ventilation mensuelle — <%= @year %></h2>
+<div class="table-responsive mb-4" tabindex="0" role="region" aria-label="Bilan mensuel, tableau défilant">
+  <table class="table table-striped align-middle">
+    <thead><tr><th scope="col">Mois</th><% Admin::AnnualReport::METRICS.each_value do |label| %><th scope="col"><%= label %></th><% end %></tr></thead>
+    <tbody>
+      <% (1..12).each do |month| %>
+        <tr><th scope="row"><%= I18n.t("date.month_names")[month].capitalize %></th>
+          <% @report.totals(month).each do |key, value| %><td class="text-nowrap"><%= annual_report_value(key, value) %></td><% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<p>Les encaissements après remboursements sont calculés avant commissions Stripe. Les commissions et les virements bancaires ne figurent pas dans ces totaux. Le port affiché correspond aux sommes facturées aux clients. Les coûts logistiques réels ne sont pas disponibles ici.</p>
+<p>Le CSV est actualisé au téléchargement. Il contient une ligne par opération rapprochée, avec des montants négatifs pour les remboursements. Une ventilation inconnue reste vide. Les opérations non rapprochées sont signalées et exclues des totaux. Cet outil aide à préparer la comptabilité agricole.</p>
