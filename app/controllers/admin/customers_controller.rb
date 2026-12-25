@@ -60,8 +60,7 @@ module Admin
     end
 
     def spreadsheet_text(value)
-      text = value.to_s
-      text.match?(/\A(?:[\t\r\n]|[[:space:]\uFEFF]*[=+\-@＝＋－＠])/) ? "'#{text}" : text
+      CsvExport.text(value)
     end
 
     def csv_date(time)
@@ -69,10 +68,7 @@ module Admin
     end
 
     def csv_money(cents)
-      return if cents.nil?
-
-      euros, remainder = cents.to_i.divmod(100)
-      format("%d,%02d", euros, remainder)
+      CsvExport.money(cents)
     end
   end
 end

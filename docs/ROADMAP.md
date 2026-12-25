@@ -18,7 +18,7 @@
 
 ### 3. Bilan annuel et export comptable
 
-**Prochain ticket.**
+**En cours sur `annual-report`.** Implémentation locale et recette terminées, soumises à validation avant commit. Clé Stripe dédiée à configurer après validation. [État de reprise](HANDOVER.md#bilan-annuel--étude-locale-du-25-décembre-2026)
 
 Synthétiser les commandes payées, le CA HT et TTC, la TVA collectée et les frais de livraison. Retracer les remboursements Stripe manuels et produire un export CSV. Réutiliser les calculs existants lorsqu’ils conviennent au bilan.
 

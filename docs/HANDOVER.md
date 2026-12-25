@@ -18,3 +18,23 @@ Le propriétaire confirme la recette réelle de la chaîne de commande, les tari
 
 - Le devis Locker signalé le 12 décembre sur Chrome Android en 5G reste à diagnostiquer. Lors d’un rejeu autorisé, s’arrêter au devis et relever l’heure, le statut, l’identifiant de requête et le motif technique disponible. [Relevé de l’incident](https://github.com/BnjAgri/svlrails/blob/53cca34de4b2fcccb7dfebf6d6db31f04a79f740/docs/HANDOVER.md#devis-locker-signalé-le-12-décembre-vers-20-h-04)
 - Les rotations des identifiants de production sont consignées. La révocation des identifiants locaux exposés reste à confirmer par un relevé de noms et de statuts. [Suivi de l’incident](https://github.com/BnjAgri/svlrails/blob/53cca34de4b2fcccb7dfebf6d6db31f04a79f740/docs/HANDOVER.md#incident-dexposition-des-variables-de-production-du-12-décembre)
+
+## Bilan annuel — étude locale du 25 décembre 2026
+
+Branche `annual-report` depuis `8a8ba6d`. Le commit éditorial `e83d9d6` est conservé sur `master`. Heroku `v87` demeure le point de départ annoncé, sans nouvelle vérification distante.
+
+Page admin annuelle, agrégats mensuels et CSV implémentés localement. Les opérations sont rapprochées par PaymentIntent avec `Order.verified_sales`, en conservant les montants historiques. Les dates viennent des mouvements du solde Stripe. Le propriétaire a validé le TTC exact et la ventilation HT, TVA et port indisponible des remboursements partiels. Le bilan signale les opérations non rapprochées, les données manquantes et la limite historique de 2026. [Règles et permissions](DECISIONS.md#bilan-annuel)
+
+Recette locale avec Stripe simulé — 19 tests fonctionnels et d’intégration, 162 assertions, plus 1 test Chrome et 10 assertions. Vérifications ordinateur à 1 440 px et smartphone à 390 px avec les assets servis par Rails. Captures dans `tmp/annual-report/`, diff complet dans `tmp/annual-report/diff-complet.patch`. RuboCop ciblé et `git diff --check` passent. Le premier lancement des tests a rencontré la restriction du socket PostgreSQL du sandbox, résolue par une exécution locale autorisée. Chrome a également été relancé avec les binaires installés et Selenium hors ligne.
+
+Prochaine action — validation du diff et des captures par le propriétaire avant commit, fusion, push ou déploiement. Valider ensuite les permissions de lecture Stripe nécessaires avant toute modification distante. Aucune configuration fournisseur n’a été modifiée. Le CSV relit les données au téléchargement, ce qui peut refléter un changement Stripe intervenu depuis l’affichage.
+
+Corrections avant validation — filtre WordPress à la date civile de bascule, clé restreinte dédiée et alertes de litige, contrepassation et échec de remboursement. Recette ciblée avec Stripe simulé, 22 tests et 180 assertions réussis. Diff correctif dans `tmp/annual-report/diff-correctif.patch`. [Configuration Stripe et Heroku](DECISIONS.md#configurer-la-clé-du-bilan-après-validation)
+
+### Qualification Stripe et Heroku avant déploiement
+
+Le contrôle local au processus Heroku de `svl-rails` a renvoyé `true` pour la présence de `STRIPE_REPORT_SECRET_KEY`. Les trois permissions de lecture déclarées par le propriétaire sont Balance, Charges and Refunds et Payment Disputes. Le code liste les mouvements sans `expand[]=data.source` et lit individuellement les sources nécessaires avec ces permissions.
+
+Recette réelle 2026 dans un dyno ponctuel, avec une transaction PostgreSQL en lecture seule et une sortie agrégée. La liste Stripe des mouvements, la lecture individuelle des charges et la liste des remboursements ont abouti. Deux encaissements rapprochés, zéro écart TTC ou port avec Rails et aucune alerte. Montants vérifiés — 76,12 € HT, 4,18 € de TVA, 80,30 € TTC dont 12,80 € de port. Aucun remboursement retenu. Le net de 80,30 € concorde avec les douze mois et les deux lignes du CSV. Aucun litige ou remboursement dans les mouvements contrôlés pour qualifier la lecture unitaire de ces objets en production.
+
+Recette finale locale avec Stripe simulé — 23 tests et 181 assertions, dont les lectures unitaires de remboursements et de litiges. RuboCop ciblé et contrôle du diff réussis. Aucun secret ni donnée client dans les résultats. Aucune écriture Stripe, transaction réelle, modification de configuration ou opération de déploiement. Le ticket attend la validation du propriétaire.

@@ -40,6 +40,23 @@ Le CA cumulé et le panier moyen TTC utilisent les totaux de commande après rem
 
 Les comptes administratifs sans achat vérifié sont exclus du répertoire. Les achats invités sont regroupés par email normalisé tant que la commande reste sans compte. Après rattachement, la commande entre uniquement dans les indicateurs du compte lié.
 
+## Bilan annuel
+
+Le bilan couvre les opérations rapprochées des commandes Rails. En 2026, l’avertissement rappelle l’ouverture du site le 12 décembre et le périmètre historique incomplet. Les ventes WordPress restent hors de ce ticket. Le CA inclut le port facturé et les remises historiques. HT et TVA indisponibles restent signalés, sans recalcul selon la politique actuelle.
+
+Le propriétaire valide le TTC exact des remboursements partiels, avec HT, TVA et port indisponibles lorsqu’aucune ventilation fiable n’existe. Un remboursement intégral unique reprend les montants historiques en négatif. Plusieurs remboursements partiels conservent chacun leur ligne et leur ventilation inconnue. Les opérations non rapprochées sont signalées et exclues des agrégats. Les remboursements d’un paiement d’une autre année sont rattachés à l’année de leur mouvement financier.
+
+Le champ `paid_at` existant représente le traitement du webhook. Le bilan utilise donc la date de création du mouvement du solde Stripe, en Europe/Paris. Cette date désigne l’impact financier chez Stripe. Le statut de remboursement est celui constaté à la consultation. La date de disponibilité du solde et le virement bancaire constituent des étapes distinctes. [Champs des mouvements](https://docs.stripe.com/api/balance_transactions/object) · [Types de mouvements](https://docs.stripe.com/reports/balance-transaction-types)
+
+Les opérations sans rapprochement antérieures au 12 décembre 2026 à 00 h, heure de Paris, sont ignorées. La documentation de bascule donne la date civile. Les opérations rapprochées restent retenues à leur date, y compris les remboursements interannuels. Les mouvements de litige, contrepassations de paiement et échecs de remboursement donnent lieu à un avertissement et restent hors des totaux. Une annulation sans mouvement financier ne change pas le bilan. [Catégories Stripe](https://docs.stripe.com/reports/reporting-categories) · [Types de mouvements](https://docs.stripe.com/reports/balance-transaction-types)
+
+### Configurer la clé du bilan après validation
+
+1. Dans le Dashboard du compte Stripe qui encaisse les commandes Rails, en mode **Live**, ouvrir **Developers → API keys**. Créer une clé secrète à permissions personnalisées (clé restreinte) nommée « SVL Rails — Bilan annuel ».
+2. Sélectionner **Read** pour **Balance**, **Charges and Refunds** et **Payment Disputes**. Laisser les autres permissions explicites et Connect sur **None**. Le bilan lit les mouvements sans expansion, puis récupère individuellement les charges, remboursements et litiges référencés. [Clés restreintes](https://docs.stripe.com/keys/restricted-api-keys) · [Permissions](https://docs.stripe.com/stripe-apps/reference/permissions)
+3. Ouvrir dans le Dashboard Heroku l’application de production **svl-rails → Settings → Config Vars → Reveal Config Vars**. Ajouter `STRIPE_REPORT_SECRET_KEY` et coller directement la valeur de la clé restreinte live dans le champ **Value**. Cliquer sur **Add**. Cette modification crée une release Heroku et redémarre l’application. La clé du checkout est une variable distincte. [Config Vars Heroku](https://devcenter.heroku.com/articles/config-vars)
+4. Après le déploiement autorisé, ouvrir **Admin → Bilan annuel** pour une année avec des opérations et contrôler le chargement de la page et du CSV. Si Stripe refuse une lecture, relever uniquement le statut et le nom de la permission en cause avant de soumettre tout changement de droits au propriétaire.
+
 ## Édition et continuité du site
 
 - Conserver les contenus validés, la voix du producteur, le récit de production artisanale et les repères éprouvés au marché. Respecter la hiérarchie commerciale. L’accueil présente la vente directe et les contenus pédagogiques avant la boutique. Les fiches mettent l’achat et les informations utiles à portée sur mobile. Les conseils restent visibles et les compositions et recommandations validées sont reprises dans les fiches. Lors d’une revue visuelle, comparer mobile et ordinateur avant d’appliquer les arbitrages. [Refonte et fiches](passation/SVL-rails_PASSATION.md) · [Accueil](../app/views/home/index.html.erb) · [Fiches](../app/views/products/show.html.erb)
