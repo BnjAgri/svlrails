@@ -18,11 +18,12 @@
 
 ### 3. Bilan annuel et export comptable
 
-**En cours sur `annual-report`.** Implémentation locale et recette terminées, soumises à validation avant commit. Clé Stripe dédiée à configurer après validation. [État de reprise](HANDOVER.md#bilan-annuel--étude-locale-du-25-décembre-2026)
-
-Synthétiser les commandes payées, le CA HT et TTC, la TVA collectée et les frais de livraison. Retracer les remboursements Stripe manuels et produire un export CSV. Réutiliser les calculs existants lorsqu’ils conviennent au bilan.
+**Ticket validé et déployé.** Le bilan annuel et l’export CSV sont disponibles dans le back-office. [Recette de production](HANDOVER.md#déploiement-et-recette-du-bilan-annuel)
 
 ## Vérifications et décisions restantes
+
+- **Stripe.** Recetter le rapprochement des premiers remboursements et litiges réels dans le bilan annuel.
+- **Sendcloud.** Recetter le premier scan transporteur réel et la confirmation d’expédition associée. [Procédure](SENDCLOUD_WEBHOOK.md)
 
 - **Mesure d’audience.** Suivre les rapports, l’export avant six mois et les écarts entre entonnoir et paiements vérifiés dans Rails. [Rapports](ARCHITECTURE.md#mesure-daudience-umami)
 - **Contenu et points de vente.** Rapprocher la teneur en vitamine C de Spirathlon® de l’étiquetage. Confirmer les revendeurs actifs, les adresses et les repères Mapbox sur mobile et ordinateur. Vérifier que la liste et les itinéraires restent accessibles si la carte échoue, ainsi que les redirections des anciennes entrées.

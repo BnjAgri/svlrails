@@ -14,7 +14,7 @@ Le checkout est ouvert depuis la bascule WordPress vers Rails du 12 décembre, s
 
 **Webhook Sendcloud.** Le propriétaire confirme l’activation et le succès du test de connexion. La recette du premier scan transporteur réel reste à effectuer. [Procédure](SENDCLOUD_WEBHOOK.md)
 
-**Back-office Clients.** Ticket validé avec les dernières retouches. Recette locale de 26 tests et 307 assertions. Fiche client et référence de commande Rails contrôlées dans Chrome à 390 et 1 440 px avec des données fictives. Reprendre directement le ticket « Bilan annuel et export comptable ». [Priorités](ROADMAP.md)
+**Back-office Clients.** Ticket validé avec les dernières retouches. Recette locale de 26 tests et 307 assertions. Fiche client et référence de commande Rails contrôlées dans Chrome à 390 et 1 440 px avec des données fictives. Le ticket suivant est désormais déployé. [Bilan annuel](#déploiement-et-recette-du-bilan-annuel) [Priorités](ROADMAP.md)
 
 Le propriétaire confirme la recette réelle de la chaîne de commande, les tarifs de livraison et l’activation d’Umami Cloud avec réception de pages vues et d’ajouts au panier. Le précédent contrôle technique a vérifié que la release Heroku `v82` réutilise le slug de `v81`, déployé depuis `10853c8`. La recette emails n’a relu ni les commandes réelles ni les données Umami.
 
@@ -31,7 +31,7 @@ Page admin annuelle, agrégats mensuels et CSV implémentés localement. Les op�
 
 Recette locale avec Stripe simulé — 19 tests fonctionnels et d’intégration, 162 assertions, plus 1 test Chrome et 10 assertions. Vérifications ordinateur à 1 440 px et smartphone à 390 px avec les assets servis par Rails. Captures dans `tmp/annual-report/`, diff complet dans `tmp/annual-report/diff-complet.patch`. RuboCop ciblé et `git diff --check` passent. Le premier lancement des tests a rencontré la restriction du socket PostgreSQL du sandbox, résolue par une exécution locale autorisée. Chrome a également été relancé avec les binaires installés et Selenium hors ligne.
 
-Prochaine action — validation du diff et des captures par le propriétaire avant commit, fusion, push ou déploiement. Valider ensuite les permissions de lecture Stripe nécessaires avant toute modification distante. Aucune configuration fournisseur n’a été modifiée. Le CSV relit les données au téléchargement, ce qui peut refléter un changement Stripe intervenu depuis l’affichage.
+Le propriétaire a validé le diff et les captures, puis la publication et le déploiement. Le CSV relit les données au téléchargement, ce qui peut refléter un changement Stripe intervenu depuis l’affichage.
 
 Corrections avant validation — filtre WordPress à la date civile de bascule, clé restreinte dédiée et alertes de litige, contrepassation et échec de remboursement. Recette ciblée avec Stripe simulé, 22 tests et 180 assertions réussis. Diff correctif dans `tmp/annual-report/diff-correctif.patch`. [Configuration Stripe et Heroku](DECISIONS.md#configurer-la-clé-du-bilan-après-validation)
 
@@ -41,4 +41,12 @@ Le contrôle local au processus Heroku de `svl-rails` a renvoyé `true` pour la 
 
 Recette réelle 2026 dans un dyno ponctuel, avec une transaction PostgreSQL en lecture seule et une sortie agrégée. La liste Stripe des mouvements, la lecture individuelle des charges et la liste des remboursements ont abouti. Deux encaissements rapprochés, zéro écart TTC ou port avec Rails et aucune alerte. Montants vérifiés — 76,12 € HT, 4,18 € de TVA, 80,30 € TTC dont 12,80 € de port. Aucun remboursement retenu. Le net de 80,30 € concorde avec les douze mois et les deux lignes du CSV. Aucun litige ou remboursement dans les mouvements contrôlés pour qualifier la lecture unitaire de ces objets en production.
 
-Recette finale locale avec Stripe simulé — 23 tests et 181 assertions, dont les lectures unitaires de remboursements et de litiges. RuboCop ciblé et contrôle du diff réussis. Aucun secret ni donnée client dans les résultats. Aucune écriture Stripe, transaction réelle, modification de configuration ou opération de déploiement. Le ticket attend la validation du propriétaire.
+Recette finale locale avec Stripe simulé — 23 tests et 181 assertions, dont les lectures unitaires de remboursements et de litiges. RuboCop ciblé et contrôle du diff réussis. Aucun secret ni donnée client dans les résultats. Aucune écriture Stripe, transaction réelle, modification de configuration ou opération de déploiement. Le propriétaire a ensuite validé le ticket.
+
+### Déploiement et recette du bilan annuel
+
+La release Heroku **v89** de `svl-rails` est active et réussie. Heroku indique le préfixe `91b58763`, correspondant au SHA exact `91b58763ea144529312419bd731eab2ec4d7822a` poussé après publication sur GitHub. Le commit éditorial `e83d9d6` figure dans son historique. La variable de métadonnées du dyno n’a pas corroboré le SHA complet.
+
+Le domaine public et `/up` répondent en HTTP 200. Sans session, le bilan redirige vers la connexion et le CSV répond en HTTP 401. Dans un dyno ponctuel de la release active, une identité admin fictive injectée dans le processus de recette et une transaction PostgreSQL en lecture seule ont permis de vérifier le HTML et le CSV. Ils répondent en HTTP 200 et concordent à **80,30 € nets** pour deux lignes CSV. Le contrôle a uniquement restitué ces résultats agrégés.
+
+Restent à vérifier sur des opérations réelles les remboursements et litiges Stripe ainsi que le premier scan Sendcloud. Ce relevé de recette est publié dans un commit documentaire après le déploiement.
