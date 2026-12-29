@@ -1,10 +1,12 @@
 # Passation de SVL Rails — 25 décembre 2026
 
-## CRO-01 — Instrumentation Umami en recette locale
+## CRO-01 — Instrumentation Umami en production
 
 Instrumenté sur `master` à partir de la référence CRO-00 publiée dans `33096a1`. Chrome confirme une seule page vue par nouvelle navigation Turbo et l’absence de renvoi lors des retours, avances et rafraîchissements testés. La recette couvre l’ajout unitaire et le lot depuis une fiche, les soumissions invalides, le devis de retrait, l’exclusion du navigateur du propriétaire et la confirmation de paiement Stripe sans retour client. **117 tests et 2 258 assertions réussis** avec Umami intercepté, Stripe et Sendcloud simulés. RuboCop ciblé et contrôle du diff réussis.
 
-`begin_payment` et `purchase` sont des volumes serveur distincts de l’entonnoir navigateur. Les ventes payées vérifiées dans Rails font foi. La qualification de la réception dans Umami Cloud reste à effectuer après une mise en service autorisée. [Événements](ARCHITECTURE.md#événements-cro-01) · [Entonnoirs](ARCHITECTURE.md#entonnoirs-et-exclusion-du-propriétaire)
+`begin_payment` et `purchase` sont des volumes serveur distincts de l’entonnoir navigateur. Les ventes payées vérifiées dans Rails font foi. [Événements](ARCHITECTURE.md#événements-cro-01) · [Entonnoirs](ARCHITECTURE.md#entonnoirs-et-exclusion-du-propriétaire)
+
+Déploiement Git sur `svl-rails` confirmé par Heroku en **v90**, au SHA `17ea7f83ac74d47f634f007897ac75b286028272`, identique à la référence relue sur GitHub puis sur Heroku. L’accueil, `/up`, `/boutique/` et `/cart` répondent en HTTP 200. La réception Umami Cloud reste à vérifier sur les visites réelles. [Déploiement Git Heroku](https://devcenter.heroku.com/articles/git#deploy-your-code)
 
 ## CRO-00 — Référence du 29 décembre 2026
 
