@@ -18,7 +18,7 @@
       <p>Je suis Benjamin, artisan spirulinier depuis une quinzaine d’années. Ici, je cultive, récolte et sèche moi-même ma spiruline, à petite échelle, en maîtrisant chaque étape de sa production.</p>
       <p class="svl-home-hero__promise">Une spiruline locale, une origine connue, un producteur que vous pouvez rencontrer. Pas d’intermédiaire : de ma ferme à chez vous.</p>
       <div class="svl-home-hero__actions">
-        <%= link_to "Voir la boutique", "#boutique", class: "svl-home-cta", data: { turbo: false } %>
+        <%= link_to "Voir la boutique", "#boutique", class: "svl-home-cta", data: { turbo: false, home_shop_click: true } %>
         <%= link_to "Découvrir ma ferme", farm_path, class: "svl-home-hero__farm" %>
       </div>
     </div>
@@ -44,7 +44,7 @@
   </div>
 </section>
 
-<section id="boutique" class="svl-product-section" aria-labelledby="shop-heading" tabindex="-1">
+<section id="boutique" class="svl-product-section" aria-labelledby="shop-heading" tabindex="-1" data-home-shop="<%= @products.any? %>">
   <div class="svl-home-width">
     <h2 id="shop-heading" class="svl-editorial-heading svl-product-section__heading">Boutique</h2>
     <% if @products.empty? %>

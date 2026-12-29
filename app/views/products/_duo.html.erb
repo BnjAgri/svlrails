@@ -11,7 +11,7 @@
     <p class="svl-catalogue-price"><%= shop_price(product.price_cents * 2) %> <small>TTC les deux pots</small></p>
     <p class="svl-duo__delivery">Livraison offerte en Point Relais ou Locker Mondial Relay.</p>
     <% if product.purchasable? %>
-      <%= button_to "Ajouter le Duo — 2 pots", cart_items_path, params: { product_id: product.id, quantity: 2 }, class: "btn btn-primary svl-shop-button" %>
+      <%= button_to "Ajouter le Duo — 2 pots", cart_items_path, params: { product_id: product.id, quantity: 2, source: "shop", offer: "duo" }, class: "btn btn-primary svl-shop-button" %>
     <% else %>
       <button type="button" class="btn btn-primary svl-shop-button" disabled>Temporairement indisponible</button>
     <% end %>

@@ -37,12 +37,12 @@ class UmamiJobTest < ActiveSupport::TestCase
     end
     UmamiJob.stub(:website, "fixture") do
       Net::HTTP.stub(:start, ->(*args, &block) { block.call(http) }) do
-        UmamiJob.perform_now("purchase")
+        UmamiJob.perform_now("purchase", 7890)
       end
     end
     assert_equal [ "/api/send", "Mozilla/5.0 (Server)", { "type" => "event", "payload" => {
       "website" => "fixture", "hostname" => UmamiJob::HOST, "url" => "/commande",
-      "name" => "purchase", "tag" => "server"
+      "name" => "purchase", "tag" => "server", "data" => { "amount_eur" => 78.9 }
     } } ], calls.sole
   end
 end

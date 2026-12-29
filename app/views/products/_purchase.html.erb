@@ -1,3 +1,4 @@
+<% source = controller_path == "home" ? "home" : (action_name == "show" ? "product" : "shop") %>
 <% if local_assigns[:preview] %>
   <button type="button" class="btn btn-primary svl-shop-button" disabled>Achat désactivé en prévisualisation</button>
 <% elsif !product.purchasable? %>
@@ -5,6 +6,7 @@
 <% elsif local_assigns[:quantity_selector] %>
   <%= form_with url: cart_items_path, class: "svl-purchase-form" do |form| %>
     <%= form.hidden_field :product_id, value: product.id %>
+    <%= form.hidden_field :source, value: source %>
     <div>
       <%= form.label :quantity, "Quantité", for: "product-quantity-#{product.id}", class: "form-label" %>
       <%= form.number_field :quantity, value: 1, min: 1, max: 2_147_483_647, step: 1, required: true, id: "product-quantity-#{product.id}", class: "form-control" %>
@@ -12,5 +14,5 @@
     <%= form.submit "Ajouter au panier", class: "btn btn-primary svl-shop-button" %>
   <% end %>
 <% else %>
-  <%= button_to local_assigns.fetch(:button_label, "Ajouter au panier"), cart_items_path, params: { product_id: product.id, quantity: 1 }, class: "btn btn-primary svl-shop-button" %>
+  <%= button_to local_assigns.fetch(:button_label, "Ajouter au panier"), cart_items_path, params: { product_id: product.id, quantity: 1, source: source }, class: "btn btn-primary svl-shop-button" %>
 <% end %>

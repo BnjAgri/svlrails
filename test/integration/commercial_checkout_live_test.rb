@@ -141,7 +141,7 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
       assert_select "button", text: "Continuer vers le paiement"
       assert_not_includes response.body, "Aperçu de test"
       events = []
-      UmamiJob.stub(:record, ->(name) { events << name }) do
+      UmamiJob.stub(:record, ->(name, cents) { events << [ name, cents ] }) do
         emit_live_payment
         assert_equal [ false, false ], @sessions.transactions
         event = live_event
@@ -159,7 +159,7 @@ class CommercialCheckoutLiveTest < ActionDispatch::IntegrationTest
           assert_response :ok
         end
       end
-      assert_equal [ "stripe_redirect", "purchase" ], events
+      assert_equal [ [ "begin_payment", 7800 ], [ "purchase", 7800 ] ], events
       assert Delivery::SendcloudOrders.importable?(@order)
       assert @requests.none? { |request| request.path.match?(/orders|shipments|labels/) }
     end

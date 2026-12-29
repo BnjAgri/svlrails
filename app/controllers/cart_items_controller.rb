@@ -5,9 +5,18 @@ class CartItemsController < ApplicationController
   rescue_from ActiveRecord::RecordNotFound, with: :unavailable_product
 
   def create
-    @cart.add(params[:product_id], params.fetch(:quantity, 1))
+    quantity = params.fetch(:quantity, 1)
+    @cart.add(params[:product_id], quantity)
     if UmamiJob.website(request.host)
-      flash[:added_product] = @cart.items.find { |item| item.product_id == params[:product_id].to_s }&.product&.sku || "product"
+      product = @cart.items.find { |item| item.product_id == params[:product_id].to_s }&.product
+      if product
+        quantity = Integer(quantity.to_s, 10)
+        amount = product.price_cents * quantity - product.quantity_discount_cents(quantity)
+        source = params[:source].presence_in(%w[home shop product cart])
+        offer = params[:offer].presence_in(%w[duo lot_4 lot_10])
+        flash[:umami_add] = { product: product.sku, quantity: quantity, amount_eur: amount.fdiv(100),
+          source: source, offer: offer }.compact
+      end
     end
     redirect_to cart_path, notice: "Produit ajouté au panier.", status: :see_other
   end

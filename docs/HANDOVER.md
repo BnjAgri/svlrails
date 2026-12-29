@@ -1,5 +1,11 @@
 # Passation de SVL Rails — 25 décembre 2026
 
+## CRO-01 — Instrumentation Umami en recette locale
+
+Instrumenté sur `master` à partir de la référence CRO-00 publiée dans `33096a1`. Chrome confirme une seule page vue par nouvelle navigation Turbo et l’absence de renvoi lors des retours, avances et rafraîchissements testés. La recette couvre l’ajout unitaire et le lot depuis une fiche, les soumissions invalides, le devis de retrait, l’exclusion du navigateur du propriétaire et la confirmation de paiement Stripe sans retour client. **117 tests et 2 258 assertions réussis** avec Umami intercepté, Stripe et Sendcloud simulés. RuboCop ciblé et contrôle du diff réussis.
+
+`begin_payment` et `purchase` sont des volumes serveur distincts de l’entonnoir navigateur. Les ventes payées vérifiées dans Rails font foi. La qualification de la réception dans Umami Cloud reste à effectuer après une mise en service autorisée. [Événements](ARCHITECTURE.md#événements-cro-01) · [Entonnoirs](ARCHITECTURE.md#entonnoirs-et-exclusion-du-propriétaire)
+
 ## CRO-00 — Référence du 29 décembre 2026
 
 Audit sur le commit `70af1c5` de `master`, avec recette Chrome à 375 et 1 440 px sur une copie locale et une base temporaire. 97 tests et 1 880 assertions passent. L’audit consigne les règles de prix et de port, le comportement Umami sur Turbo, les données structurées et les points à vérifier avant les optimisations. La référence de trafic et de ventes en production reste à établir. Ce ticket livre uniquement la documentation et les captures. Les modifications antérieures de CRO-01 restent dans le répertoire de travail pour reprise après validation de la référence. [Audit et captures](ARCHITECTURE.md#cro-00--audit-initial-et-référence) · [Campagne](ROADMAP.md#campagne-doptimisation-commerciale)

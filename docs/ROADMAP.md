@@ -9,7 +9,7 @@ Augmenter les commandes payées, le panier moyen TTC et le chiffre d’affaires 
 | Ticket | Résultat attendu |
 | --- | --- |
 | CRO-00 Audit initial et référence | Consigner le parcours, les règles appliquées, les mesures et la référence visuelle locale. |
-| CRO-01 Instrumentation Umami | Mesurer les étapes du parcours et vérifier les navigations Turbo, les doublons et la confidentialité. |
+| CRO-01 Instrumentation Umami | Recette locale terminée. Qualification Umami Cloud à programmer après autorisation de la mise en service. [Événements et rapports](ARCHITECTURE.md#événements-cro-01) |
 | CRO-02 Restructuration boutique | Rendre le choix entre produits unitaires, formats et lots plus lisible sur mobile. |
 | CRO-03 Optimisation accueil | Rendre l’accès aux produits et à la boutique plus direct dans la présentation du producteur. |
 | CRO-04 Fiches produits | Clarifier les formats, prix, disponibilités et actions d’achat avec les contenus validés. |

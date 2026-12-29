@@ -67,6 +67,8 @@ export default class extends Controller {
   recordDeliveryChoice() {
     const chosen = this.searchTarget.form.elements["delivery_chosen"]
     if (chosen) chosen.value = "1"
+    const mode = this.searchTarget.form.elements["guest[mode]"].value
+    document.dispatchEvent(new CustomEvent("svl:shipping", { detail: mode }))
   }
 
   invalidate(event) {
@@ -122,6 +124,7 @@ export default class extends Controller {
 
   async choosePickup(form, button) {
     if (this.openingPicker || this.openPicker) return
+    document.dispatchEvent(new CustomEvent("svl:shipping", { detail: "relay" }))
     if (!this.pickupKeyValue) {
       this.progressTarget.textContent = "Le sélecteur de points de retrait est indisponible. Réessayez plus tard."
       return
@@ -198,7 +201,13 @@ export default class extends Controller {
       if (!checkout) throw new Error()
 
       const mode = checkout.querySelector("[data-delivery-kind]")?.dataset.deliveryKind
-      if (response.ok && mode) document.dispatchEvent(new CustomEvent("svl:delivery", { detail: mode }))
+      if (response.ok && mode) {
+        document.dispatchEvent(new CustomEvent("svl:shipping", { detail: mode === "home" ? "home" : "relay" }))
+        const selectedPickup = pickupReference || ["confirm_previous_pickup", "resume_pickup"].includes(data.get("quote_action"))
+        if (selectedPickup) {
+          document.dispatchEvent(new CustomEvent("svl:pickup", { detail: mode }))
+        }
+      }
       const active = document.activeElement
       const destination = checkout.querySelector("[autofocus]")
       if (automatic && active?.id && !checkout.querySelector("#checkout-errors")) {

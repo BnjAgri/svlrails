@@ -1,5 +1,6 @@
 <% quantity = Product::PAILLETTES_LOT_QUANTITY; saving = product.quantity_discount_cents(quantity); price = product.price_cents * quantity - saving %>
 <% loyalty_quantity = Product::PAILLETTES_LOYALTY_QUANTITY; loyalty_price = product.price_cents * loyalty_quantity - product.quantity_discount_cents(loyalty_quantity) %>
+<% source = action_name == "show" ? "product" : "shop" %>
 <section class="svl-sachet-formats" aria-labelledby="sachet-formats-heading" id="formats-paillettes">
   <h2 id="sachet-formats-heading">Les paillettes en sachets</h2>
   <p>La même spiruline, en sachets de 100 g. Choisissez votre quantité.</p>
@@ -21,7 +22,7 @@
         <% if local_assigns[:preview] %>
           <button type="button" class="btn btn-primary svl-shop-button" disabled>Achat désactivé en prévisualisation</button>
         <% elsif product.purchasable? %>
-          <%= button_to "Ajouter les 4 sachets au panier", cart_items_path, params: { product_id: product.id, quantity: loyalty_quantity }, class: "btn btn-primary svl-shop-button" %>
+          <%= button_to "Ajouter les 4 sachets au panier", cart_items_path, params: { product_id: product.id, quantity: loyalty_quantity, source: source, offer: "lot_4" }, class: "btn btn-primary svl-shop-button" %>
         <% else %>
           <button type="button" class="btn btn-primary svl-shop-button" disabled>Temporairement indisponible</button>
         <% end %>
@@ -44,7 +45,7 @@
         <% if local_assigns[:preview] %>
           <button type="button" class="btn btn-primary svl-shop-button" disabled>Achat désactivé en prévisualisation</button>
         <% elsif product.purchasable? %>
-          <%= button_to "Ajouter les 10 sachets au panier", cart_items_path, params: { product_id: product.id, quantity: quantity }, class: "btn btn-primary svl-shop-button" %>
+          <%= button_to "Ajouter les 10 sachets au panier", cart_items_path, params: { product_id: product.id, quantity: quantity, source: source, offer: "lot_10" }, class: "btn btn-primary svl-shop-button" %>
         <% else %>
           <button type="button" class="btn btn-primary svl-shop-button" disabled>Temporairement indisponible</button>
         <% end %>

@@ -16,8 +16,14 @@ module UmamiHelper
     end
     return unless path
 
-    added = flash[:added_product] if controller_path == "carts"
-    tag.span(hidden: true, data: { umami_site: site, path: path, added: added, referrer: umami_referrer })
+    event = case controller_path
+    when "products" then @product ? "view_product" : "view_shop"
+    when "carts" then "view_cart"
+    when "commercial_checkouts" then "begin_checkout"
+    end
+    added = flash[:umami_add] if controller_path == "carts"
+    tag.span(hidden: true, data: { umami_site: site, path: path, event: event, product: @product&.sku,
+      added: added, referrer: umami_referrer })
   end
 
   private

@@ -139,18 +139,30 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
     end
   end
 
-  test "checkout records one view and each confirmed change of delivery mode" do
+  test "checkout records the mode and only confirmed pickup selections" do
     @fixture = CommercialCheckoutUi::Fixture.new(@product, relay: DeliveryFakes::NearbyPoints.new)
     add_cart
     CommercialCheckoutUi.render_with(@fixture) do
       simulate_umami do
         visit commercial_checkout_url
+        click_button "Choisir mon Point Relais ou Locker"
+        assert_no_selector "#checkout-total"
+        assert_equal [ "/commande", "begin_checkout" ],
+          page.evaluate_script("metrics.map(m => m.name || m.url)")
         fill_guest
+        choose_pickup_point(reference: "001234")
+        assert_selector "#checkout-errors"
+        assert_equal [ "/commande", "begin_checkout", "select_shipping" ],
+          page.evaluate_script("metrics.map(m => m.name || m.url)")
         choose_pickup_point(reference: "000043")
         assert_selector "#checkout-summary", text: "Locker fictif de test"
         choose_pickup_point(button: "Changer le point de retrait")
         assert_selector "#checkout-summary", text: "Relais fictif de test"
-        assert_equal [ "/commande", "locker", "relay" ], page.evaluate_script("metrics.map(m => m.data?.mode || m.url)")
+        assert_equal [ "/commande", "begin_checkout", "select_shipping", "select_pickup_point", "select_pickup_point" ],
+          page.evaluate_script("metrics.map(m => m.name || m.url)")
+        assert_equal [ "pickup", "locker", "relay" ], page.evaluate_script("metrics.flatMap(m => m.data?.mode || [])")
+        assert_equal [ { "mode" => "pickup" }, { "mode" => "locker" }, { "mode" => "relay" } ],
+          page.evaluate_script("metrics.flatMap(m => m.data || [])")
       end
     end
   end

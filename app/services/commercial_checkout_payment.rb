@@ -43,7 +43,7 @@ class CommercialCheckoutPayment
       CommercialCheckoutNotifications.enqueue(:order_paid, @order)
       CommercialCheckoutNotifications.enqueue(:admin_order_paid, @order)
       if @checkout["livemode"] && !@sandbox
-        ActiveRecord.after_all_transactions_commit { UmamiJob.record("purchase") }
+        ActiveRecord.after_all_transactions_commit { UmamiJob.record("purchase", attempt.total_cents) }
       end
       true
     end

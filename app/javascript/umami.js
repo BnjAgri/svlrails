@@ -22,37 +22,96 @@ function send(payload) {
 }
 
 let firstLoad = true
-let delivery
+let visitAction
+let previousPath
+let shipping
+let homeShopObserver
+
+function trackingDisabled() {
+  try {
+    return Boolean(localStorage.getItem("umami.disabled"))
+  } catch {
+    return false
+  }
+}
+
+function pageContext() {
+  const page = document.querySelector("[data-umami-site]")
+  if (!page || trackingDisabled()) return
+
+  return { website: page.dataset.umamiSite, hostname: location.hostname, url: page.dataset.path, tag: "browser" }
+}
+
+document.addEventListener("turbo:visit", event => { visitAction = event.detail.action })
 
 document.addEventListener("turbo:load", () => {
+  homeShopObserver?.disconnect()
   const page = document.querySelector("[data-umami-site]")
+  const base = pageContext()
   const initial = firstLoad
+  const navigationType = initial && performance.getEntriesByType("navigation")[0]?.type
+  const restored = visitAction === "restore" || ["reload", "back_forward"].includes(navigationType)
+  const samePage = previousPath === base?.url
+  previousPath = base?.url
+  visitAction = undefined
   firstLoad = false
-  delivery = null
-  if (!page) return
+  if (!samePage) shipping = undefined
+  if (!base) return
 
-  const { umamiSite: website, path, added, referrer } = page.dataset
-  const url = new URL(path, location.origin)
+  const { added, referrer, event, product } = page.dataset
+  if (added) {
+    const data = JSON.parse(added)
+    if (!products.includes(data.product)) delete data.product
+    send({ ...base, name: "add_to_cart", data })
+    page.removeAttribute("data-added")
+  }
+  if (restored || samePage) return
+
+  const url = new URL(base.url, location.origin)
   const query = new URLSearchParams(location.search)
   for (const [key, values] of Object.entries(campaigns)) {
     if (values.includes(query.get(key))) url.searchParams.set(key, query.get(key))
   }
-  const base = { website, hostname: location.hostname, url: path, tag: "browser" }
   const view = { ...base, url: url.pathname + url.search }
   if (initial && referrer) view.referrer = referrer
-  if (added) {
-    send({ ...base, name: "add_to_cart", data: { product: products.includes(added) ? added : "product" } })
-    page.removeAttribute("data-added")
-  }
   send(view)
+  if (event) {
+    const data = products.includes(product) ? { product } : undefined
+    send({ ...base, name: event, data })
+  }
+
+  const shop = document.querySelector('[data-home-shop="true"]')
+  if (shop) {
+    homeShopObserver = new IntersectionObserver((entries, observer) => {
+      if (!entries.some(entry => entry.isIntersecting && entry.intersectionRect.height > 0) || !shop.isConnected) return
+
+      observer.disconnect()
+      if (!trackingDisabled()) send({ ...base, name: "home_shop_view" })
+    })
+    homeShopObserver.observe(shop)
+  }
 })
 
-document.addEventListener("svl:delivery", event => {
-  const page = document.querySelector("[data-umami-site]")
-  const mode = event.detail
-  if (page?.dataset.path !== "/commande" || delivery === mode || !["home", "relay", "locker"].includes(mode)) return
+document.addEventListener("click", event => {
+  if (!event.target.closest("[data-home-shop-click]")) return
 
-  delivery = mode
-  send({ website: page.dataset.umamiSite, hostname: location.hostname, url: "/commande",
-    tag: "browser", name: "select_delivery", data: { mode } })
+  const base = pageContext()
+  if (base?.url === "/") send({ ...base, name: "home_shop_click" })
+})
+
+document.addEventListener("svl:shipping", event => {
+  const base = pageContext()
+  const mode = event.detail === "relay" ? "pickup" : event.detail
+  if (base?.url !== "/commande" || shipping === mode || !["home", "pickup"].includes(mode)) return
+
+  shipping = mode
+  send({ ...base, name: "select_shipping", data: { mode } })
+})
+
+document.addEventListener("svl:pickup", event => {
+  const base = pageContext()
+  const mode = event.detail
+  if (base?.url !== "/commande" || !["relay", "locker"].includes(mode)) return
+
+  send({ ...base, name: "select_pickup_point", data: { mode } })
 })
