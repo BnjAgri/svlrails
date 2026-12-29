@@ -1,5 +1,9 @@
 # Passation de SVL Rails — 25 décembre 2026
 
+## CRO-00 — Référence du 29 décembre 2026
+
+Audit sur le commit `70af1c5` de `master`, avec recette Chrome à 375 et 1 440 px sur une copie locale et une base temporaire. 97 tests et 1 880 assertions passent. L’audit consigne les règles de prix et de port, le comportement Umami sur Turbo, les données structurées et les points à vérifier avant les optimisations. La référence de trafic et de ventes en production reste à établir. Ce ticket livre uniquement la documentation et les captures. Les modifications antérieures de CRO-01 restent dans le répertoire de travail pour reprise après validation de la référence. [Audit et captures](ARCHITECTURE.md#cro-00--audit-initial-et-référence) · [Campagne](ROADMAP.md#campagne-doptimisation-commerciale)
+
 ## Dernière recette locale
 
 Le fond gris chaud `#f4f8e8` de l’accueil remplace le vert anis sur « Comment la consommer », « Ma ferme », « Questions » et « Composition ». Les fonds et les raccords avec les bandeaux ont été vérifiés dans Chrome à 390 et 1 440 px avec le CSS servi par Rails. Les tests du gabarit public passent avec 163 assertions sur 3 tests. Le changement est local.

@@ -2,6 +2,25 @@
 
 [État de reprise](HANDOVER.md)
 
+## Campagne d’optimisation commerciale
+
+Augmenter les commandes payées, le panier moyen TTC et le chiffre d’affaires TTC par visiteur. Suivre aussi le taux de conversion pour évaluer l’effet des ventes additionnelles. Faciliter le premier achat et le réachat en préservant la marge et la simplicité d’exploitation. Priorité au mobile et au ton du producteur, avec Mondial Relay, la stack Rails et les URL publiques existantes. Les prix, remises, frais de port et contenus réglementés restent soumis à validation. [Référence CRO-00](ARCHITECTURE.md#cro-00--audit-initial-et-référence)
+
+| Ticket | Résultat attendu |
+| --- | --- |
+| CRO-00 Audit initial et référence | Consigner le parcours, les règles appliquées, les mesures et la référence visuelle locale. |
+| CRO-01 Instrumentation Umami | Mesurer les étapes du parcours et vérifier les navigations Turbo, les doublons et la confidentialité. |
+| CRO-02 Restructuration boutique | Rendre le choix entre produits unitaires, formats et lots plus lisible sur mobile. |
+| CRO-03 Optimisation accueil | Rendre l’accès aux produits et à la boutique plus direct dans la présentation du producteur. |
+| CRO-04 Fiches produits | Clarifier les formats, prix, disponibilités et actions d’achat avec les contenus validés. |
+| CRO-05 Panier et ventes additionnelles | Rendre le total et le seuil de port lisibles. Évaluer les ajouts utiles avec le panier moyen et la conversion. |
+| CRO-06 Checkout | Réduire les abandons identifiés et préserver l’achat invité, le devis et le règlement vérifié. |
+| CRO-07 Politique commerciale et livraison | Vérifier les effets des offres et du port sur les achats et la marge avant tout arbitrage tarifaire. |
+| CRO-08 SEO et données structurées | Aligner les données publiées avec les pages, les prix et les disponibilités. Préserver les URL historiques. |
+| CRO-09 Avis clients | Définir comment recueillir, vérifier et afficher des avis authentiques. |
+| CRO-10 Fidélisation | Simplifier le réachat et vérifier ce qui est disponible pour les anciens clients WordPress. |
+| CRO-11 Merchant Center et bilan | Évaluer l’usage de Merchant Center et comparer les résultats aux indicateurs de référence. |
+
 ## Prochains tickets
 
 ### 1. Webhook Sendcloud et confirmation d’expédition
