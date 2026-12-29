@@ -1,26 +1,49 @@
-<% spirathlon = product.sku == Product::SPIRATHLON_SKU %>
-<article class="svl-catalogue-card" id="shop-product-<%= product.id %>">
-  <% if (photo = product_photo(product)) %>
-    <%= link_to photo, shop_product_path(slug: product.slug), class: "svl-catalogue-card__image-link", aria: { label: "Voir #{product.name}" } %>
-  <% end %>
+<% family, title, description = case product.sku
+   when Product::PAILLETTES_LOT_SKU then ["La traditionnelle", "Spiruline en paillettes", "Pure, séchée à basse température."]
+   when "SVL-COMP-100" then ["La pratique", "Spiruline en comprimés", "Facile à emporter et à consommer."]
+   when Product::SPIRATHLON_SKU then ["La sportive", "Spirathlon®", "Ma spiruline associée à l’acérola."]
+   when "SVL-PAIL-P250" then [nil, "Pot de spiruline en paillettes", nil]
+   else [nil, product.name, truncate(product.short_description.to_s, length: 150)]
+   end %>
+<article class="svl-catalogue-card" id="shop-product-<%= product.id %>" aria-labelledby="shop-product-title-<%= product.id %>">
+  <%= product_photo(product) %>
   <div class="svl-catalogue-card__body">
+    <% if family %><p class="svl-shop-family"><%= family %></p><% end %>
+    <h3 id="shop-product-title-<%= product.id %>"><%= title %></h3>
     <%= render "products/availability", product: product %>
-    <h2><%= link_to product.name, shop_product_path(slug: product.slug) %></h2>
-    <% if spirathlon %>
-      <p class="mb-1">Spiruline et acérola</p>
-      <p><strong>90 mg de vitamine C pour 5 g</strong></p>
+    <% if description.present? %><p class="svl-shop-description"><%= description %></p><% end %>
+    <% if product.sku == Product::SPIRATHLON_SKU %>
+      <p class="svl-shop-description"><strong>90 mg de vitamine C pour 5 g</strong></p>
     <% end %>
-    <% if product.packaging_type.present? || product.net_weight_grams.present? %>
-      <p class="svl-catalogue-format"><%= [product.packaging_type.presence, ("#{product.net_weight_grams} g" if product.net_weight_grams)].compact.join(" · ") %></p>
+    <% if family || local_assigns[:regular] %>
+      <p class="svl-shop-duration">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/>
+          <path d="M5 2v3m6-3v3M3 7h10"/>
+        </svg>
+        <span><%= local_assigns[:regular] ? "≈ 2,5 à 3 mois de cure" : "≈ 1 mois de cure" %></span>
+      </p>
     <% end %>
-    <% if product.short_description.present? %>
-      <p><%= truncate(product.short_description, length: 150) %></p>
+    <p class="svl-catalogue-price">
+      <% if product.net_weight_grams %><span class="svl-catalogue-format"><%= shop_weight(product.net_weight_grams) %></span><% end %>
+      <span class="text-nowrap"><%= shop_display_price(product.price_cents) %> <small>TTC</small></span>
+    </p>
+    <% if local_assigns[:regular] && (unit_price = shop_price_per_100g(product.price_cents, product.net_weight_grams)) %>
+      <p class="svl-sachet-format__unit-price"><%= unit_price %></p>
     <% end %>
-    <p class="svl-catalogue-price"><%= shop_price(product.price_cents) %> <small>TTC</small></p>
-    <div class="svl-catalogue-card__actions">
-      <% unit = product.sku == "SVL-PAIL-P250" ? "pot" : (product.packaging_type.to_s.start_with?("Sachet") ? "sachet" : "unité") %>
-      <%= render "products/purchase", product: product, button_label: (spirathlon ? "Ajouter au panier" : "Ajouter 1 #{unit}") %>
-      <%= link_to "Découvrir le produit →", shop_product_path(slug: product.slug), class: "svl-catalogue-detail-link" %>
+    <% if local_assigns[:regular] && (saving = shop_saving_per_gram(product, local_assigns[:sachet_product])) %>
+      <p class="svl-shop-saving">Près de <%= saving %> % de moins au gramme qu’en sachet</p>
+    <% end %>
+  </div>
+  <div class="svl-catalogue-card__actions">
+    <% unit = local_assigns[:regular] ? "pot" : (product.packaging_type.to_s.start_with?("Sachet") ? "sachet" : "unité") %>
+    <%= render "products/purchase", product: product, button_label: "Ajouter 1 #{unit}" %>
+    <div class="svl-shop-card-links">
+      <%= link_to "Voir la fiche produit", shop_product_path(slug: product.slug), class: "svl-catalogue-detail-link" %>
+      <% if product.sku == Product::PAILLETTES_LOT_SKU && local_assigns[:pot_product] %>
+        <% pot_label = pot_product.net_weight_grams ? "Voir le pot de #{shop_weight(pot_product.net_weight_grams)}" : "Voir le format en pot" %>
+        <%= link_to pot_label, "#pot-250-g", class: "svl-catalogue-detail-link", data: { turbo: false } %>
+      <% end %>
     </div>
   </div>
 </article>

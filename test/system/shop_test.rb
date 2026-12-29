@@ -17,34 +17,32 @@ class ShopTest < ApplicationSystemTestCase
     visit root_url
     find("#public-navigation a[href='#{shop_path}']").send_keys(:enter)
     assert_current_path shop_path
-    [ 320, 390, 768, 1440 ].each do |width|
-      page.current_window.resize_to(width, 1100)
+    [ 320, 375, 390, 768, 1024, 1440 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+        width: width, height: 1100, deviceScaleFactor: 1, mobile: false)
       visit shop_url
+      assert_equal width, page.evaluate_script("window.innerWidth")
       assert_selector "h1", count: 1
-      within ".svl-catalogue-intro" do
-        assert_selector "h2", text: "Point Relais ou Locker Mondial Relay"
-        assert_selector ".svl-catalogue-price", text: "3,50 € TTC"
-        assert_selector ".svl-cart-badge", text: /offerte dès 60 €/i
-        assert_text "de produits après remise"
-        assert_text "24 h/24 et 7 j/7"
-        assert_text "Livraison à domicile · 5,90 € TTC"
-        assert_link "Pourquoi ai-je choisi Mondial Relay ?", href: questions_path(anchor: "mondial-relay")
-        assert_link "Voir mon panier →", href: cart_path
+      within ".svl-shop-delivery" do
+        assert_text "Point Relais ou Locker 3,50 €"
+        assert_text "Livraison en relais offerte dès 60 € d’achats"
+        assert_text "À domicile 5,90 €"
+        assert_link "Modalités de livraison", href: questions_path(anchor: "mondial-relay")
       end
       assert_selector ".svl-catalogue-card", count: 4
       assert_no_selector ".svl-catalogue-placeholder"
-      assert_selector "#produits-unite .svl-catalogue-image img", count: 4
+      assert_selector "#produits-unite .svl-catalogue-image img", count: 3
       assert_selector "#duo-de-la-ferme img[alt='Les deux pots de 250 g du Duo de la ferme']"
       assert_selector "#shop-product-#{@pot.id} img[alt^='Un pot de spiruline']"
       assert_selector "#shop-product-#{@product.id} .svl-availability", text: "Temporairement indisponible"
       assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Shop overflow at #{width}px"
       page.save_screenshot("/tmp/svl21g-shop-#{width}.png") if [ 390, 1440 ].include?(width)
-      click_link "Pourquoi ai-je choisi Mondial Relay ?"
+      click_link "Modalités de livraison"
       assert_selector "h2#mondial-relay", text: "Pourquoi ai-je choisi Mondial Relay ?"
       assert_current_path questions_path
       visit shop_url
-      within "#shop-product-#{@product.id} h2" do
-        find("a").send_keys(:enter)
+      within "#shop-product-#{@product.id}" do
+        find_link("Voir la fiche produit").send_keys(:enter)
       end
       assert_current_path shop_product_path(slug: @product.slug)
       assert_selector "h1", text: @product.name
@@ -55,6 +53,7 @@ class ShopTest < ApplicationSystemTestCase
       page.save_screenshot("/tmp/svl21g-product-#{width}.png") if [ 390, 1440 ].include?(width)
     end
   ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
     page.current_window.resize_to(1400, 1000)
   end
 
@@ -63,9 +62,9 @@ class ShopTest < ApplicationSystemTestCase
       [ 390, 1440 ].each do |width|
         page.current_window.resize_to(width, 1000)
         visit shop_url
-        assert_selector "#duo-de-la-ferme", text: "Livraison offerte en Point Relais ou Locker Mondial Relay."
-        assert page.evaluate_script("document.querySelector('#duo-de-la-ferme').compareDocumentPosition(document.querySelector('#formats-paillettes')) & Node.DOCUMENT_POSITION_FOLLOWING") != 0
-        assert page.evaluate_script("document.querySelector('#formats-paillettes').compareDocumentPosition(document.querySelector('#produits-unite')) & Node.DOCUMENT_POSITION_FOLLOWING") != 0
+        assert_selector "#duo-de-la-ferme", text: "Livraison offerte en relais au prix affiché."
+        assert page.evaluate_script("document.querySelector('#produits-unite').compareDocumentPosition(document.querySelector('#formats-paillettes')) & Node.DOCUMENT_POSITION_FOLLOWING") != 0
+        assert page.evaluate_script("document.querySelector('#formats-paillettes').compareDocumentPosition(document.querySelector('#duo-de-la-ferme')) & Node.DOCUMENT_POSITION_FOLLOWING") != 0
         page.execute_script("document.querySelectorAll('img[loading=lazy]').forEach(image => image.loading = 'eager')")
         page.evaluate_async_script("const done = arguments[arguments.length - 1]; Promise.all(Array.from(document.images).map(image => image.decode())).then(done)")
         page.document.synchronize do

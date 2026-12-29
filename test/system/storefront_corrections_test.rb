@@ -1,6 +1,8 @@
 require "application_system_test_case"
+require_relative "../support/umami_browser"
 
 class StorefrontCorrectionsTest < ApplicationSystemTestCase
+  include UmamiBrowser
   setup do
     @products = YAML.safe_load_file(Rails.root.join("db/catalogue_21f.yml")).to_h do |attributes|
       product = Product.create!(attributes.merge("active" => true))
@@ -87,12 +89,12 @@ class StorefrontCorrectionsTest < ApplicationSystemTestCase
 
       visit shop_url
       shop_card = find("#shop-product-#{@spirathlon.id}")
-      assert shop_card.has_text?("Spiruline et acérola")
+      assert shop_card.has_text?("Ma spiruline associée à l’acérola.")
       assert shop_card.has_text?("90 mg de vitamine C pour 5 g")
-      assert shop_card.has_text?("25,00 € TTC")
+      assert shop_card.has_text?("25 € TTC")
       assert_selector ".svl-catalogue-card", count: 4
       capture(shop_card, "boutique", width)
-      shop_card.click_button "Ajouter au panier"
+      shop_card.click_button "Ajouter 1 sachet"
       assert_current_path cart_path
       assert_field "quantity-#{@spirathlon.id}", with: "1"
       assert_selector "#cart-subtotal", exact_text: "25,00 €"
@@ -101,6 +103,46 @@ class StorefrontCorrectionsTest < ApplicationSystemTestCase
     end
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "every shop offer adds the advertised quantity and keeps its analytics attribution" do
+    sachet = @products.fetch(Product::PAILLETTES_LOT_SKU)
+    pot = @products.fetch("SVL-PAIL-P250")
+    comprimes = @products.fetch("SVL-COMP-100")
+    simulate_umami do
+      [
+        [ "shop-product-#{sachet.id}", sachet, 1, "17,50 €", nil ],
+        [ "shop-product-#{comprimes.id}", comprimes, 1, "22,50 €", nil ],
+        [ "shop-product-#{@spirathlon.id}", @spirathlon, 1, "25,00 €", nil ],
+        [ "shop-product-#{pot.id}", pot, 1, "39,50 €", nil ],
+        [ "format-quatre-sachets", sachet, 4, "66,00 €", "lot_4" ],
+        [ "duo-de-la-ferme", pot, 2, "79,00 €", "duo" ],
+        [ "lot-dix-sachets", sachet, 10, "150,00 €", "lot_10" ]
+      ].each do |section, product, quantity, total, offer|
+        visit shop_url(anchor: section)
+        assert_selector "##{section}:target"
+        within("##{section}") { find(:button, text: /Ajouter/).click }
+        assert_current_path cart_path
+        assert_field "quantity-#{product.id}", with: quantity.to_s
+        assert_selector "#cart-subtotal", exact_text: total
+        assert_equal [ "view_shop", "add_to_cart", "view_cart" ], page.evaluate_script("metrics.flatMap(m => m.name || [])")
+        assert_equal [ product.sku, quantity, "shop", offer ], page.evaluate_script(<<~JS)
+          ['product', 'quantity', 'source', 'offer'].map(key => metrics.find(m => m.name === 'add_to_cart').data[key] ?? null)
+        JS
+        click_button "Vider le panier"
+        assert_text "Votre panier est vide."
+      end
+    end
+  end
+
+  test "historic shop fragments and the new pot link resolve to their sections" do
+    %w[produits-unite formats-paillettes].each do |fragment|
+      visit shop_url(anchor: fragment)
+      assert_selector "##{fragment}:target"
+    end
+    visit shop_url
+    find_link(href: "#pot-250-g").click
+    assert_selector "#pot-250-g:target", text: "Pot de spiruline en paillettes"
   end
 
   private

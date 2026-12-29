@@ -4,58 +4,70 @@
 <% content_for :head do %>
   <%= tag.link rel: "canonical", href: shop_canonical_url %>
 <% end %>
-<div class="svl-catalogue">
+<% relay_threshold = @delivery_rules.dig("relay", "free_from_products_after_discount_cents") %>
+<div class="svl-catalogue svl-shop">
   <header class="svl-catalogue-header">
     <div class="svl-home-width">
-      <p class="svl-catalogue-eyebrow">Spiruline Ventoux Luberon</p>
       <h1>La boutique de la ferme</h1>
-      <p class="svl-decorative-heading">La spiruline de chez nous, au format qui vous va.</p>
+      <p class="svl-shop-origin">Cultivée en Provence, vendue directement par son producteur.</p>
     </div>
   </header>
+  <div class="svl-shop-delivery">
+    <div class="svl-home-width">
+      <p class="svl-shop-delivery__rates">
+        <span>À domicile <strong><%= shop_price(@delivery_rules.dig("home", "customer_price_cents"), format: "%n %u") %></strong></span>
+        <span>Point Relais ou Locker <strong><%= shop_price(@delivery_rules.dig("relay", "customer_price_cents"), format: "%n %u") %></strong></span>
+      </p>
+      <% if relay_threshold %>
+        <p class="svl-shop-delivery__threshold">Livraison en relais offerte dès <strong><%= shop_display_price(relay_threshold) %></strong> d’achats</p>
+      <% end %>
+      <%= link_to "Modalités de livraison", questions_path(anchor: "mondial-relay"), class: "svl-catalogue-detail-link" %>
+    </div>
+  </div>
   <div class="svl-home-width svl-catalogue-content">
-    <section class="svl-catalogue-intro d-block bg-white border rounded-3 p-3 px-md-4" aria-labelledby="shop-delivery-heading">
-      <div class="row gy-3 align-items-center">
-        <div class="col-lg-8 d-grid gap-2">
-          <h2 id="shop-delivery-heading" class="mb-0">Point Relais ou Locker Mondial Relay</h2>
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <strong class="svl-catalogue-price mb-0 lh-1 text-nowrap"><%= shop_price(@delivery_rules.dig("relay", "customer_price_cents")) %> <small>TTC</small></strong>
-            <div class="d-flex flex-wrap align-items-center gap-1">
-              <span class="badge rounded-pill svl-cart-badge text-uppercase px-3 py-2">Offerte dès <%= shop_price(@delivery_rules.dig("relay", "free_from_products_after_discount_cents"), strip_insignificant_zeros: true) %></span>
-              <span class="small text-body-secondary">de produits après remise</span>
-            </div>
-          </div>
-          <p>Retirez votre colis près de chez vous ou de votre travail. De nombreux Lockers sont accessibles <span class="text-nowrap">24 h/24 et 7 j/7</span>.</p>
-        </div>
-        <div class="col-lg-4 d-flex flex-column align-items-start align-items-lg-end">
-          <p class="text-body-secondary">Livraison à domicile · <span class="text-nowrap"><%= shop_price(@delivery_rules.dig("home", "customer_price_cents")) %> TTC</span></p>
-          <%= link_to "Pourquoi ai-je choisi Mondial Relay ?", questions_path(anchor: "mondial-relay"), class: "svl-catalogue-detail-link" %>
-          <%= link_to "Voir mon panier →", cart_path, class: "btn svl-shop-link" %>
-        </div>
-      </div>
-    </section>
     <% if @products.empty? %>
       <div class="svl-catalogue-empty">
         <h2>Vente directe au marché</h2>
-        <p>Retrouvez notre spiruline le samedi matin sur le marché de Pernes-les-Fontaines.</p>
-        <%= link_to "Découvrir la ferme", farm_path, class: "btn svl-shop-link" %>
+        <p>Retrouvez notre spiruline le samedi matin sur le marché de <span class="text-nowrap">Pernes-les-Fontaines</span>.</p>
+        <%= link_to "Découvrir la production", farm_path, class: "svl-shop-link" %>
       </div>
     <% else %>
-      <% if @duo_product %>
-        <%= render "products/duo", product: @duo_product %>
+      <% if @discovery_products.any? %>
+        <section class="svl-shop-section" id="produits-unite" aria-labelledby="units-heading">
+          <h2 id="units-heading">Choisissez votre spiruline</h2>
+          <div class="svl-catalogue-grid svl-shop-families">
+            <%= render partial: "products/card", collection: @discovery_products, as: :product, locals: { pot_product: @pot_product } %>
+          </div>
+        </section>
       <% end %>
-      <nav class="svl-catalogue-formats" aria-label="Choisir un format">
-        <% if @lot_product %><%= link_to "Les formats en sachets ↓", "#formats-paillettes", class: "svl-catalogue-detail-link" %><% end %>
-        <%= link_to "Acheter à l’unité ↓", "#produits-unite", class: "svl-catalogue-detail-link" %>
-      </nav>
-      <% if @lot_product %>
-        <%= render "products/paillettes_lot", product: @lot_product %>
+      <% if @lot_product || @pot_product %>
+        <section class="svl-shop-section" id="formats-paillettes" aria-labelledby="regular-heading">
+          <h2 id="regular-heading">Faites des économies sur votre cure</h2>
+          <div class="svl-catalogue-grid svl-shop-regular">
+            <%= render "products/loyalty_lot", product: @lot_product, compact: true if @lot_product %>
+            <% if @pot_product %>
+              <div id="pot-250-g" tabindex="-1">
+                <%= render "products/card", product: @pot_product, regular: true, sachet_product: @lot_product %>
+              </div>
+            <% end %>
+          </div>
+        </section>
+        <section class="svl-shop-section" aria-labelledby="bulk-heading">
+          <h2 id="bulk-heading">Faites le plein de spiruline</h2>
+          <div class="svl-catalogue-grid svl-shop-bulk">
+            <%= render "products/duo", product: @pot_product, relay_threshold: relay_threshold if @pot_product %>
+            <%= render "products/bulk_lot", product: @lot_product, compact: true if @lot_product %>
+          </div>
+        </section>
       <% end %>
-      <section class="svl-catalogue-units" id="produits-unite" aria-labelledby="units-heading">
-        <h2 id="units-heading">À l’unité, selon vos envies</h2>
-        <p>Un pot, un sachet ou un autre format de la ferme : choisissez librement.</p>
-        <div class="svl-catalogue-grid">
-          <%= render partial: "products/card", collection: @products, as: :product %>
-        </div>
+      <section class="svl-shop-section svl-shop-reassurance" aria-labelledby="shop-reassurance-heading">
+        <h2 id="shop-reassurance-heading">Commandez directement auprès du producteur</h2>
+        <ul>
+          <li>Production à <span class="text-nowrap">Pernes-les-Fontaines</span></li>
+          <li>Vente directe du producteur</li>
+          <li>Paiement sécurisé par carte</li>
+          <li>Commande possible sans compte</li>
+        </ul>
       </section>
     <% end %>
   </div>

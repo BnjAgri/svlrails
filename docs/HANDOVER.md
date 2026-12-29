@@ -1,4 +1,10 @@
-# Passation de SVL Rails — 25 décembre 2026
+# Passation de SVL Rails — 29 décembre 2026
+
+## CRO-02 — Boutique en recette locale
+
+Branche `cro` depuis `3dc90cc`. Les retouches rétablissent le traitement des prix de la boutique en production et précisent la vente directe, les durées indicatives et les économies calculées sur le catalogue. Le lot économique précède le pot, puis viennent le Duo et les dix sachets. Les vérifications Chrome couvrent les six largeurs de 320 à 1 440 px, le premier bouton sur mobile et l’alignement sur ordinateur. La suite intégrale passe avec **789 tests Rails et 17 578 assertions**, puis **68 tests système et 1 976 assertions**, dont les ancres, les sept ajouts et leur attribution Umami simulée. RuboCop ciblé et contrôle du diff réussis. La version est en attente de validation locale. [Boutique et captures avant/après](ARCHITECTURE.md#cro-02--boutique)
+
+À la reprise sur `cro`, appliquer les rectifications finales que le propriétaire indiquera sur la page boutique `/boutique/`. La hiérarchie des produits et des offres est validée. Les prix, règles de port et mesures CRO-01 servent de référence pour la prochaine recette. Le point d’arrêt est consigné localement, avant publication et mise en service.
 
 ## CRO-01 — Instrumentation Umami en production
 
@@ -6,7 +12,7 @@ Instrumenté sur `master` à partir de la référence CRO-00 publiée dans `3309
 
 `begin_payment` et `purchase` sont des volumes serveur distincts de l’entonnoir navigateur. Les ventes payées vérifiées dans Rails font foi. [Événements](ARCHITECTURE.md#événements-cro-01) · [Entonnoirs](ARCHITECTURE.md#entonnoirs-et-exclusion-du-propriétaire)
 
-Déploiement Git sur `svl-rails` confirmé par Heroku en **v90**, au SHA `17ea7f83ac74d47f634f007897ac75b286028272`, identique à la référence relue sur GitHub puis sur Heroku. L’accueil, `/up`, `/boutique/` et `/cart` répondent en HTTP 200. La réception Umami Cloud reste à vérifier sur les visites réelles. [Déploiement Git Heroku](https://devcenter.heroku.com/articles/git#deploy-your-code)
+Déploiement Git sur `svl-rails` confirmé par Heroku en **v90**, au SHA `17ea7f83ac74d47f634f007897ac75b286028272`, identique à la référence relue sur GitHub puis sur Heroku. L’accueil, `/up`, `/boutique/` et `/cart` répondent en HTTP 200. Le propriétaire confirme avoir observé `view_shop` dans Umami Cloud après le déploiement. [Déploiement Git Heroku](https://devcenter.heroku.com/articles/git#deploy-your-code)
 
 ## CRO-00 — Référence du 29 décembre 2026
 

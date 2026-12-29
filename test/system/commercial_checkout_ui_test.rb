@@ -286,8 +286,8 @@ class CommercialCheckoutUiSystemTest < ApplicationSystemTestCase
     page.current_window.resize_to(390, 1000)
     visit shop_url
     within "#lot-dix-sachets" do
-      assert_text "150,00 € TTC les dix sachets"
-      assert_text "25,00 €"
+      assert_text "150 € TTC"
+      assert_text "Économisez 25 € par rapport à l’achat à l’unité"
       assert page.evaluate_script("document.documentElement.scrollWidth <= innerWidth"), "Lot offer overflows on mobile"
       page.save_screenshot("/tmp/svl-b10b-lot-390.png")
       click_button "Ajouter les 10 sachets au panier"

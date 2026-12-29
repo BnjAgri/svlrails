@@ -1,0 +1,35 @@
+<% quantity = Product::PAILLETTES_LOYALTY_QUANTITY %>
+<% saving = product.quantity_discount_cents(quantity) %>
+<% price = product.price_cents * quantity - saving %>
+<% compact = local_assigns[:compact] %>
+<article class="svl-duo svl-sachet-format svl-sachet-format--loyalty" aria-labelledby="paillettes-four-heading" id="format-quatre-sachets">
+  <div class="svl-sachet-format__heading">
+    <%= image_tag "products/lot-4-sachets.webp", alt: "4 sachets de spiruline en paillettes de 100 g devant le mont Ventoux", width: 960, height: 720, class: "svl-sachet-format__photo", loading: "lazy", decoding: "async" %>
+    <div>
+      <% if compact %>
+        <p class="svl-shop-family">Lot économique</p>
+        <h3 id="paillettes-four-heading"><%= quantity %> sachets de paillettes</h3>
+        <% if product.net_weight_grams %><p><%= quantity %> × <%= shop_weight(product.net_weight_grams) %></p><% end %>
+      <% else %>
+        <p class="svl-sachet-format__badge">Le choix de nos habitués</p>
+        <h3 id="paillettes-four-heading">4 sachets de spiruline en paillettes de 100 g</h3>
+      <% end %>
+    </div>
+  </div>
+  <%= render "products/availability", product: product %>
+  <p class="svl-catalogue-price"><%= compact ? shop_display_price(price) : shop_price(price) %> <small>TTC</small></p>
+  <% if compact %>
+    <% if (unit_price = shop_price_per_100g(price, product.net_weight_grams && product.net_weight_grams * quantity)) %>
+      <p class="svl-sachet-format__unit-price"><%= unit_price %></p>
+    <% end %>
+    <% if saving.positive? %><p class="svl-shop-saving">Économisez <%= shop_display_price(saving) %> par rapport à l’achat à l’unité</p><% end %>
+    <p class="svl-duo__delivery">Livraison comprise pour ce lot seul dans le panier, à domicile ou en Point Relais ou Locker.</p>
+  <% else %>
+    <p class="svl-duo__delivery">Livraison offerte à domicile ou en Point Relais / Locker</p>
+    <p>Votre lot préféré reste à <%= shop_price(price, strip_insignificant_zeros: true) %>, livraison comprise. Choisissez simplement votre mode de livraison.</p>
+    <p class="small text-muted">Livraison offerte par Mondial Relay pour un panier composé uniquement de ces quatre sachets.</p>
+  <% end %>
+  <div class="svl-sachet-format__actions">
+    <%= render "products/purchase", product: product, quantity: quantity, offer: "lot_4", preview: local_assigns[:preview], button_label: "Ajouter les 4 sachets au panier" %>
+  </div>
+</article>

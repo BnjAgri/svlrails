@@ -4,6 +4,8 @@ class FrontendTest < ApplicationSystemTestCase
   include Devise::Test::IntegrationHelpers
 
   test "admin keeps Bootstrap presentation after navigating from the storefront" do
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",
+      width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false)
     visit root_url
     account = find_link("Mon compte", enable_aria_label: true)
     assert_selector ".svl-navbar-basket + .svl-navbar-account"
@@ -36,6 +38,8 @@ class FrontendTest < ApplicationSystemTestCase
     assert_no_selector ".svl-header, .svl-footer"
     assert_equal "rgb(33, 37, 41)", page.evaluate_script("getComputedStyle(document.body).color")
     assert_includes page.evaluate_script("getComputedStyle(document.body).fontFamily"), "system-ui"
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
   test "public navigation collapses on mobile and brand images load" do

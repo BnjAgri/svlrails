@@ -162,3 +162,18 @@ Chrome local, quatre références du catalogue versionné activées dans une bas
 | Checkout avec devis domicile | [Mobile](screenshots/cro-00/checkout-devis-domicile-375.png) | [Bureau](screenshots/cro-00/checkout-devis-domicile-1440.png) |
 
 Le panier du Duo affiche 79 € en retrait et 84,90 € à domicile. Le devis simulé confirme 84,90 €. Aucun débordement horizontal sur ces écrans aux largeurs testées. La recette ciblée passe avec **97 tests et 1 880 assertions**, y compris les sondes locales ajoutées uniquement dans la copie d’audit. Avec l’envoi Umami intercepté, le scénario testé produit une page vue par navigation Turbo, y compris au retour arrière et à l’avance dans l’historique, ainsi qu’au rafraîchissement. Les retours et le rafraîchissement du panier ne répètent pas l’événement d’ajout dans ce scénario. La réception par Umami Cloud n’a pas été vérifiée.
+
+## CRO-02 — Boutique
+
+L’en-tête « La boutique de la ferme » annonce la culture en Provence et la vente directe. Les tarifs viennent de `CommercialPolicy`. La mention « Livraison en relais offerte dès 60 € d’achats » renvoie aux modalités détaillées de la FAQ. Le seuil du devis reste calculé après remises. La boutique présente d’abord les paillettes 100 g, les comprimés et Spirathlon®, dans cet ordre. Le format, le prix et la disponibilité viennent du produit en base. Les trois sachets affichent une durée indicative d’un mois de cure et le pot de 250 g, de 2,5 à 3 mois. La carte paillettes donne accès au pot depuis le premier bloc.
+
+Le « Lot économique » de quatre sachets précède le pot de 250 g dans « Faites des économies sur votre cure ». Les deux offres affichent leur TTC rapporté à 100 g. Le lot inclut le port lorsque le panier ne contient que les quatre sachets. Dans « Faites le plein de spiruline », le Duo valorise le port offert en relais au tarif affiché quand son montant atteint le seuil. Pour les lots de quatre et dix, l’économie affichée vient de la remise de quantité du catalogue. Pour le pot, elle compare le prix au gramme avec celui du sachet. Aux prix de référence, ces comparaisons donnent 4 €, près de 10 % et 25 €. Le bloc final invite à commander auprès du producteur. Les formulaires d’offres réutilisent le chemin d’ajout et les propriétés Umami de CRO-01. [Boutique](../app/views/products/index.html.erb) · [Calcul du prix](../app/models/product.rb) · [Umami](#événements-cro-01)
+
+Les fragments `#produits-unite`, `#formats-paillettes`, `#format-quatre-sachets`, `#duo-de-la-ferme` et `#lot-dix-sachets` restent accessibles. Le lien du sachet vers le pot utilise `#pot-250-g`.
+
+| Chrome local | Avant | Après |
+| --- | --- | --- |
+| Mobile, 375 × 812 | [Boutique avant](screenshots/cro-02/avant-375.png) | [Boutique après](screenshots/cro-02/apres-375.png) |
+| Ordinateur, 1 440 × 900 | [Boutique avant](screenshots/cro-02/avant-1440.png) | [Boutique après](screenshots/cro-02/apres-1440.png) |
+
+Captures réalisées avec les quatre références du catalogue versionné, les photos et styles servis par Rails et des polices de repli pendant le blocage des connexions externes. Le rendu a été contrôlé à 320, 375, 390, 768, 1 024 et 1 440 px. Le prix et le bouton du premier produit tiennent dans l’écran à 320 × 640. Les prix et boutons des trois familles tiennent dans le premier écran à 1 024 × 768 et à 1 440 × 900. Les tests de parcours vérifient les sept offres de la boutique, les quantités, les totaux et l’attribution Umami simulée. [Tests de parcours](../test/system/storefront_corrections_test.rb)

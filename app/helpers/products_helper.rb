@@ -20,8 +20,35 @@ module ProductsHelper
     canonical_image_url(source) if source
   end
 
-  def shop_price(cents, strip_insignificant_zeros: false)
-    number_to_currency(cents.to_d / 100, unit: "€", format: "%n %u", separator: ",", delimiter: " ", strip_insignificant_zeros:)
+  def shop_price(cents, strip_insignificant_zeros: false, format: "%n %u")
+    number_to_currency(cents.to_d / 100, unit: "€", format:, separator: ",", delimiter: " ", strip_insignificant_zeros:)
+  end
+
+  def shop_display_price(cents)
+    shop_price(cents, strip_insignificant_zeros: (cents % 100).zero?, format: "%n %u")
+  end
+
+  def shop_weight(grams)
+    if grams >= 1000 && (grams % 1000).zero?
+      "#{grams / 1000} kg"
+    else
+      "#{grams} g"
+    end
+  end
+
+  def shop_price_per_100g(cents, grams)
+    return unless grams&.positive?
+
+    "#{shop_price(cents.to_d * 100 / grams, format: "%n %u")} / 100 g"
+  end
+
+  def shop_saving_per_gram(product, reference)
+    return unless product.net_weight_grams&.positive? && reference&.net_weight_grams&.positive? && reference.price_cents.positive?
+
+    reference_price = reference.price_cents.to_d / reference.net_weight_grams
+    product_price = product.price_cents.to_d / product.net_weight_grams
+    saving = ((1 - product_price / reference_price) * 100).round
+    saving if saving.positive?
   end
 
   def product_meta_description(product)

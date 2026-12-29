@@ -27,8 +27,50 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_select ".svl-catalogue-card", count: 3
     assert_select "#shop-product-#{@product.id}", count: 0
     assert_select "#shop-product-#{@pot.id}" do
-      assert_select ".svl-catalogue-price", text: "39,50 € TTC"
+      assert_select ".svl-catalogue-format", text: /250[[:space:]]g/
+      assert_select ".svl-catalogue-price", text: /39,50[[:space:]]€ TTC/
       assert_select "a[href=?]", shop_product_path(slug: @pot.slug), minimum: 1
+    end
+  end
+
+  test "the shop leads with the three entry products and keeps the grouped offers below them" do
+    get shop_path
+    assert_response :success
+    assert_equal [ "Choisissez votre spiruline", "Faites des économies sur votre cure", "Faites le plein de spiruline", "Commandez directement auprès du producteur" ],
+      css_select(".svl-shop-section > h2").map(&:text)
+    assert_equal [ "Spiruline en paillettes", "Spiruline en comprimés", "Spirathlon®" ], css_select("#produits-unite h3").map(&:text)
+    assert_select "#produits-unite a[href='#pot-250-g']", text: /Voir le pot de 250[[:space:]]g/
+    assert_select "#formats-paillettes #format-quatre-sachets + #pot-250-g .svl-sachet-format__unit-price", text: /15,80[[:space:]]€ \/[[:space:]]100[[:space:]]g/
+    assert_select ".svl-shop-delivery a[href=?]", questions_path(anchor: "mondial-relay"), text: "Modalités de livraison"
+    assert_select ".svl-shop-delivery", text: /À domicile 5,90[[:space:]]€.*Point[[:space:]]Relais ou Locker 3,50[[:space:]]€.*60[[:space:]]€ d’achats/m
+    assert_select ".svl-shop-origin", text: "Cultivée en Provence, vendue directement par son producteur."
+    assert_select "#produits-unite .svl-shop-duration", text: /≈[[:space:]]1[[:space:]]mois de cure/, count: 3
+    assert_select "#pot-250-g .svl-shop-duration", text: /≈[[:space:]]2,5[[:space:]]à[[:space:]]3[[:space:]]mois de cure/
+    assert_select "#shop-product-#{@spirathlon.id} strong", text: /90[[:space:]]mg de vitamine[[:space:]]C pour 5[[:space:]]g/
+  end
+
+  test "shop savings follow catalogue prices and the Duo only claims shipping above the threshold" do
+    get shop_path
+    assert_select "#format-quatre-sachets .svl-shop-saving", text: /Économisez 4[[:space:]]€/
+    assert_select "#pot-250-g .svl-shop-saving", text: /Près de 10[[:space:]]%/
+    assert_select "#lot-dix-sachets .svl-shop-saving", text: /Économisez 25[[:space:]]€/
+    assert_select "#duo-de-la-ferme .svl-duo__delivery", text: "Livraison offerte en relais au prix affiché."
+    assert_select "#duo-de-la-ferme .svl-shop-saving", count: 0
+
+    @product.update!(price_cents: 1600)
+    @pot.update!(price_cents: 2900)
+    get shop_path
+    assert_select "#format-quatre-sachets .svl-shop-saving", count: 0
+    assert_select "#pot-250-g .svl-shop-saving", text: /Près de 28[[:space:]]%/
+    assert_select "#lot-dix-sachets .svl-shop-saving", text: /Économisez 10[[:space:]]€/
+    assert_select "#duo-de-la-ferme .svl-duo__delivery", count: 0
+
+    configuration = CommercialPolicy.load.configuration.deep_dup
+    configuration.fetch("delivery").fetch("relay")["free_from_products_after_discount_cents"] = nil
+    CommercialPolicy.stub(:load, CommercialPolicy.new(configuration)) do
+      get shop_path
+      assert_response :success
+      assert_select ".svl-shop-delivery__threshold, #duo-de-la-ferme .svl-duo__delivery", count: 0
     end
   end
 
@@ -119,7 +161,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_select ".svl-product-detail a[href=?]", shop_path, text: "← Tous les produits"
 
     get shop_path
-    assert_select "#formats-paillettes a[href=?]", shop_product_path(slug: @product.slug), text: "Un seul sachet ? 17,50 € TTC les 100 g →"
+    assert_select "#produits-unite a[href=?]", shop_product_path(slug: @product.slug), text: "Voir la fiche produit"
   end
 
   test "Spirathlon shows its own preparation advice with the standard product purchase form" do
@@ -191,7 +233,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     get shop_product_path(slug: @pot.slug)
     assert_select "[aria-labelledby='pot-duo-heading'] strong", "Duo de la Ferme : 2 pots de 250 g pour 80,02 € TTC"
     get shop_path
-    assert_select "#duo-de-la-ferme .svl-catalogue-price", "80,02 € TTC les deux pots"
+    assert_select "#duo-de-la-ferme .svl-catalogue-price", /80,02[[:space:]]€ TTC/
   end
 
   test "missing image description and optional details have clean fallbacks" do
@@ -256,7 +298,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     }, css_select("#boutique .svl-product-card h3 a").map { |link| link["href"] }
     get shop_path
     assert_select "#duo-de-la-ferme" do
-      assert_select ".svl-catalogue-price", text: "80,02 € TTC les deux pots"
+      assert_select ".svl-catalogue-price", text: /80,02[[:space:]]€ TTC/
       assert_select "form[action=?] input[name=quantity][value='2']", cart_items_path
     end
     count = Product.count
@@ -288,21 +330,20 @@ class ProductsTest < ActionDispatch::IntegrationTest
   test "paillettes lot is distinct and applies server pricing through quantity edits" do
     get shop_path
     assert_select "#lot-dix-sachets" do
-      assert_select ".svl-catalogue-price", text: "150,00 € TTC les dix sachets"
-      assert_select ".svl-sachet-format__unit-price", text: "150,00 €/kg"
-      assert_select "p", text: /Économisez 25,00 €/
+      assert_select ".svl-catalogue-price", text: /150[[:space:]]€ TTC/
+      assert_select "p", text: /1[[:space:]]kg au total/
       assert_select "form[action=?] input[name=quantity][value='10']", cart_items_path
     end
     assert_select "#format-quatre-sachets" do
-      assert_select ".svl-sachet-format__badge", text: "Le choix de nos habitués"
-      assert_select "h3", text: "4 sachets de spiruline en paillettes de 100 g"
-      assert_select ".svl-catalogue-price", text: "66,00 € TTC"
-      assert_select ".svl-duo__delivery", text: "Livraison offerte à domicile ou en Point Relais / Locker"
+      assert_select "h3", text: /4[[:space:]]sachets de paillettes/
+      assert_select ".svl-catalogue-price", text: /66[[:space:]]€ TTC/
+      assert_select ".svl-sachet-format__unit-price", text: /16,50[[:space:]]€ \/[[:space:]]100[[:space:]]g/
+      assert_select ".svl-duo__delivery", text: /Livraison comprise pour ce lot seul dans le panier, à domicile ou en Point[[:space:]]Relais ou Locker/
       assert_select "form[action=?] input[name=quantity][value='4']", cart_items_path
       assert_select ".svl-availability", count: 0
-      assert_select "p", text: /Économisez|remise|meilleur prix/i, count: 0
+      assert_select ".svl-shop-saving", text: /Économisez 4[[:space:]]€/
     end
-    assert_select "#duo-de-la-ferme .svl-catalogue-price", text: "79,00 € TTC les deux pots"
+    assert_select "#duo-de-la-ferme .svl-catalogue-price", text: /79[[:space:]]€ TTC/
     assert_no_difference [ "Product.count", "PricingRule.count" ] do
       post cart_items_path, params: { product_id: @product.id, quantity: 10, price_cents: 1, discount_cents: 999999 }
     end
