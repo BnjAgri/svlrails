@@ -15,7 +15,7 @@ class ShopTest < ApplicationSystemTestCase
     @product.update!(temporarily_unavailable: true)
     page.current_window.resize_to(1440, 1100)
     visit root_url
-    find("#public-navigation a[href='#{shop_path}']").send_keys(:enter)
+    find("nav .svl-navbar-shop[href='#{shop_path}']").send_keys(:enter)
     assert_current_path shop_path
     [ 320, 375, 390, 768, 1024, 1440 ].each do |width|
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride",

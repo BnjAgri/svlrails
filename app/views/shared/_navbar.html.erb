@@ -5,33 +5,54 @@
         <%= image_tag "legacy/logo_home.png", alt: "Spiruline Ventoux Luberon", width: 160, height: 120, class: "svl-navbar-logo" %>
       <% end %>
       <div class="collapse navbar-collapse order-last order-xl-0" id="public-navigation">
-        <ul class="navbar-nav ms-auto align-items-xl-center">
-          <% [["C’est quoi ?", composition_path], ["Comment la consommer ?", consumption_path], ["Ma ferme", farm_path], ["Des questions ?", questions_path], ["Blog", blog_path], ["Boutique", shop_path]].each do |label, path| %>
-            <% active = current_page?(path) || (path == shop_path && controller_path == "products") || (path == blog_path && controller_path == "articles") %>
+        <% spiruline_links = [["C’est quoi ?", composition_path], ["Comment la consommer ?", consumption_path], ["Des questions ?", questions_path]].map { |label, path| [label, path, current_page?(path)] } %>
+        <ul class="navbar-nav align-items-xl-center">
+          <li class="nav-item dropdown d-none d-xl-block">
+            <button type="button" class="<%= class_names("nav-link dropdown-toggle", active: spiruline_links.any?(&:last)) %>"
+                    id="spiruline-navigation-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-controls="spiruline-navigation">
+              La spiruline
+            </button>
+            <ul class="dropdown-menu" id="spiruline-navigation" aria-labelledby="spiruline-navigation-toggle">
+              <% spiruline_links.each do |label, path, active| %>
+                <li><%= link_to label, path, class: class_names("dropdown-item", active: active), aria: { current: ("page" if active) } %></li>
+              <% end %>
+            </ul>
+          </li>
+          <% spiruline_links.each do |label, path, active| %>
+            <li class="nav-item d-xl-none">
+              <%= link_to label, path, class: class_names("nav-link", active: active), aria: { current: ("page" if active) } %>
+            </li>
+          <% end %>
+          <% [["Ma ferme", farm_path], ["Blog", blog_path]].each do |label, path| %>
+            <% active = current_page?(path) || (path == blog_path && controller_path == "articles") %>
             <li class="nav-item">
-              <%= link_to label, path, class: ["nav-link", ("active" if active)], aria: { current: ("page" if active) } %>
+              <%= link_to label, path, class: class_names("nav-link", active: active), aria: { current: ("page" if active) } %>
             </li>
           <% end %>
         </ul>
       </div>
-      <%= render "shared/account_link", label: "Compte", link_class: "nav-link d-inline-flex d-xl-none align-items-center ms-auto svl-navbar-cart" %>
-      <% cart_quantity = SessionCart.quantities(session).values.sum %>
-      <% cart_active = current_page?(cart_path) %>
-      <% cart_label = "Panier, #{cart_quantity} #{cart_quantity > 1 ? 'unités' : 'unité'}" %>
-      <%= link_to cart_path, class: ["nav-link svl-navbar-cart svl-navbar-basket d-inline-flex align-items-center gap-1", ("active" if cart_active)], aria: { label: cart_label, current: ("page" if cart_active) } do %>
-        Panier
-        <% if cart_quantity.positive? %><span class="badge rounded-pill svl-cart-badge" aria-hidden="true"><%= cart_quantity %></span><% end %>
-      <% end %>
-      <% account_icon = capture do %>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
-          <circle cx="12" cy="7" r="4"/>
-          <path d="M4 20a8 7 0 0 1 16 0v1H4z"/>
-        </svg>
-      <% end %>
-      <%= render "shared/account_link", label: account_icon, icon_label: "Mon compte", link_class: "nav-link d-none d-xl-inline-flex svl-navbar-account" %>
-      <button class="navbar-toggler ms-3" type="button" data-bs-toggle="collapse" data-bs-target="#public-navigation" aria-controls="public-navigation" aria-expanded="false" aria-label="Afficher le menu">
-        <span class="navbar-toggler-icon"></span>
-      </button>
+      <div class="svl-navbar-quick-links d-flex align-items-center flex-grow-1 flex-xl-grow-0 justify-content-evenly justify-content-xl-end gap-xl-4">
+        <% shop_active = controller_path == "products" %>
+        <%= link_to "Boutique", shop_path, class: class_names("nav-link svl-navbar-shop", active: shop_active), aria: { current: ("page" if shop_active) } %>
+        <%= render "shared/account_link", label: "Compte", link_class: "nav-link d-inline-flex d-xl-none align-items-center svl-navbar-cart" %>
+        <% cart_quantity = SessionCart.quantities(session).values.sum %>
+        <% cart_active = current_page?(cart_path) %>
+        <% cart_label = "Panier, #{cart_quantity} #{cart_quantity > 1 ? 'unités' : 'unité'}" %>
+        <%= link_to cart_path, class: ["nav-link svl-navbar-cart svl-navbar-basket d-inline-flex align-items-center gap-1", ("active" if cart_active)], aria: { label: cart_label, current: ("page" if cart_active) } do %>
+          Panier
+          <% if cart_quantity.positive? %><span class="badge rounded-pill svl-cart-badge" aria-hidden="true"><%= cart_quantity %></span><% end %>
+        <% end %>
+        <% account_icon = capture do %>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="7" r="4"/>
+            <path d="M4 20a8 7 0 0 1 16 0v1H4z"/>
+          </svg>
+        <% end %>
+        <%= render "shared/account_link", label: account_icon, icon_label: "Mon compte", link_class: "nav-link d-none d-xl-inline-flex svl-navbar-account" %>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#public-navigation" aria-controls="public-navigation" aria-expanded="false" aria-label="Afficher le menu">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+      </div>
     </div>
   </nav>
 </header>

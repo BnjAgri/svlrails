@@ -44,6 +44,7 @@ class ConsumptionTest < ApplicationSystemTestCase
       assert_selector "#boutique:target"
       find("button[aria-label='Afficher le menu']").click if width < 1200
       within "nav" do
+        find("#spiruline-navigation-toggle").click if width >= 1200
         click_link "Comment la consommer ?"
       end
       assert_current_path consumption_path

@@ -8,14 +8,14 @@ class UmamiTest < ApplicationSystemTestCase
     product = Product.create!(YAML.safe_load_file(Rails.root.join("db/catalogue_21f.yml")).first.merge("active" => true))
     simulate_umami do
       visit root_path(utm_source: "newsletter", utm_medium: "private", token: "private")
-      assert_equal [ "/?utm_source=newsletter" ], page.evaluate_script("metrics.map(m => m.url)")
-      find("#public-navigation a[href='#{shop_path}']").click
+      assert_equal [ "/?utm_source=newsletter" ], page.evaluate_script("metrics.filter(m => m.name !== 'home_shop_view').map(m => m.url)")
+      find("nav .svl-navbar-shop[href='#{shop_path}']").click
       assert_current_path shop_path
       page.execute_script("window.holdCartEvent = true")
       within("#shop-product-#{product.id}") { click_button "Ajouter 1 sachet" }
       assert_selector "#cart-product-#{product.id}"
       assert_equal [ "/?utm_source=newsletter", shop_path, "view_shop", "add_to_cart" ],
-        page.evaluate_script("metrics.map(m => m.name || m.url)")
+        page.evaluate_script("metrics.filter(m => m.name !== 'home_shop_view').map(m => m.name || m.url)")
       page.evaluate_async_script(<<~JS)
         const done = arguments[0]
         window.releaseCartEvent()
@@ -27,7 +27,7 @@ class UmamiTest < ApplicationSystemTestCase
         }, 10)
       JS
       assert_equal [ "/?utm_source=newsletter", shop_path, "view_shop", "add_to_cart", cart_path, "view_cart" ],
-        page.evaluate_script("metrics.map(m => m.name || m.url)")
+        page.evaluate_script("metrics.filter(m => m.name !== 'home_shop_view').map(m => m.name || m.url)")
       assert_equal({ "product" => product.sku, "quantity" => 1, "source" => "shop", "amount_eur" => product.price_cents.fdiv(100) },
         page.evaluate_script("metrics.find(m => m.name === 'add_to_cart').data"))
       assert_equal 1, page.evaluate_script("new Set(metrics.map(m => m.screen)).size")
@@ -36,7 +36,7 @@ class UmamiTest < ApplicationSystemTestCase
       assert_selector "h1", text: "La boutique de la ferme"
       page.go_forward
       assert_selector "#cart-product-#{product.id}"
-      assert_equal 6, page.evaluate_script("metrics.length")
+      assert_equal 6, page.evaluate_script("metrics.filter(m => m.name !== 'home_shop_view').length")
       page.refresh
       assert_selector "#cart-product-#{product.id}"
       assert_empty page.evaluate_script("metrics")
@@ -53,21 +53,20 @@ class UmamiTest < ApplicationSystemTestCase
     Product.create!(YAML.safe_load_file(Rails.root.join("db/catalogue_21f.yml")).first.merge("active" => true))
     simulate_umami do
       visit root_path
-      assert_equal [ "/" ], page.evaluate_script("metrics.map(m => m.name || m.url)")
-      find("[data-home-shop-click]").click
-      page.evaluate_async_script(<<~JS)
-        const done = arguments[0]
-        const wait = setInterval(() => {
-          if (metrics.some(event => event.name === "home_shop_view")) {
-            clearInterval(wait)
-            done()
-          }
-        }, 10)
-      JS
-      assert_equal [ "/", "home_shop_click", "home_shop_view" ], page.evaluate_script("metrics.map(m => m.name || m.url)")
-      page.execute_script("window.scrollTo(0, 0)")
+      assert_equal "/", page.evaluate_script("metrics[0]?.url")
       page.execute_script("document.querySelector('#boutique').scrollIntoView()")
-      assert_equal 1, page.evaluate_script("metrics.filter(m => m.name === 'home_shop_view').length")
+      page.document.synchronize do
+        assert_equal 1, page.evaluate_script("metrics.filter(m => m.name === 'home_shop_view').length")
+      end
+      page.execute_script("window.scrollTo(0, 0)")
+      page.execute_script("window.svlHomeTurboProbe = true")
+      find("[data-home-shop-click]").click
+      assert_current_path shop_path
+      assert page.evaluate_script("window.svlHomeTurboProbe")
+      page.document.synchronize do
+        assert_equal [ "/", "home_shop_view", "home_shop_click", shop_path, "view_shop" ],
+          page.evaluate_script("metrics.map(m => m.name || m.url)")
+      end
       page.execute_script("localStorage.setItem('umami.disabled', '1')")
       visit shop_path
       assert_empty page.evaluate_script("metrics")

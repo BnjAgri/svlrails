@@ -43,7 +43,7 @@ class FrontendTest < ApplicationSystemTestCase
   end
 
   test "public navigation collapses on mobile and brand images load" do
-    page.current_window.resize_to(390, 844)
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: false)
     visit root_url
     assert_selector "body.svl-public"
     assert_equal "rgb(0, 68, 66)", page.evaluate_script('getComputedStyle(document.querySelector(".svl-header")).backgroundColor')
@@ -57,7 +57,16 @@ class FrontendTest < ApplicationSystemTestCase
     assert_no_selector "#customer-account.show"
     find("button[aria-label='Afficher le menu']").click
     assert_selector "#public-navigation.show"
-    assert_selector "button[aria-expanded='true']"
+    assert_selector ".navbar-toggler[aria-expanded='true']"
+    assert_no_selector "#spiruline-navigation-toggle"
+    within "#public-navigation" do
+      assert_equal [composition_path, consumption_path, questions_path, farm_path, blog_path],
+        all("a", count: 5).map { |link| URI(link[:href]).path }
+      find_link("Des questions ?", href: questions_path).send_keys(:enter)
+    end
+    assert_current_path questions_path
+    find(".navbar-toggler").click
+    assert_selector "#public-navigation a[aria-current='page']", text: /Des questions/i
     find(".svl-navbar-basket").click
     assert_selector "h1", text: "Votre panier"
     assert_selector "#public-navigation", visible: :hidden
@@ -74,12 +83,12 @@ class FrontendTest < ApplicationSystemTestCase
     click_link "Compte", href: order_history_path
     assert_current_path order_history_path
   ensure
-    page.current_window.resize_to(1400, 1000)
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
   test "Bootstrap and Stimulus work on the public homepage" do
     visit root_url
-    assert_selector "h1", text: "Spiruline artisanale à Pernes-les-Fontaines"
+    assert_selector "h1", text: "Spiruline artisanale française, cultivée au pied du Ventoux"
 
     # Exercise the real ES modules without adding demo controls to the homepage.
     page.execute_script <<~JS

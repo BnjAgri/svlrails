@@ -8,7 +8,7 @@ class FarmTest < ActionDispatch::IntegrationTest
     assert_select "body.svl-public"
     assert_select "nav a[href=?][aria-current=page]", farm_path, text: "Ma ferme"
     assert_select "footer.svl-footer"
-    assert_select "h1", count: 1, text: "Ma ferme"
+    assert_select "h1", count: 1, text: "Ma ferme : quinze ans de culture, d’innovation et de rigueur"
     assert_select ".svl-farm h3", count: 0
     assert_select ".svl-farm .svl-composition-subtitle", text: "100 % locale, pour une qualité optimale"
     assert_equal [ "Description", "Philosophie", "Médias" ], css_select(".svl-farm h2").map(&:text)

@@ -6,8 +6,9 @@ class CartTest < ActionDispatch::IntegrationTest
   end
 
   test "guest can view the cart and add a product from the homepage" do
+    @product.update!(sku: "SVL-COMP-100", net_weight_grams: 100)
     get root_path
-    assert_select "form[action=?]", cart_items_path
+    assert_select "#boutique form[action=?] input[name=product_id][value=?]", cart_items_path, @product.id.to_s
     get cart_path
     assert_response :success
     assert_select "#cart-subtotal", "0,00 €"

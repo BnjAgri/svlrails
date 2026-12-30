@@ -11,7 +11,7 @@ Augmenter les commandes payées, le panier moyen TTC et le chiffre d’affaires 
 | CRO-00 Audit initial et référence | Consigner le parcours, les règles appliquées, les mesures et la référence visuelle locale. |
 | CRO-01 Instrumentation Umami | Déployé sur Heroku v90. Le propriétaire a observé `view_shop` dans Umami Cloud. [Événements et rapports](ARCHITECTURE.md#événements-cro-01) |
 | CRO-02 Restructuration boutique | Validé et déployé sur Heroku v91. Boutique, FAQ et livraison offerte du lot de quatre sachets dans un panier mixte vérifiées en production. [Boutique et captures](ARCHITECTURE.md#cro-02--boutique) |
-| CRO-03 Optimisation accueil | Rendre l’accès aux produits et à la boutique plus direct dans la présentation du producteur. |
+| CRO-03 Optimisation accueil | Validé par le propriétaire. Livraison GitHub sur `cro`. Fusion et mise en production au plus tôt à la reprise du 3 janvier 2027, après analyse d’INFRA-01. [Accueil et captures](ARCHITECTURE.md#cro-03--accueil) |
 | CRO-04 Fiches produits | Clarifier les formats, prix, disponibilités et actions d’achat avec les contenus validés. Rappeler la durée et les conditions de conservation ainsi que la provenance de la dernière saison de production. |
 | CRO-05 Panier et ventes additionnelles | Rendre le total et le seuil de port lisibles. Évaluer les ajouts utiles avec le panier moyen et la conversion. |
 | CRO-06 Checkout | Réduire les abandons identifiés et préserver l’achat invité, le devis et le règlement vérifié. |

@@ -5,7 +5,7 @@ class FarmTest < ApplicationSystemTestCase
     [ 1440, 1200, 992, 768, 390 ].each do |width|
       page.current_window.resize_to(width, 1400)
       visit farm_url
-      assert_selector "h1", count: 1, text: "Ma ferme"
+      assert_selector "h1", count: 1, text: "Ma ferme : quinze ans de culture, d’innovation et de rigueur"
       assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Horizontal overflow at #{width}px"
       if width >= 1200
         assert_no_selector ".navbar-toggler"

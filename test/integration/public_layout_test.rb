@@ -18,12 +18,12 @@ class PublicLayoutTest < ActionDispatch::IntegrationTest
     ], css_select(".svl-editorial-card__heading").map(&:text)
     assert_equal %w[fatigue.gif douleur.gif sport.gif].map { |image| ActionController::Base.helpers.asset_path("legacy/#{image}") },
       css_select(".svl-editorial-card__image").map { |image| image["src"] }
-    assert_select "main h1", text: "Spiruline artisanale à Pernes-les-Fontaines", count: 1
-    assert_select "h1 + .svl-home-hero__tagline", text: "Cultivée sur ma ferme. Récoltée par mes soins. Vendue directement chez vous."
-    assert_select ".svl-home-hero__promise", text: /Une spiruline locale, une origine connue/
-    assert_select ".svl-home-cta[href='#boutique']", text: "Voir la boutique"
+    assert_select "main h1", text: "Spiruline artisanale française, cultivée au pied du Ventoux", count: 1
+    assert_select "h1 + .svl-home-hero__tagline", text: "De ma ferme à chez vous, sans intermédiaire."
+    assert_select ".svl-home-hero__description", text: /Depuis quinze ans.*Pernes-les-Fontaines/
+    assert_select ".svl-home-cta[href=?]", shop_path, text: "Choisir ma spiruline"
     assert_select ".svl-home-hero__farm[href=?]", farm_path, text: "Découvrir ma ferme"
-    assert_select ".svl-home-hero + .svl-editorial-section + #boutique"
+    assert_select ".svl-home-hero + #boutique + .svl-home-production + .svl-editorial-section"
     assert_select ".svl-editorial-card__body p", count: 5
 
     destinations = [

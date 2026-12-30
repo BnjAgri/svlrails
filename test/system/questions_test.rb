@@ -68,6 +68,7 @@ class QuestionsTest < ApplicationSystemTestCase
       assert_current_path shop_path
       find(".navbar-toggler").click if width < 1200
       within "nav" do
+        find("#spiruline-navigation-toggle").click if width >= 1200
         click_link "Des questions ?"
       end
       assert_current_path questions_path

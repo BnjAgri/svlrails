@@ -296,11 +296,9 @@ class ProductsTest < ActionDispatch::IntegrationTest
   test "duo adds two pots to the existing line with server prices and no separate product" do
     @pot.update!(price_cents: 4001)
     get root_path
-    assert_select ".svl-home-duo a[href=?]", shop_path(anchor: "duo-de-la-ferme")
-    assert_select ".svl-home-duo strong", text: "80,02 € TTC"
-    assert_equal %w[SVL-PAIL-P250 SVL-PAIL-S100 SVL-COMP-100 SVL-SPIRATHLON-110].map { |sku|
-      shop_product_path(slug: @products.find { |product| product.sku == sku }.slug)
-    }, css_select("#boutique .svl-product-card h3 a").map { |link| link["href"] }
+    assert_select "#boutique #duo-de-la-ferme", count: 0
+    assert_select "#boutique .svl-catalogue-card", count: 3
+    assert_select "#boutique #format-quatre-sachets .svl-catalogue-price", text: /66[[:space:]]€ TTC/
     get shop_path
     assert_select "#duo-de-la-ferme" do
       assert_select ".svl-catalogue-price", text: /80,02[[:space:]]€ TTC/

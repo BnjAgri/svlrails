@@ -89,7 +89,7 @@ Les trois paramètres UTM et leurs valeurs autorisées figurent dans [umami.js](
 
 | Événement | Déclencheur | Propriétés |
 | --- | --- | --- |
-| `home_shop_click` | Activation du CTA « Voir la boutique » de l’accueil. | — |
+| `home_shop_click` | Activation du CTA « Choisir ma spiruline » de l’accueil vers la boutique. | — |
 | `home_shop_view` | Entrée de la section marchande dans la fenêtre, une fois pendant la consultation mesurée. | — |
 | `view_shop` | Consultation de la boutique. | — |
 | `view_product` | Consultation d’une fiche publique. | `product`, SKU de la liste publique |
@@ -106,7 +106,7 @@ Pour `add_to_cart`, `quantity` est le nombre d’unités ajouté. `amount_eur` e
 ### Entonnoirs et exclusion du propriétaire
 
 1. Dans le site Umami, ouvrir **Funnel**, puis **Add funnel**. Filtrer les rapports d’audience sur le tag `browser`.
-2. Choisir **Triggered event** pour chaque étape. Pour le parcours en boutique, saisir `view_shop` → `add_to_cart` → `view_cart` → `begin_checkout` → `select_shipping`. Pour le parcours direct depuis l’accueil, utiliser `home_shop_view` → `add_to_cart` → `view_cart` → `begin_checkout`. Faire un rapport distinct `home_shop_click` → `home_shop_view` pour mesurer le CTA. La section peut aussi être atteinte par défilement.
+2. Choisir **Triggered event** pour chaque étape. Pour le parcours en boutique, saisir `view_shop` → `add_to_cart` → `view_cart` → `begin_checkout` → `select_shipping`. Pour le parcours direct depuis l’accueil, utiliser `home_shop_view` → `add_to_cart` → `view_cart` → `begin_checkout`. Depuis CRO-03, mesurer le CTA avec `home_shop_click` → `view_shop`. `home_shop_view` indique l’exposition à la section commerciale intégrée à l’accueil.
 3. Renseigner une fenêtre initiale de 60 minutes entre deux étapes et laisser l’ordre strict désactivé pour accepter les interactions intermédiaires. Enregistrer avec **Save** puis sélectionner la période. Pour le retrait, prolonger un rapport jusqu’à `select_pickup_point`. Le parcours à domicile passe directement du choix de livraison au paiement. Pour mesurer la contribution des fiches, créer un rapport dédié qui commence par `view_product`. [Funnel](https://docs.umami.is/docs/funnel)
 4. Consulter séparément les volumes de `begin_payment` et `purchase` avec le tag `server`. Les envois Solid Queue ne transportent aucun identifiant permettant de relier ces événements à une visite. Ces volumes ne forment pas les dernières étapes de l’entonnoir navigateur. Un échec du job ou du collecteur peut faire perdre une mesure. Les commandes payées vérifiées dans Rails font foi. [Envoi serveur](https://docs.umami.is/docs/guides/send-server-side-events)
 
@@ -177,3 +177,16 @@ Les fragments `#produits-unite`, `#formats-paillettes`, `#format-quatre-sachets`
 | Ordinateur, 1 440 × 900 | [Boutique avant](screenshots/cro-02/avant-1440.png) | [Boutique après](screenshots/cro-02/apres-1440.png) |
 
 Captures réalisées avec les quatre références du catalogue versionné, les photos et styles servis par Rails et des polices de repli pendant le blocage des connexions externes. Le rendu a été contrôlé à 320, 375, 390, 768, 1 024 et 1 440 px. Le prix et le bouton du premier produit tiennent dans l’écran à 320 × 640. Les prix et boutons des trois familles tiennent dans le premier écran à 1 024 × 768 et à 1 440 × 900. Les tests de parcours vérifient les sept offres de la boutique, les quantités, les totaux et l’attribution Umami simulée. [Tests de parcours](../test/system/storefront_corrections_test.rb)
+
+## CRO-03 — Accueil
+
+Le hero présente le producteur, le prix d’appel et le lien direct vers la boutique. Le prix d’appel correspond au moins cher des formats de 100 g achetables parmi les trois familles présentées. Il est omis si aucun format admissible n’est disponible. La section `#boutique` réutilise les cartes CRO-02 et le lot économique, avec quatre actions d’achat direct au catalogue de référence. Elle précède les éléments de confiance, les trois contenus éditoriaux dans l’ordre fatigue, douleurs et sport, puis le pied de page avec marché, points de vente et contact. Le portrait est agrandi sur ordinateur et le titre occupe toute la largeur sur mobile. Le lot économique prend la forme d’un bandeau horizontal sur ordinateur. Sur ordinateur, le logo est à gauche, « La spiruline », Ma ferme et Blog sont centrés, et Boutique, Panier et Compte sont à droite. Bootstrap gère le menu « La spiruline ». Sur mobile, les trois liens éditoriaux, Ma ferme et Blog sont accessibles directement dans le hamburger. Boutique, Compte et Panier restent accessibles quand il est fermé. [Accueil](../app/views/home/index.html.erb) · [Calcul du prix d’appel](../app/controllers/home_controller.rb)
+
+Le CTA du hero émet `home_shop_click` avant la navigation Turbo. L’exposition à la section intégrée émet `home_shop_view`. La boutique complète conserve `view_shop`. Les ajouts de l’accueil conservent la source `home`, et le lot l’offre `lot_4`. [Tests Umami](../test/system/umami_test.rb) · [Parcours accueil et panier](../test/system/homepage_test.rb)
+
+| Chrome local | Avant | Après |
+| --- | --- | --- |
+| Mobile, 375 × 812 | [Accueil avant](screenshots/cro-03/avant-375.png) | [Accueil après](screenshots/cro-03/apres-375.png) |
+| Ordinateur, 1 440 × 900 | [Accueil avant](screenshots/cro-03/avant-1440.png) | [Accueil après](screenshots/cro-03/apres-1440.png) |
+
+Le contrôle responsive couvre 320, 375, 390, 768, 1 024 et 1 440 px avec le catalogue de test et les assets servis par Rails. Les captures avant utilisent des polices de repli. Chrome a chargé Merriweather et Poppins, les polices de production de l’accueil, pour les captures finales. [Navigation ouverte sur ordinateur](screenshots/cro-03/navigation-1440.png) · [Navigation ouverte sur mobile](screenshots/cro-03/navigation-375.png)

@@ -1,5 +1,15 @@
 # Passation de SVL Rails — 30 décembre 2026
 
+## CRO-03 — Validé, fusion et déploiement en attente
+
+Sur `cro`, le hero affiche le prix du format de 100 g achetable le moins cher parmi les familles présentées et mène directement à `/boutique/`. La section historique `#boutique` réutilise les cartes CRO-02 pour les trois familles et le lot de quatre. Les éléments de confiance précèdent les contenus fatigue, douleurs et sport, puis le pied de page avec marché, revendeurs et contact. Boutique et Panier restent visibles avec le menu mobile fermé.
+
+La recette locale a contrôlé les six largeurs de référence, dont la visibilité du prix, du bouton d’achat du hero et de la navigation à 320 × 640. Les tests ciblés passent avec 38 tests et 924 assertions. Ils couvrent les ancres, le prix dynamique, le panier mixte, les navigations Turbo et l’attribution Umami simulée de l’accueil et de la boutique. Le dernier rejeu complet sur le diff validé passe avec **792 tests Rails et 17 624 assertions** et **68 tests Chrome et 1 918 assertions**, sans échec. RuboCop ciblé et contrôle du diff réussis. [Captures avant/après](ARCHITECTURE.md#cro-03--accueil)
+
+Les retouches de revue agrandissent le portrait sur ordinateur, laissent toute la largeur au titre sur mobile et mettent le lot de quatre en bandeau sur ordinateur. Sur ordinateur, le dropdown Bootstrap « La spiruline », Ma ferme et Blog sont centrés entre le logo et les accès Boutique, Panier et Compte. Sur mobile, le hamburger présente directement les cinq liens éditoriaux. Boutique, Compte et Panier restent visibles menu fermé. Ces accès et le hamburger se répartissent l’espace après le logo avec `flex-grow-1` et `justify-content-evenly` sur mobile. Le contrôle final passe aux six largeurs, dont 320 px menu fermé et ouvert. Le H1 de la page Ma ferme adopte le texte validé. Les captures finales emploient Merriweather et Poppins, chargées lors de la recette Chrome.
+
+Le propriétaire a validé CRO-03. Reprendre sur `cro`, au commit CRO-03 publié sur `origin/cro`, avec un arbre propre. `master` reste à `55304af3331ccf583e1ec54976942c836d11d87f` et Heroku à v92. À la reprise du **3 janvier 2027**, analyser d’abord le relevé H+24 d’INFRA-01 et consigner le résultat. La fusion dans `master` et le déploiement du SHA publié attendent cette analyse et le feu vert du propriétaire. CRO-04 reste à démarrer.
+
 ## INFRA-01 — Déployé sur Heroku v92, mesure à H+24
 
 Le propriétaire a confirmé que le démarrage de Ruby n’active pas YJIT explicitement. Le SHA publié `ef00cf91eab9fe339c576aaae61ddc3207ada9c3`, qui fixe `config.yjit = false` en production, a été déployé sur `svl-rails` en **v92**, le **30 décembre 2026 à 14 h 24 min 58 s (Europe/Paris)**. La release est réussie, le SHA Git Heroku concorde et `web.1` Basic est actif. L’accueil, `/up`, `/boutique/`, `/questions/` et `/cart` répondent en HTTP 200.

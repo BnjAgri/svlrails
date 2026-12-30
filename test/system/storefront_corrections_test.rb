@@ -41,7 +41,7 @@ class StorefrontCorrectionsTest < ApplicationSystemTestCase
       assert_operator contrast, :>=, 5.0, "Active navigation contrast at #{width}px: #{contrast}"
     end
 
-    active = find("nav a[aria-current=page]")
+    active = find("#spiruline-navigation-toggle.active")
     normal_color = active.evaluate_script("getComputedStyle(this).color")
     active.hover
     assert_not_equal normal_color, active.evaluate_script("getComputedStyle(this).color")
@@ -49,6 +49,10 @@ class StorefrontCorrectionsTest < ApplicationSystemTestCase
     active.send_keys(:arrow_right)
     assert active.evaluate_script("this.matches(':focus-visible')")
     assert_equal "solid", active.evaluate_script("getComputedStyle(this).outlineStyle")
+    active.send_keys(:arrow_down)
+    assert_selector "#spiruline-navigation.show a[href='#{composition_path}'][aria-current='page']:focus"
+    find("#spiruline-navigation a:focus").send_keys(:escape)
+    assert_selector "#spiruline-navigation-toggle[aria-expanded='false']:focus"
   ensure
     page.current_window.resize_to(1400, 1000)
   end
