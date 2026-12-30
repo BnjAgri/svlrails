@@ -1,6 +1,6 @@
 # Passation de SVL Rails — 30 décembre 2026
 
-## CRO-03 — Validé, fusion et déploiement en attente
+## CRO-03 — Validé et déployé sur Heroku v93
 
 Sur `cro`, le hero affiche le prix du format de 100 g achetable le moins cher parmi les familles présentées et mène directement à `/boutique/`. La section historique `#boutique` réutilise les cartes CRO-02 pour les trois familles et le lot de quatre. Les éléments de confiance précèdent les contenus fatigue, douleurs et sport, puis le pied de page avec marché, revendeurs et contact. Boutique et Panier restent visibles avec le menu mobile fermé.
 
@@ -8,15 +8,21 @@ La recette locale a contrôlé les six largeurs de référence, dont la visibili
 
 Les retouches de revue agrandissent le portrait sur ordinateur, laissent toute la largeur au titre sur mobile et mettent le lot de quatre en bandeau sur ordinateur. Sur ordinateur, le dropdown Bootstrap « La spiruline », Ma ferme et Blog sont centrés entre le logo et les accès Boutique, Panier et Compte. Sur mobile, le hamburger présente directement les cinq liens éditoriaux. Boutique, Compte et Panier restent visibles menu fermé. Ces accès et le hamburger se répartissent l’espace après le logo avec `flex-grow-1` et `justify-content-evenly` sur mobile. Le contrôle final passe aux six largeurs, dont 320 px menu fermé et ouvert. Le H1 de la page Ma ferme adopte le texte validé. Les captures finales emploient Merriweather et Poppins, chargées lors de la recette Chrome.
 
-Le propriétaire a validé CRO-03. Reprendre sur `cro`, au commit CRO-03 publié sur `origin/cro`, avec un arbre propre. `master` reste à `55304af3331ccf583e1ec54976942c836d11d87f` et Heroku à v92. À la reprise du **3 janvier 2027**, analyser d’abord le relevé H+24 d’INFRA-01 et consigner le résultat. La fusion dans `master` et le déploiement du SHA publié attendent cette analyse et le feu vert du propriétaire. CRO-04 reste à démarrer.
+Le propriétaire a autorisé le déploiement le 30 décembre. Le SHA `2589cd8270603a3728a97557aab997e86615a53c` a été intégré en avance rapide et publié sur `master`, puis déployé au même SHA sur `svl-rails`. La release **v93** est réussie, créée le **30 décembre 2026 à 15 h 14 min 00 s (Europe/Paris)**. `web.1` Basic est actif. L’accueil, `/up`, `/boutique/`, `/questions/`, `/ferme-local/` et `/cart` répondent en HTTP 200.
 
-## INFRA-01 — Déployé sur Heroku v92, mesure à H+24
+Chrome a vérifié le menu desktop au clavier, le hamburger à 320 px, le prix du hero, le CTA Turbo, la boutique et les ajouts directs dans un panier éphémère. Le Duo ajouté depuis la boutique affiche 79 € de produits. Le lot de quatre ajouté depuis l’accueil affiche 66 € livré à domicile. Les événements `home_shop_view`, `home_shop_click`, `view_shop` et les ajouts avec les sources `home` et `shop` ont été interceptés dans Chrome, sans envoi à Umami Cloud.
+
+Reprendre sur `cro`, synchronisée avec `master` au commit documentaire publié après recette. Heroku reste au SHA applicatif de v93. Le 3 janvier, analyser les métriques INFRA-01 en tenant compte du changement de release. CRO-04 reste à démarrer.
+
+## INFRA-01 — Activé sur v92, suivi poursuivi sur v93
 
 Le propriétaire a confirmé que le démarrage de Ruby n’active pas YJIT explicitement. Le SHA publié `ef00cf91eab9fe339c576aaae61ddc3207ada9c3`, qui fixe `config.yjit = false` en production, a été déployé sur `svl-rails` en **v92**, le **30 décembre 2026 à 14 h 24 min 58 s (Europe/Paris)**. La release est réussie, le SHA Git Heroku concorde et `web.1` Basic est actif. L’accueil, `/up`, `/boutique/`, `/questions/` et `/cart` répondent en HTTP 200.
 
 Le démarrage local en mode production confirme la valeur Rails à `false`. Le Ruby local est compilé sans YJIT. En production, la désactivation est attendue d’après la configuration publiée et la confirmation du propriétaire. L’état de YJIT dans le processus et l’exécution des jobs Solid Queue n’ont pas pu être mesurés directement. Puma et Solid Queue gardent leur configuration. Les suites locales finales passent avec 792 tests Rails et 68 tests Chrome. Le premier passage Rails avait un échec isolé sur l’expiration de la limitation de connexions, absent au rejeu complet.
 
-À partir du **31 décembre 2026 à 14 h 24 min 58 s (Europe/Paris)**, relever la première fenêtre de 24 h sous v92. La comparer à la référence sous v91 : moyenne **527 Mo**, maximum **588 Mo**, swap jusqu’à **environ 70 Mo**, R14 récurrents. Le nombre exact de R14, le p95 HTTP et les indicateurs historiques de Solid Queue sont indisponibles. Consigner le p95 et les indicateurs de jobs disponibles sous v92 comme premières observations. [Mesures et retour arrière](DECISIONS.md#infra-01--essai-sans-yjit)
+Avant le déploiement de v93, les logs système de `web.1` sous v92 ont livré **130 échantillons** du 30 décembre de **14 h 25 min 39 s à 15 h 12 min 55 s (Europe/Paris)**. Mémoire moyenne **365,59 Mo**, maximum **389,04 Mo**, swap maximal **0 Mo**, **0 R14 observé** dans le relevé. Cette fenêtre partielle est à conserver séparément. La référence communiquée sur 24 h sous v91 était de **527 Mo** en moyenne, **588 Mo** au maximum et jusqu’à **environ 70 Mo** de swap, avec des R14 récurrents. [Métriques système Heroku](https://devcenter.heroku.com/articles/log-runtime-metrics#memory-swap)
+
+Comparer les métriques le **3 janvier 2027**, avec des fenêtres identifiées par release et sans agréger v92 et v93. Le déploiement a interrompu la fenêtre initiale de 24 h sous v92. La configuration INFRA-01 est conservée dans v93. Le nombre exact de R14, le p95 HTTP et les indicateurs historiques de Solid Queue restent indisponibles pour v91. Consigner les mesures accessibles. [Mesures et retour arrière](DECISIONS.md#infra-01--essai-sans-yjit)
 
 ## CRO-02 — Validé et déployé sur Heroku v91
 
