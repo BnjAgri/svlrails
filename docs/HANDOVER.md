@@ -1,8 +1,12 @@
 # Passation de SVL Rails — 30 décembre 2026
 
-## INFRA-01 — Validé, déploiement en attente
+## INFRA-01 — Déployé sur Heroku v92, mesure à H+24
 
-L’essai local ajoute `config.yjit = false` en production. Le Procfile et le dépôt ne contiennent aucune activation explicite de YJIT au lancement. La vérification du lancement effectif sur Heroku reste à faire via un accès qui limite la lecture aux paramètres concernés. La référence mémoire, les contrôles à H+24 et le retour arrière sont consignés dans [INFRA-01](DECISIONS.md#infra-01--essai-sans-yjit). Le démarrage local en mode production confirme la valeur Rails à `false`. Le binaire Ruby local ne dispose pas de YJIT. Les suites finales passent avec 792 tests Rails et 68 tests Chrome. Le premier passage Rails avait un échec isolé sur l’expiration de la limitation de connexions, absent au rejeu complet. Diff validé par le propriétaire. Avant le déploiement, confirmer les options Ruby effectives et relever le p95 HTTP et les indicateurs agrégés de Solid Queue. Heroku reste sur v91.
+Le propriétaire a confirmé que le démarrage de Ruby n’active pas YJIT explicitement. Le SHA publié `ef00cf91eab9fe339c576aaae61ddc3207ada9c3`, qui fixe `config.yjit = false` en production, a été déployé sur `svl-rails` en **v92**, le **30 décembre 2026 à 14 h 24 min 58 s (Europe/Paris)**. La release est réussie, le SHA Git Heroku concorde et `web.1` Basic est actif. L’accueil, `/up`, `/boutique/`, `/questions/` et `/cart` répondent en HTTP 200.
+
+Le démarrage local en mode production confirme la valeur Rails à `false`. Le Ruby local est compilé sans YJIT. En production, la désactivation est attendue d’après la configuration publiée et la confirmation du propriétaire. L’état de YJIT dans le processus et l’exécution des jobs Solid Queue n’ont pas pu être mesurés directement. Puma et Solid Queue gardent leur configuration. Les suites locales finales passent avec 792 tests Rails et 68 tests Chrome. Le premier passage Rails avait un échec isolé sur l’expiration de la limitation de connexions, absent au rejeu complet.
+
+À partir du **31 décembre 2026 à 14 h 24 min 58 s (Europe/Paris)**, relever la première fenêtre de 24 h sous v92. La comparer à la référence sous v91 : moyenne **527 Mo**, maximum **588 Mo**, swap jusqu’à **environ 70 Mo**, R14 récurrents. Le nombre exact de R14, le p95 HTTP et les indicateurs historiques de Solid Queue sont indisponibles. Consigner le p95 et les indicateurs de jobs disponibles sous v92 comme premières observations. [Mesures et retour arrière](DECISIONS.md#infra-01--essai-sans-yjit)
 
 ## CRO-02 — Validé et déployé sur Heroku v91
 
