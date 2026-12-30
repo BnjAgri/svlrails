@@ -9,8 +9,11 @@
   </div>
   <%= render "products/availability", product: product %>
   <p class="svl-catalogue-price"><%= shop_display_price(price) %> <small>TTC</small></p>
+  <% if (unit_price = shop_price_per_100g(price, product.net_weight_grams && product.net_weight_grams * 2)) %>
+    <p class="svl-sachet-format__unit-price"><%= unit_price %></p>
+  <% end %>
   <% if relay_threshold && price >= relay_threshold %>
-    <p class="svl-duo__delivery">Livraison offerte en relais au prix affiché.</p>
+    <%= render "products/offer_delivery", message: "Livraison offerte en Point Relais ou Locker" %>
   <% end %>
   <div class="svl-sachet-format__actions">
     <%= render "products/purchase", product: product, quantity: 2, offer: "duo", button_label: "Ajouter le Duo — 2 pots" %>

@@ -6,8 +6,8 @@ class QuestionsTest < ApplicationSystemTestCase
       page.current_window.resize_to(width, 1400)
       visit questions_url
       assert_selector "h1", count: 1, text: "Questions - Réponses"
-      assert_selector ".svl-questions h2", count: 6
-      assert_selector ".svl-questions-answer", count: 6
+      assert_selector ".svl-questions h2", count: 7
+      assert_selector ".svl-questions-answer", count: 7
       assert_no_text "Banaste"
       assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "Horizontal overflow at #{width}px"
       if width >= 1200
@@ -28,7 +28,7 @@ class QuestionsTest < ApplicationSystemTestCase
           assert_equal index.even?, leftmost.has_selector?("img")
         else
           assert_operator positions[1]["top"], :>=, positions[0]["bottom"]
-          assert_equal [ true, false, false, true, true, true ].fetch(index), columns.first.has_selector?("img")
+          assert_equal index.even?, columns.first.has_selector?("img")
         end
       end
       all("img").each do |image|
@@ -82,8 +82,8 @@ class QuestionsTest < ApplicationSystemTestCase
   test "all FAQ answers are visible with page JavaScript disabled" do
     page.driver.browser.execute_cdp("Emulation.setScriptExecutionDisabled", value: true)
     visit questions_url
-    assert_selector ".svl-questions h2", count: 6
-    assert_selector ".svl-questions-answer", count: 6
+    assert_selector ".svl-questions h2", count: 7
+    assert_selector ".svl-questions-answer", count: 7
     assert_text "En un mot, non…"
     assert_text "Duo de la Ferme"
     assert_selector ".svl-questions-contact a[href^='mailto:']"

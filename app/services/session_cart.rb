@@ -41,8 +41,7 @@ class SessionCart
   end
 
   def paillettes_loyalty_order?
-    entries = items
-    entries.one? && entries.first.available? && entries.first.paillettes_loyalty_lot?
+    items.any? { |item| item.available? && item.paillettes_loyalty_lot? }
   end
 
   def add(product_id, quantity = 1, up_to_limit: false)

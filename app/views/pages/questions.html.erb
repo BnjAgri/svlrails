@@ -11,7 +11,7 @@
     <div class="svl-home-width">
       <div class="row svl-composition-row align-items-start">
         <div class="col-lg-8">
-          <p class="svl-composition-subtitle svl-consumption-subtitle">Pourquoi ne proposez-vous pas de gélules ?</p>
+          <p class="svl-composition-subtitle svl-consumption-subtitle">Tout savoir sur ma spiruline</p>
           <h1 id="questions-heading">Questions - Réponses</h1>
         </div>
         <div class="col-lg-4">
@@ -26,55 +26,21 @@
 
   <div class="svl-composition-content">
     <div class="svl-home-width">
-      <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-1">
+      <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-conservation">
         <div class="col-lg-3">
-          <%= image_tag "legacy/Q_paillettes02.png", alt: "Comparaison visuelle entre comprimés et spiruline en paillettes", width: 220, height: 327, class: "img-fluid svl-questions-image", loading: "lazy" %>
+          <%= image_tag "legacy/conservation-2-ans.webp", alt: "Calendrier portant la mention 2 ans", width: 320, height: 320, class: "img-fluid svl-questions-image", loading: "lazy" %>
         </div>
         <div class="col-lg-9">
           <div class="svl-composition-card">
-            <h2 id="question-1">Pourquoi ne proposez-vous pas de gélules ?</h2>
+            <h2 id="question-conservation">Combien de temps puis-je conserver ma spiruline ?</h2>
             <div class="svl-composition-card__body svl-questions-answer">
-              <p>Que ce soit chez moi ou ailleurs, privilégiez toujours la spiruline française en paillettes. Il faut savoir que plus de 80% de la spiruline vendue en France est importée de pays comme la Chine ou l’Inde, offrant de confortables marges aux pharmacies et magasins Bio. Le problème, outre la provenance de cette spiruline industrielle, c’est le mode de séchage qui est alors automatisé, à plus de 200°C. Evidemment cette température va fortement altérer les vitamines et protéines que vous êtes en droit d’attendre. C’est ce genre de spiruline que vous retrouverez en poudre, en gélules ou comprimés, et cela se vend à tour de bras ! Donc, une fois de plus, pour ne pas vous faire avoir, exigez des paillettes. Une bonne spiruline étant très douce au goût et à l’odeur, vous serez gagnants sur tous les tableaux en consommant local, de qualité, pour le même prix qu’une vilaine spiruline chinoise en gélules.</p>
+              <p>Ma spiruline se conserve deux ans après sa récolte, à l’abri de la chaleur, de la lumière et de l’humidité. Ma saison de production s’étend d’avril à fin septembre et je commercialise toujours la spiruline issue de ma dernière saison. Vous pouvez donc acheter plusieurs mois de consommation sans crainte de dépasser la date de durabilité minimale indiquée sur l’emballage.</p>
             </div>
           </div>
-          <p class="svl-composition-actions"><%= link_to "composition spiruline", composition_path, class: "svl-composition-link text-uppercase" %></p>
-        </div>
-      </section>
-
-      <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-4">
-        <div class="col-lg-9">
-          <div class="svl-composition-card">
-            <h2 id="question-4">Où retrouver vos produits ?</h2>
-            <div class="svl-composition-card__body svl-questions-answer">
-              <p>Sur Internet, dans <%= link_to "la boutique de la ferme", shop_path %>.</p>
-              <p>Pour les Vauclusiens ou les visiteurs de passage, je suis présent chaque samedi matin sur le <strong>marché de Pernes les Fontaines</strong> et serai ravi de répondre à toutes vos questions.</p>
-              <p>Vous pouvez aussi retrouver mes produits chez mes revendeurs. <%= link_to "Voir les points de vente", stockists_path %>.</p>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-3">
-          <%= image_tag "legacy/Packaging12-228x185-1.png", alt: "Sachets de spiruline Ventoux Luberon et de Spirathlon", width: 228, height: 185, class: "img-fluid svl-questions-image", loading: "lazy" %>
-        </div>
-      </section>
-
-      <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-2">
-        <div class="col-lg-9">
-          <div class="svl-composition-card">
-            <h2 id="question-2">On peut visiter ?</h2>
-            <div class="svl-composition-card__body svl-questions-answer">
-              <p>En un mot, non… La question revient plusieurs dizaines de fois par semaine. Pensez qu’en saison de récoltes, d’Avril à Octobre chez moi, les journées de travail durent plus de 14h avec 50°C sous la serre. Comment concilier ce travail rigoureux et éprouvant avec un accueil pédagogique et bienveillant ? La ferme est un lieu de travail et j’entends poursuivre le meilleur travail possible dans les meilleures conditions possibles, car la qualité en dépend ! Pour les visites locales, je vous recommande vivement l’Office du Tourisme de Pernes qui fait un travail admirable.</p>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-3 order-lg-first">
-          <%= image_tag "legacy/Q_visite.png", alt: "Illustration d’un village sous le soleil", width: 320, height: 321, class: "img-fluid svl-questions-image", loading: "lazy" %>
         </div>
       </section>
 
       <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-3">
-        <div class="col-lg-3 order-lg-last">
-          <%= image_tag "legacy/Q_gout.png", alt: "Illustration d’un boulanger tenant une pelle à pain", width: 320, height: 372, class: "img-fluid svl-questions-image", loading: "lazy" %>
-        </div>
         <div class="col-lg-9">
           <div class="svl-composition-card">
             <h2 id="question-3">Pourquoi deux spirulines de deux fermes différentes n’ont-elles rien à voir ?</h2>
@@ -85,12 +51,28 @@
           </div>
           <p class="svl-composition-actions"><%= link_to "ma ferme", farm_path, class: "svl-composition-link text-uppercase" %></p>
         </div>
+        <div class="col-lg-3">
+          <%= image_tag "legacy/Q_gout.png", alt: "Illustration d’un boulanger tenant une pelle à pain", width: 320, height: 372, class: "img-fluid svl-questions-image", loading: "lazy" %>
+        </div>
+      </section>
+
+      <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-4">
+        <div class="col-lg-3">
+          <%= image_tag "legacy/Packaging12-228x185-1.png", alt: "Sachets de spiruline Ventoux Luberon et de Spirathlon", width: 228, height: 185, class: "img-fluid svl-questions-image", loading: "lazy" %>
+        </div>
+        <div class="col-lg-9">
+          <div class="svl-composition-card">
+            <h2 id="question-4">Où retrouver vos produits ?</h2>
+            <div class="svl-composition-card__body svl-questions-answer">
+              <p>Sur Internet, dans <%= link_to "la boutique de la ferme", shop_path %>.</p>
+              <p>Pour les Vauclusiens ou les visiteurs de passage, je suis présent chaque samedi matin sur le <strong>marché de Pernes les Fontaines</strong> et serai ravi de répondre à toutes vos questions.</p>
+              <p>Vous pouvez aussi retrouver mes produits chez mes revendeurs. <%= link_to "Voir les points de vente", stockists_path %>.</p>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section class="row svl-composition-row svl-questions-row" aria-labelledby="mondial-relay">
-        <div class="col-lg-3">
-          <%= image_tag "legacy/retrait-colis-locker.webp", alt: "Une personne retire un colis dans une consigne automatique", width: 600, height: 600, class: "img-fluid svl-questions-image", loading: "lazy" %>
-        </div>
         <div class="col-lg-9">
           <div class="svl-composition-card">
             <h2 id="mondial-relay">Pourquoi ai-je choisi Mondial Relay ?</h2>
@@ -99,14 +81,18 @@
               <p>J’ai donc choisi Mondial Relay pour continuer à vous proposer ma spiruline à un prix raisonnable, tout en maîtrisant les frais de livraison. Vous pouvez désormais récupérer votre commande chez un commerçant de proximité ou dans une consigne automatique (Locker).</p>
               <p>De nombreux Lockers sont accessibles <strong class="text-nowrap">24 h/24 et 7 j/7</strong>. Plus besoin d’attendre le livreur ou de gérer un avis de passage : vous retirez votre colis à votre convenance grâce au code reçu par SMS ou par e-mail. Vous disposez de 5 jours calendaires pour récupérer votre colis.</p>
               <p><strong>Livraison à 3,50 €</strong> en Point Relais ou Locker. <strong>La livraison en Point Relais ou Locker est offerte dès 60 € d’achat après remise.</strong> Si vous préférez recevoir votre spiruline directement chez vous, cette possibilité reste disponible pour 5,90 €.</p>
+              <p>Avec exactement quatre sachets de paillettes de 100 g, la livraison est offerte à domicile, en Point Relais ou en Locker, même avec d’autres produits dans le panier.</p>
             </div>
           </div>
           <p class="svl-composition-actions"><%= link_to "Voir la boutique", shop_path, class: "svl-composition-link" %></p>
         </div>
+        <div class="col-lg-3">
+          <%= image_tag "legacy/retrait-colis-locker.webp", alt: "Une personne retire un colis dans une consigne automatique", width: 600, height: 600, class: "img-fluid svl-questions-image", loading: "lazy" %>
+        </div>
       </section>
 
       <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-5">
-        <div class="col-lg-3 order-lg-last">
+        <div class="col-lg-3">
           <%= image_tag "legacy/boites.jpg", alt: "Pots de spiruline Ventoux Luberon et de Spirathlon", width: 320, height: 256, class: "img-fluid svl-questions-image", loading: "lazy" %>
         </div>
         <div class="col-lg-9">
@@ -114,6 +100,35 @@
             <h2 id="question-5">Puis-je acheter un pot de spiruline en ligne ?</h2>
             <div class="svl-composition-card__body svl-questions-answer">
               <p>Oui. Je propose mes paillettes en pot de 250 g, à l’unité ou par deux dans le Duo de la Ferme. Retrouvez les pots et les sachets dans <%= link_to "la boutique de la ferme", shop_path %>.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-1">
+        <div class="col-lg-9">
+          <div class="svl-composition-card">
+            <h2 id="question-1">Pourquoi ne proposez-vous pas de gélules ?</h2>
+            <div class="svl-composition-card__body svl-questions-answer">
+              <p>Que ce soit chez moi ou ailleurs, privilégiez toujours la spiruline française en paillettes. Il faut savoir que plus de 80% de la spiruline vendue en France est importée de pays comme la Chine ou l’Inde, offrant de confortables marges aux pharmacies et magasins Bio. Le problème, outre la provenance de cette spiruline industrielle, c’est le mode de séchage qui est alors automatisé, à plus de 200°C. Evidemment cette température va fortement altérer les vitamines et protéines que vous êtes en droit d’attendre. C’est ce genre de spiruline que vous retrouverez en poudre, en gélules ou comprimés, et cela se vend à tour de bras ! Donc, une fois de plus, pour ne pas vous faire avoir, exigez des paillettes. Une bonne spiruline étant très douce au goût et à l’odeur, vous serez gagnants sur tous les tableaux en consommant local, de qualité, pour le même prix qu’une vilaine spiruline chinoise en gélules.</p>
+            </div>
+          </div>
+          <p class="svl-composition-actions"><%= link_to "composition spiruline", composition_path, class: "svl-composition-link text-uppercase" %></p>
+        </div>
+        <div class="col-lg-3">
+          <%= image_tag "legacy/Q_paillettes02.png", alt: "Comparaison visuelle entre comprimés et spiruline en paillettes", width: 220, height: 327, class: "img-fluid svl-questions-image", loading: "lazy" %>
+        </div>
+      </section>
+
+      <section class="row svl-composition-row svl-questions-row" aria-labelledby="question-2">
+        <div class="col-lg-3">
+          <%= image_tag "legacy/Q_visite.png", alt: "Illustration d’un village sous le soleil", width: 320, height: 321, class: "img-fluid svl-questions-image", loading: "lazy" %>
+        </div>
+        <div class="col-lg-9">
+          <div class="svl-composition-card">
+            <h2 id="question-2">On peut visiter ?</h2>
+            <div class="svl-composition-card__body svl-questions-answer">
+              <p>En un mot, non… La question revient plusieurs dizaines de fois par semaine. Pensez qu’en saison de récoltes, d’avril à fin septembre chez moi, les journées de travail durent plus de 14h avec 50°C sous la serre. Comment concilier ce travail rigoureux et éprouvant avec un accueil pédagogique et bienveillant ? La ferme est un lieu de travail et j’entends poursuivre le meilleur travail possible dans les meilleures conditions possibles, car la qualité en dépend ! Pour les visites locales, je vous recommande vivement l’Office du Tourisme de Pernes qui fait un travail admirable.</p>
             </div>
           </div>
           <p class="svl-composition-actions svl-composition-deferred">D'autres questions ?</p>

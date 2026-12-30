@@ -34,6 +34,32 @@ class PaillettesLotCheckoutTest < ActiveSupport::TestCase
       assert_equal 0, payload.dig("shipping_options", 0, "shipping_rate_data", "fixed_amount", "amount")
       assert_equal 6600, stripe_total(payload)
     end
+
+    test "four sachets and a pot keep free #{kind} delivery through Stripe" do
+      set_quantity(4)
+      pot = Product.create!(name: "Pot fictif 250 g", sku: "SVL-PAIL-P250", slug: "pot-fictif-250g",
+        price_cents: 3950, active: true, net_weight_grams: 250, shipping_weight_grams: 289)
+      @products << pot
+      cart = SessionCart.new(@browser)
+      cart.add(pot.id)
+      prepare_parcel(cart)
+      @relay.kind = kind if kind == "locker"
+      @request = Delivery::Request.new(DeliveryFakes.attributes.merge(mode: "home")) if kind == "home"
+      assert_equal 10550, cart.subtotal_cents
+
+      fiscal = CommercialPolicy.load.fiscal_for(country_code: "FR", department_code: "84")
+      service = checkout(fiscal: fiscal)
+      selection = token
+      quote = service.quote!(request: @request, token: selection)
+      @order = service.create!(quote_digest: quote.quote_digest, request: @request, token: selection)
+      @orders << @order
+
+      assert_equal [ 10950, 400, 0, 10550 ], @order.attributes.values_at("subtotal_cents", "discount_cents", "shipping_cents", "total_cents")
+      assert_equal kind, @order.delivery_snapshot.dig("selection", "service", "kind")
+      payload = stripe_payload
+      assert_equal 0, payload.dig("shipping_options", 0, "shipping_rate_data", "fixed_amount", "amount")
+      assert_equal 10550, stripe_total(payload)
+    end
   end
 
   test "cart persisted order tax and Stripe request agree on the 150 euro lot" do
@@ -115,13 +141,19 @@ class PaillettesLotCheckoutTest < ActiveSupport::TestCase
 
   def set_quantity(quantity)
     @browser[:cart] = { @product.id.to_s => quantity }
+    prepare_parcel(SessionCart.new(@browser))
+  end
+
+  def prepare_parcel(cart)
     # Real packaging selection; only sender and carrier responses are synthetic.
     configuration = Delivery::SendcloudConfiguration.new(
       shipping_option_code: Delivery::SendcloudConfiguration::RELAY_OPTION, contract_mode: "sendcloud",
       sender_street: "1 rue Fictive", sender_postcode: "84000", sender_city: "Ville de test")
     @parcels = Delivery::CartParcelProfiles.new(configuration: configuration)
-    profile = @parcels.for_lines!([ { "sku" => @product.sku, "quantity" => quantity,
-      "net_weight_grams" => 100, "shipping_weight_grams" => 110 } ])
+    lines = cart.items.map do |item|
+      item.product.attributes.slice("sku", "net_weight_grams", "shipping_weight_grams").merge("quantity" => item.quantity)
+    end
+    profile = @parcels.for_lines!(lines)
     @relay.overrides["contract_reference"] = profile.configuration.profile_reference
     @home.overrides["contract_reference"] = profile.configuration.profile_reference
   end

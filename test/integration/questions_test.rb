@@ -10,18 +10,21 @@ class QuestionsTest < ActionDispatch::IntegrationTest
     assert_select "footer.svl-footer"
     assert_select "h1", count: 1, text: "Questions - Réponses"
     assert_select ".svl-questions h3", count: 0
-    assert_select ".svl-questions .svl-composition-subtitle", text: "Pourquoi ne proposez-vous pas de gélules ?"
+    assert_select ".svl-questions .svl-composition-subtitle", text: "Tout savoir sur ma spiruline"
     assert_equal [
-      "Pourquoi ne proposez-vous pas de gélules ?",
-      "Où retrouver vos produits ?",
-      "On peut visiter ?",
+      "Combien de temps puis-je conserver ma spiruline ?",
       "Pourquoi deux spirulines de deux fermes différentes n’ont-elles rien à voir ?",
+      "Où retrouver vos produits ?",
       "Pourquoi ai-je choisi Mondial Relay ?",
-      "Puis-je acheter un pot de spiruline en ligne ?"
+      "Puis-je acheter un pot de spiruline en ligne ?",
+      "Pourquoi ne proposez-vous pas de gélules ?",
+      "On peut visiter ?"
     ], css_select(".svl-questions h2").map(&:text)
-    assert_select ".svl-questions-answer", count: 6
-    assert_select ".svl-questions-answer p", count: 12
+    assert_select ".svl-questions-answer", count: 7
+    assert_select "#question-2 + .svl-questions-answer", text: /d’avril à fin septembre/
+    assert_select "#question-conservation + .svl-questions-answer p", text: /deux ans après sa récolte.*date de durabilité minimale/
     assert_select "#mondial-relay + .svl-questions-answer", text: /5 jours calendaires.*60 € d’achat après remise.*5,90 €/m
+    assert_select "#mondial-relay + .svl-questions-answer p", text: /exactement quatre sachets de paillettes de 100[[:space:]]g.*même avec d’autres produits/
     assert_equal [ "24 h/24 et 7 j/7", "Livraison à 3,50 €", "La livraison en Point Relais ou Locker est offerte dès 60 € d’achat après remise." ],
       css_select("#mondial-relay + .svl-questions-answer strong").map(&:text)
     assert_select "section[aria-labelledby=mondial-relay] a[href=?]", shop_path, text: "Voir la boutique"
@@ -42,8 +45,8 @@ class QuestionsTest < ActionDispatch::IntegrationTest
     assert_select "link[rel=canonical][href='https://www.spiruline-ventoux-luberon.fr/questions/']"
 
     images = css_select(".svl-questions img")
-    assert_equal 7, images.size
-    %w[Q_illust.png Q_paillettes02.png Packaging12-228x185-1.png Q_visite.png Q_gout.png retrait-colis-locker.webp boites.jpg].zip(images).each do |filename, image|
+    assert_equal 8, images.size
+    %w[Q_illust.png conservation-2-ans.webp Q_gout.png Packaging12-228x185-1.png retrait-colis-locker.webp boites.jpg Q_paillettes02.png Q_visite.png].zip(images).each do |filename, image|
       assert_equal ActionController::Base.helpers.asset_path("legacy/#{filename}"), image["src"]
       assert image["alt"].present?
       get image["src"]

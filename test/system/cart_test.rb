@@ -56,8 +56,9 @@ class CartSystemTest < ApplicationSystemTestCase
       within("#shop-product-#{pot.id}") { click_button "Ajouter 1 pot" }
       assert_current_path cart_path
       assert_selector "#cart-subtotal", exact_text: "105,50 €"
-      assert_selector "#cart-total-home", exact_text: "111,40 €"
-      assert_no_selector "#cart-loyalty-delivery"
+      assert_selector "#cart-total-relay", exact_text: "105,50 €"
+      assert_selector "#cart-total-home", exact_text: "105,50 €"
+      assert_selector "#cart-loyalty-delivery"
       assert_selector ".svl-cart-line img", count: 2
       assert_text "Tarif fidélité appliqué pour les quatre sachets."
       assert_no_text "Sachet souple — 100 g"
@@ -72,10 +73,14 @@ class CartSystemTest < ApplicationSystemTestCase
         click_button "Modifier"
       end
       assert_selector "#cart-subtotal", exact_text: "145,00 €"
+      assert_selector "#cart-total-home", exact_text: "145,00 €"
       assert_cart_quantity(6)
       sachet = @products.fetch("SVL-PAIL-S100")
       within("#cart-product-#{sachet.id}") { click_button "Supprimer" }
       assert_no_selector "#cart-product-#{sachet.id}"
+      assert_selector "#cart-total-home", exact_text: "84,90 €"
+      assert_selector "#cart-total-relay", exact_text: "79,00 €"
+      assert_no_selector "#cart-loyalty-delivery"
       assert_cart_quantity(2)
       click_button "Vider le panier"
       assert_text "Votre panier est vide."

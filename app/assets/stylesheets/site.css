@@ -532,18 +532,36 @@
 .svl-public .svl-shop .svl-catalogue-card h3 { font-family: var(--svl-editorial-font); color: var(--svl-header); font-size: clamp(1.05rem, 2vw, 1.3rem); line-height: 1.25; margin-bottom: 6px; }
 .svl-public .svl-shop-family { color: var(--svl-header); font-size: .8125rem; font-weight: 700; margin-bottom: 4px; }
 .svl-public .svl-shop-description { font-size: .875rem; line-height: 1.4; margin-bottom: 6px; }
-.svl-public .svl-shop-duration { display: flex; align-items: flex-start; gap: 6px; color: #47564f; font-size: .8125rem; line-height: 1.35; margin: 2px 0 8px; }
+.svl-public .svl-shop-duration { display: flex; align-items: flex-start; gap: 6px; color: var(--svl-header); font-size: .8125rem; font-weight: 500; line-height: 1.35; margin: 2px 0 8px; }
 .svl-public .svl-shop-duration svg { flex: 0 0 16px; }
 .svl-public .svl-shop .svl-catalogue-price { margin: 6px 0 10px; }
 .svl-public .svl-shop .svl-catalogue-card .svl-catalogue-price { margin-top: auto; padding-top: 3px; line-height: 1.25; }
 .svl-public .svl-shop .svl-catalogue-card .svl-catalogue-format { display: block; font-weight: 400; }
-.svl-public .svl-shop-saving { color: var(--svl-header); font-weight: 600; font-size: .875rem; margin-bottom: 8px; }
+.svl-public .svl-shop .svl-shop-saving {
+  width: fit-content;
+  margin: 4px 0;
+  padding: 2px 8px;
+  border: 1px solid #aeb8a1;
+  border-radius: 4px;
+  background: #edf1e4;
+  color: var(--svl-header);
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.svl-public .svl-shop .svl-shop-offer-note { margin: 0; color: #47564f; font-size: .8125rem; line-height: 1.4; }
+.svl-public .svl-shop-offer-delivery { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 8px; }
+.svl-public .svl-shop-offer-delivery svg { flex: 0 0 18px; color: var(--svl-header); }
+.svl-public .svl-shop-offer-delivery .svl-duo__delivery { margin: 0; font-size: .875rem; font-weight: 500; line-height: 1.4; }
 .svl-public .svl-shop-card-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
 .svl-public .svl-shop-regular > div > .svl-catalogue-card { height: 100%; }
 .svl-public .svl-shop .svl-sachet-format { margin: 0; padding: clamp(14px, 2vw, 22px); }
 .svl-public .svl-shop .svl-sachet-format .svl-sachet-format__heading { grid-template-columns: clamp(84px, 16vw, 132px) minmax(0, 1fr); align-items: center; }
 .svl-public .svl-shop #duo-de-la-ferme .svl-sachet-format__photo { aspect-ratio: 1; }
-.svl-public .svl-shop .svl-sachet-format__unit-price { margin-bottom: 8px; font-size: .875rem; }
+.svl-public .svl-shop .svl-sachet-format .svl-catalogue-price { margin-bottom: 0; line-height: 1.25; }
+.svl-public .svl-shop .svl-sachet-format__unit-price { margin: 4px 0; color: #47564f; font-size: .875rem; font-weight: 400; line-height: 1.4; }
+.svl-public .svl-shop-regular .svl-catalogue-card .svl-catalogue-price { margin-bottom: 0; }
+.svl-public .svl-shop-regular .svl-catalogue-card__actions { padding-top: 8px; }
 .svl-public .svl-shop .svl-sachet-format--loyalty { background: var(--svl-accent); }
 .svl-public .svl-shop .svl-shop-bulk .svl-sachet-format { background: #fff; border: 1px solid #dce2d4; }
 .svl-public .svl-shop-reassurance { border-top: 1px solid #dce2d4; padding-top: 20px; }
@@ -553,6 +571,7 @@
   .svl-public .svl-shop .svl-shop-families { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .svl-public .svl-shop .svl-shop-regular { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
   .svl-public .svl-shop-regular .svl-catalogue-card > .svl-catalogue-image { height: 115px; }
+  .svl-public .svl-shop .svl-shop-bulk .svl-sachet-format__heading { min-height: clamp(84px, 16vw, 132px); }
   /* Match the pot card's link row below its purchase button. */
   .svl-public .svl-shop .svl-shop-regular:has(> #pot-250-g) > .svl-sachet-format { padding-bottom: 48px; }
 }

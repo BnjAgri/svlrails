@@ -15,7 +15,13 @@
   <%= render "products/availability", product: product %>
   <p class="svl-catalogue-price"><%= compact ? shop_display_price(price) : shop_price(price) %> <small><%= compact ? "TTC" : "TTC les dix sachets" %></small></p>
   <% if compact %>
-    <% if saving.positive? %><p class="svl-shop-saving">Économisez <%= shop_display_price(saving) %> par rapport à l’achat à l’unité</p><% end %>
+    <%= render "products/lot_saving", price: price, saving: saving %>
+    <% if (unit_price = shop_price_per_100g(price, product.net_weight_grams && product.net_weight_grams * quantity)) %>
+      <p class="svl-sachet-format__unit-price"><%= unit_price %></p>
+    <% end %>
+    <% if relay_threshold && price >= relay_threshold %>
+      <%= render "products/offer_delivery", message: "Livraison offerte en Point Relais ou Locker" %>
+    <% end %>
   <% else %>
     <p class="svl-sachet-format__unit-price"><%= shop_price(price) %>/kg</p>
     <p>Économisez <%= shop_price(saving) %> par rapport à dix sachets achetés individuellement. Le tarif du lot s’applique automatiquement au panier.</p>

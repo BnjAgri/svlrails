@@ -44,17 +44,21 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_select ".svl-shop-delivery a[href=?]", questions_path(anchor: "mondial-relay"), text: "Modalités de livraison"
     assert_select ".svl-shop-delivery", text: /À domicile 5,90[[:space:]]€.*Point[[:space:]]Relais ou Locker 3,50[[:space:]]€.*60[[:space:]]€ d’achats/m
     assert_select ".svl-shop-origin", text: "Cultivée en Provence, vendue directement par son producteur."
+    assert_select "#bulk-heading + p", text: "Issue de ma dernière saison de production, ma spiruline se conserve jusqu’à 2 ans après sa récolte."
     assert_select "#produits-unite .svl-shop-duration", text: /≈[[:space:]]1[[:space:]]mois de cure/, count: 3
     assert_select "#pot-250-g .svl-shop-duration", text: /≈[[:space:]]2,5[[:space:]]à[[:space:]]3[[:space:]]mois de cure/
     assert_select "#shop-product-#{@spirathlon.id} strong", text: /90[[:space:]]mg de vitamine[[:space:]]C pour 5[[:space:]]g/
   end
 
-  test "shop savings follow catalogue prices and the Duo only claims shipping above the threshold" do
+  test "shop savings follow catalogue prices and relay offers follow the delivery threshold" do
     get shop_path
-    assert_select "#format-quatre-sachets .svl-shop-saving", text: /Économisez 4[[:space:]]€/
-    assert_select "#pot-250-g .svl-shop-saving", text: /Près de 10[[:space:]]%/
-    assert_select "#lot-dix-sachets .svl-shop-saving", text: /Économisez 25[[:space:]]€/
-    assert_select "#duo-de-la-ferme .svl-duo__delivery", text: "Livraison offerte en relais au prix affiché."
+    assert_select "#pot-250-g .svl-shop-saving", text: "Près de 10 % d'économie"
+    assert_select "#pot-250-g .svl-shop-offer-note", text: "Par rapport au sachet de 100 g."
+    assert_select "#lot-dix-sachets .svl-shop-offer-note", text: "175 € achetés séparément"
+    assert_select "#lot-dix-sachets .svl-shop-saving", text: "25 € d'économie"
+    assert_select "#lot-dix-sachets .svl-sachet-format__unit-price", text: "15 € / 100 g"
+    assert_select "#duo-de-la-ferme .svl-sachet-format__unit-price", text: "15,80 € / 100 g"
+    assert_select "#duo-de-la-ferme .svl-duo__delivery, #lot-dix-sachets .svl-duo__delivery", text: "Livraison offerte en Point Relais ou Locker", count: 2
     assert_select "#duo-de-la-ferme .svl-shop-saving", count: 0
 
     @product.update!(price_cents: 1600)
@@ -62,7 +66,8 @@ class ProductsTest < ActionDispatch::IntegrationTest
     get shop_path
     assert_select "#format-quatre-sachets .svl-shop-saving", count: 0
     assert_select "#pot-250-g .svl-shop-saving", text: /Près de 28[[:space:]]%/
-    assert_select "#lot-dix-sachets .svl-shop-saving", text: /Économisez 10[[:space:]]€/
+    assert_select "#lot-dix-sachets .svl-shop-offer-note", text: "160 € achetés séparément"
+    assert_select "#lot-dix-sachets .svl-shop-saving", text: "10 € d'économie"
     assert_select "#duo-de-la-ferme .svl-duo__delivery", count: 0
 
     configuration = CommercialPolicy.load.configuration.deep_dup
@@ -70,7 +75,7 @@ class ProductsTest < ActionDispatch::IntegrationTest
     CommercialPolicy.stub(:load, CommercialPolicy.new(configuration)) do
       get shop_path
       assert_response :success
-      assert_select ".svl-shop-delivery__threshold, #duo-de-la-ferme .svl-duo__delivery", count: 0
+      assert_select ".svl-shop-delivery__threshold, #duo-de-la-ferme .svl-duo__delivery, #lot-dix-sachets .svl-duo__delivery", count: 0
     end
   end
 
@@ -338,10 +343,11 @@ class ProductsTest < ActionDispatch::IntegrationTest
       assert_select "h3", text: /4[[:space:]]sachets de paillettes/
       assert_select ".svl-catalogue-price", text: /66[[:space:]]€ TTC/
       assert_select ".svl-sachet-format__unit-price", text: /16,50[[:space:]]€ \/[[:space:]]100[[:space:]]g/
-      assert_select ".svl-duo__delivery", text: /Livraison comprise pour ce lot seul dans le panier, à domicile ou en Point[[:space:]]Relais ou Locker/
+      assert_select ".svl-duo__delivery", text: "Livraison offerte, même à domicile !"
       assert_select "form[action=?] input[name=quantity][value='4']", cart_items_path
       assert_select ".svl-availability", count: 0
-      assert_select ".svl-shop-saving", text: /Économisez 4[[:space:]]€/
+      assert_select ".svl-shop-offer-note", text: "70 € achetés séparément"
+      assert_select ".svl-shop-saving", text: "4 € d'économie"
     end
     assert_select "#duo-de-la-ferme .svl-catalogue-price", text: /79[[:space:]]€ TTC/
     assert_no_difference [ "Product.count", "PricingRule.count" ] do
@@ -360,13 +366,24 @@ class ProductsTest < ActionDispatch::IntegrationTest
     assert_select "#checkout-closed", text: /fermé/
   end
 
-  test "a second reference removes the loyalty delivery message while keeping the four sachet price" do
+  test "a mixed cart keeps loyalty delivery while the paillettes quantity is exactly four" do
     post cart_items_path, params: { product_id: @product.id, quantity: 4 }
     post cart_items_path, params: { product_id: @pot.id, quantity: 1 }
     follow_redirect!
     assert_select "#cart-subtotal", "105,50 €"
     assert_select "#cart-product-#{@product.id} .line-total", "66,00 €"
+    assert_select "#cart-loyalty-delivery"
+    assert_select "#cart-total-home, #cart-total-relay", text: "105,50 €", count: 2
+
+    patch cart_item_path(@product), params: { quantity: 5 }
+    follow_redirect!
     assert_select "#cart-loyalty-delivery", count: 0
+    assert_select "#cart-total-home", text: "132,90 €"
+    assert_select "#cart-total-relay", text: "127,00 €"
+
+    patch cart_item_path(@product), params: { quantity: 4 }
+    follow_redirect!
+    assert_select "#cart-total-home, #cart-total-relay", text: "105,50 €", count: 2
   end
 
   test "paillettes lot respects inactive unavailable and preview states" do

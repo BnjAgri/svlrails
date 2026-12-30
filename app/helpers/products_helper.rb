@@ -39,7 +39,8 @@ module ProductsHelper
   def shop_price_per_100g(cents, grams)
     return unless grams&.positive?
 
-    "#{shop_price(cents.to_d * 100 / grams, format: "%n %u")} / 100 g"
+    price = cents.to_d * 100 / grams
+    "#{shop_display_price(price)} / 100 g"
   end
 
   def shop_saving_per_gram(product, reference)

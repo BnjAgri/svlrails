@@ -1,0 +1,4 @@
+<% if saving.positive? %>
+  <p class="svl-shop-offer-note"><%= shop_display_price(price + saving) %> achetés séparément</p>
+  <p class="svl-shop-saving"><%= shop_display_price(saving) %> d'économie</p>
+<% end %>

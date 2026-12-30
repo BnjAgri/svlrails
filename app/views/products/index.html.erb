@@ -54,9 +54,10 @@
         </section>
         <section class="svl-shop-section" aria-labelledby="bulk-heading">
           <h2 id="bulk-heading">Faites le plein de spiruline</h2>
+          <p class="svl-shop-description mb-3">Issue de ma dernière saison de production, ma spiruline se conserve jusqu’à 2 ans après sa récolte.</p>
           <div class="svl-catalogue-grid svl-shop-bulk">
             <%= render "products/duo", product: @pot_product, relay_threshold: relay_threshold if @pot_product %>
-            <%= render "products/bulk_lot", product: @lot_product, compact: true if @lot_product %>
+            <%= render "products/bulk_lot", product: @lot_product, compact: true, relay_threshold: relay_threshold if @lot_product %>
           </div>
         </section>
       <% end %>

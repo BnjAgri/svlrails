@@ -1,10 +1,14 @@
-# Passation de SVL Rails — 29 décembre 2026
+# Passation de SVL Rails — 30 décembre 2026
 
-## CRO-02 — Boutique en recette locale
+## CRO-02 — Recette locale finalisée
 
-Branche `cro` depuis `3dc90cc`. Les retouches rétablissent le traitement des prix de la boutique en production et précisent la vente directe, les durées indicatives et les économies calculées sur le catalogue. Le lot économique précède le pot, puis viennent le Duo et les dix sachets. Les vérifications Chrome couvrent les six largeurs de 320 à 1 440 px, le premier bouton sur mobile et l’alignement sur ordinateur. La suite intégrale passe avec **789 tests Rails et 17 578 assertions**, puis **68 tests système et 1 976 assertions**, dont les ancres, les sept ajouts et leur attribution Umami simulée. RuboCop ciblé et contrôle du diff réussis. La version est en attente de validation locale. [Boutique et captures avant/après](ARCHITECTURE.md#cro-02--boutique)
+Les retouches locales de `cro` sur `109222c` distinguent le prix TTC, la comparaison avec l’achat à l’unité, l’économie, le prix aux 100 g et les conditions de port. Elles conservent le fond vert du lot économique et renforcent la lisibilité des durées de cure. Chrome a contrôlé les quatre offres à 320, 375, 390, 768, 1 024 et 1 440 px avec les assets servis par Rails et des polices de repli. À 320 × 640, le premier prix est visible et le premier bouton se termine à 623 px. [Boutique et captures avant/après](ARCHITECTURE.md#cro-02--boutique)
 
-À la reprise sur `cro`, appliquer les rectifications finales que le propriétaire indiquera sur la page boutique `/boutique/`. La hiérarchie des produits et des offres est validée. Les prix, règles de port et mesures CRO-01 servent de référence pour la prochaine recette. Le point d’arrêt est consigné localement, avant publication et mise en service.
+Le propriétaire a validé le critère de quantité existant pour le lot économique. Le panier et le devis appliquent le port offert en Point Relais, en Locker et à domicile lorsque le panier contient exactement quatre sachets de paillettes 100 g, y compris avec d’autres références. Le calcul utilise la ligne produit existante. Les CGV v8, la FAQ et les textes d’offre précisent la même règle. [Arbitrage](DECISIONS.md#livraison-et-calcul-commercial)
+
+Le panier mixte de quatre sachets et d’un pot revient à 105,50 €, port compris dans les trois modes, du devis à la requête Stripe simulée. Les tests vérifient le retour au barème à cinq sachets, ainsi qu’après retrait des sachets. Les suites complètes sur base isolée passent avec **792 tests Rails et 17 615 assertions** et **68 tests système et 1 986 assertions**. La recette visuelle totalise 45 assertions. RuboCop ciblé et contrôle du diff réussis. Les retouches sont soumises à validation locale du propriétaire avant commit, publication et mise en service.
+
+La boutique et la FAQ indiquent désormais la durée de conservation après récolte et la provenance de la dernière saison. La reprise de cette information sur les fiches est prévue dans [CRO-04](ROADMAP.md#campagne-doptimisation-commerciale). La recette ciblée passe avec 21 tests Rails et 3 tests Chrome, dont le contrôle de la boutique aux six largeurs. La FAQ commence par la conservation, illustrée d’un calendrier « 2 ans ». Les sept questions alternent texte et illustration, le hero affiche « Tout savoir sur ma spiruline » avec sa typographie Caveat, sa grille et son illustration et les réponses sur la conservation et les visites situent la saison d’avril à fin septembre. La FAQ a été vérifiée sous Chrome à 390, 768, 1 200 et 1 440 px avec 2 tests système et 242 assertions. Les 2 tests d’intégration passent avec 98 assertions.
 
 ## CRO-01 — Instrumentation Umami en production
 

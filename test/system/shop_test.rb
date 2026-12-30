@@ -62,7 +62,7 @@ class ShopTest < ApplicationSystemTestCase
       [ 390, 1440 ].each do |width|
         page.current_window.resize_to(width, 1000)
         visit shop_url
-        assert_selector "#duo-de-la-ferme", text: "Livraison offerte en relais au prix affiché."
+        assert_selector "#duo-de-la-ferme", text: "Livraison offerte en Point Relais ou Locker"
         assert page.evaluate_script("document.querySelector('#produits-unite').compareDocumentPosition(document.querySelector('#formats-paillettes')) & Node.DOCUMENT_POSITION_FOLLOWING") != 0
         assert page.evaluate_script("document.querySelector('#formats-paillettes').compareDocumentPosition(document.querySelector('#duo-de-la-ferme')) & Node.DOCUMENT_POSITION_FOLLOWING") != 0
         page.execute_script("document.querySelectorAll('img[loading=lazy]').forEach(image => image.loading = 'eager')")

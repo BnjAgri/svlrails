@@ -59,14 +59,15 @@ class CalculateCommercialCheckoutTest < ActiveSupport::TestCase
     assert_error(:destination_not_allowed) { calculate(lines: [ line(quantity: 4) ], delivery: home.merge(country_code: "BE")) }
   end
 
-  test "mixed carts retain standard delivery even when four paillettes sachets get the lot price" do
+  test "mixed carts get free shipping only for exactly four paillettes sachets under the loyalty rule" do
     home = @delivery.merge(mode: "home", relay_reference: nil)
     other = line(product_id: 2, sku: "SVL-COMP-100", unit_price_cents: 2250)
     lines = [ line(quantity: 4), other ]
-    assert_equal [ 400, 8850, 590, 9440 ], calculate(lines: lines, delivery: home).data.fetch("totals").values_at(
+    assert_equal [ 400, 8850, 0, 8850 ], calculate(lines: lines, delivery: home).data.fetch("totals").values_at(
       "quantity_discount_cents", "products_after_discount_cents", "shipping_cents", "total_cents")
-    assert_equal 350, calculate(lines: lines, promotion: promotion(fixed: 3000)).data.dig("totals", "shipping_cents")
-    [ [ line(quantity: 3), other ], [ other.merge(quantity: 4) ],
+    assert_equal 0, calculate(lines: lines, promotion: promotion(fixed: 3000)).data.dig("totals", "shipping_cents")
+    assert_equal 350, calculate(lines: [ line(quantity: 3), other ], promotion: promotion(fixed: 3000)).data.dig("totals", "shipping_cents")
+    [ [ line(quantity: 3), other ], [ line(quantity: 5), other ], [ other.merge(quantity: 4) ],
       [ other.merge(sku: "SVL-SPIRATHLON-110", quantity: 4) ], [ line(quantity: 5) ], [ line(quantity: 8) ] ].each do |ineligible|
       quote = calculate(lines: ineligible, delivery: home)
       assert_equal [ 0, 590 ], quote.data.fetch("totals").values_at("quantity_discount_cents", "shipping_cents")

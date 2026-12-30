@@ -17,7 +17,7 @@
     <% end %>
     <% if family || local_assigns[:regular] %>
       <p class="svl-shop-duration">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true" focusable="false">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true" focusable="false">
           <rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/>
           <path d="M5 2v3m6-3v3M3 7h10"/>
         </svg>
@@ -32,7 +32,8 @@
       <p class="svl-sachet-format__unit-price"><%= unit_price %></p>
     <% end %>
     <% if local_assigns[:regular] && (saving = shop_saving_per_gram(product, local_assigns[:sachet_product])) %>
-      <p class="svl-shop-saving">Près de <%= saving %> % de moins au gramme qu’en sachet</p>
+      <p class="svl-shop-saving">Près de <%= saving %> % d'économie</p>
+      <p class="svl-shop-offer-note">Par rapport au sachet de <%= shop_weight(sachet_product.net_weight_grams) %>.</p>
     <% end %>
   </div>
   <div class="svl-catalogue-card__actions">
