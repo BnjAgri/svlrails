@@ -1,5 +1,9 @@
 # Passation de SVL Rails — 30 décembre 2026
 
+## INFRA-01 — Validé, déploiement en attente
+
+L’essai local ajoute `config.yjit = false` en production. Le Procfile et le dépôt ne contiennent aucune activation explicite de YJIT au lancement. La vérification du lancement effectif sur Heroku reste à faire via un accès qui limite la lecture aux paramètres concernés. La référence mémoire, les contrôles à H+24 et le retour arrière sont consignés dans [INFRA-01](DECISIONS.md#infra-01--essai-sans-yjit). Le démarrage local en mode production confirme la valeur Rails à `false`. Le binaire Ruby local ne dispose pas de YJIT. Les suites finales passent avec 792 tests Rails et 68 tests Chrome. Le premier passage Rails avait un échec isolé sur l’expiration de la limitation de connexions, absent au rejeu complet. Diff validé par le propriétaire. Avant le déploiement, confirmer les options Ruby effectives et relever le p95 HTTP et les indicateurs agrégés de Solid Queue. Heroku reste sur v91.
+
 ## CRO-02 — Validé et déployé sur Heroku v91
 
 Les retouches de CRO-02 distinguent le prix TTC, la comparaison avec l’achat à l’unité, l’économie, le prix aux 100 g et les conditions de port. Elles conservent le fond vert du lot économique et renforcent la lisibilité des durées de cure. Chrome a contrôlé les quatre offres à 320, 375, 390, 768, 1 024 et 1 440 px avec les assets servis par Rails et des polices de repli. À 320 × 640, le premier prix est visible et le premier bouton se termine à 623 px. [Boutique et captures avant/après](ARCHITECTURE.md#cro-02--boutique)
